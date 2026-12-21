@@ -172,7 +172,6 @@ Kurz prüfen und im Commit/PR-Text abhaken: Abschnitt 5 eingehalten? Etwas aus A
     - Wenn-dann-Plan: `Settings.studyCue?`, `studyCueAsked?`; einmalige Frage nach der ersten Session, danach eine ruhige Zeile „In der Bahn → ein Sprint“ auf der Startseite; änderbar in den Einstellungen.
     - Wochenrhythmus (5) zählt die Kalenderwoche Mo–So (Lerntage ab 4:00) statt der letzten 7 Tage – jeder Montag ist ein Neustart (Fresh Start), innerhalb der Woche Zielgradient. Kommende Tage blass, nie „verpasst“.
     - Lernbilanz unter Einstellungen → Erweitert: tatsächliche Trefferquote vs. Ziel 0,9 (ab 30 Wiederholungen), Lerntage/Woche, Minuten/Lerntag, Anteil hakender Karten. Keine Punkte, kein Ranking.
-    - Vorab raten (Pretesting): Fach → ⋯; bis zu 10 neue Karten eines Themas raten, ohne Bewertung und ohne Eintrag in FSRS.
-    - Hyperkorrektur (3.6): „Noch nicht“ auf einer Karte mit R ≥ 0,85 hält die Karte kurz an (Erklärung offen, „Weiter“), sonst kein Extra-Tipp.
     - Rückkehr: Abschluss nach Re-Entry „Schön, dass du wieder da bist.“
     - Keine tägliche Erinnerung: ohne Server nicht zu einer festen Zeit zuverlässig; der Wenn-dann-Plan ersetzt sie.
+    - Kein „Vorab raten“ (Material kommt erst nach der Vorlesung) und keine Pause nach überraschenden Fehlern („Noch nicht“ fällt erst nach dem Lesen der Antwort) – ausprobiert und auf Wunsch wieder entfernt.

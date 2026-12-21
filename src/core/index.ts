@@ -11,6 +11,4 @@ export * from './stats';
 export * from './forecast';
 export * from './steps';
 export * from './habit';
-export * from './feedback';
-export * from './pretest';
 export * from './metrics';
