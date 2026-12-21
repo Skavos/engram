@@ -152,3 +152,6 @@ Kurz prüfen und im Commit/PR-Text abhaken: Abschnitt 5 eingehalten? Etwas aus A
   - MINT-Fächer bekommen einen Zusatz zur Prompt-Vorlage (Methode erkennen + Lösungsweg); die Vorlage aus 4 selbst bleibt unverändert.
   - Gemini (Phase 3): `Settings.geminiModel?`; das Modell wird aus der Modell-Liste des eigenen Keys gewählt (neuestes Flash zuerst), Key nur im Header `x-goog-api-key`, nicht im Backup-Export.
   - Prüfen (4): Karte lässt sich vor dem Übernehmen korrigieren (⋯ → Karte bearbeiten); die Chat-Antwort wird per Tipp aus der Zwischenablage eingefügt, Textfeld nur als Ausweg.
+  - Eigene FSRS-Parameter (3.1): unter Einstellungen → Erweitert lassen sich in Anki optimierte Parameter (17/19/21 Werte, auf FSRS-6 migriert) übernehmen; ohne sie gelten die Defaults. Grund: auf über 1000 eigenen Wiederholungen angepasst ist genauer als der Durchschnitt. Kein Fitting in der App.
+  - Optik (5): „Papier & Tinte“ – Königsblau als Akzent, Textmarker-Gelb für den Kernbegriff, Literata als Leseschrift (lokal, offline). Darstellung Automatisch/Hell/Dunkel wählbar (Standard: dem System folgen).
+  - Tastatur (5): Solange ein Textfeld aktiv ist, verschwindet die Navigation und die Aktionsleiste rutscht ans Inhaltsende – nichts verdeckt, was man tippt.

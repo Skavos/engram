@@ -3,11 +3,19 @@ import { createRoot } from 'react-dom/client';
 import './ui/index.css';
 import { App } from './ui/App';
 import { requestPersistence } from './ui/storage';
+import { getSettings } from './db/repo';
+import { configureScheduler } from './core/scheduler';
 
 async function start() {
   if (import.meta.env.DEV) {
     const { seedIfEmpty } = await import('./db/seed');
     await seedIfEmpty();
+  }
+  // Own memory parameters must be active before the first queue is built.
+  try {
+    configureScheduler((await getSettings()).fsrsWeights);
+  } catch {
+    /* fall back to defaults */
   }
   const root = document.getElementById('root');
   if (root) {

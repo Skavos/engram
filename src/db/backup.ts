@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { configureScheduler } from '../core/scheduler';
 import { db } from './db';
 
 export const BACKUP_FORMAT = 'engram-backup';
@@ -93,6 +94,7 @@ const backupSchema = z.object({
     dailyMinutes: z.number(),
     lastActiveAt: optDate,
     lastBackupAt: optDate,
+    fsrsWeights: z.array(z.number()).optional(),
   }),
 });
 
@@ -119,6 +121,7 @@ export async function exportBackup(now = new Date()): Promise<string> {
       dailyMinutes: settingsRow?.dailyMinutes ?? 15,
       lastActiveAt: settingsRow?.lastActiveAt,
       lastBackupAt: now,
+      fsrsWeights: settingsRow?.fsrsWeights,
     },
   };
   return JSON.stringify(backup, null, 1);
@@ -143,14 +146,17 @@ export async function restoreBackup(json: string): Promise<RestoreResult> {
     };
   }
   const b = parsed.data;
-  const keepKey = (await db.settings.get('settings'))?.geminiApiKey;
+  const current = await db.settings.get('settings');
+  const keepKey = current?.geminiApiKey;
+  const keepModel = current?.geminiModel;
   await db.transaction('rw', [db.decks, db.cards, db.reviewLogs, db.drafts, db.settings], async () => {
     await Promise.all([db.decks.clear(), db.cards.clear(), db.reviewLogs.clear(), db.drafts.clear()]);
     await db.decks.bulkAdd(b.decks);
     await db.cards.bulkAdd(b.cards);
     await db.reviewLogs.bulkAdd(b.reviewLogs);
     await db.drafts.bulkAdd(b.drafts);
-    await db.settings.put({ key: 'settings', ...b.settings, geminiApiKey: keepKey });
+    await db.settings.put({ key: 'settings', ...b.settings, geminiApiKey: keepKey, geminiModel: keepModel });
   });
+  configureScheduler(b.settings.fsrsWeights);
   return { ok: true, cards: b.cards.length, decks: b.decks.length };
 }

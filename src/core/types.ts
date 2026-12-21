@@ -62,6 +62,8 @@ export interface Settings {
   lastBackupAt?: Date;
   /** Gemini model id chosen from the key's model list (Phase 3). */
   geminiModel?: string;
+  /** Own FSRS parameters (e.g. optimised in Anki); default parameters when absent. */
+  fsrsWeights?: number[];
 }
 
 /** Minimal shape the core needs – keeps core functions easy to test. */

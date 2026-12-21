@@ -1,11 +1,45 @@
-import { createEmptyCard, fsrs, Rating, State, type Grade } from 'ts-fsrs';
+import { checkParameters, createEmptyCard, fsrs, migrateParameters, Rating, State, type Grade } from 'ts-fsrs';
 import type { FsrsCard } from './types';
 import { DAY_MS } from './time';
 
-/** §3.1: ts-fsrs with default parameters, request_retention = 0.9, no fitting. */
+/** §3.1: ts-fsrs, request_retention = 0.9, no fitting in the app. */
 export const REQUEST_RETENTION = 0.9;
 
-export const scheduler = fsrs({ request_retention: REQUEST_RETENTION });
+/**
+ * Default parameters unless own ones were imported (e.g. optimised in Anki, §10).
+ * `let` on purpose: ES modules see the re-configured instance everywhere.
+ */
+export let scheduler = fsrs({ request_retention: REQUEST_RETENTION });
+
+export function configureScheduler(w?: readonly number[]): void {
+  scheduler = fsrs({ request_retention: REQUEST_RETENTION, ...(w ? { w: migrateParameters(w) } : {}) });
+}
+
+/** Number of parameters per FSRS version that ts-fsrs can take (older ones are migrated). */
+const PARAM_COUNTS = [17, 19, 21];
+
+/**
+ * Reads parameters as Anki shows them ("0.1018, 0.6116, …"). Accepts FSRS-4.5/5/6
+ * (17/19/21 values); returns them migrated to FSRS-6.
+ */
+export function parseWeights(text: string): { ok: true; w: number[] } | { ok: false; error: string } {
+  const parts = text
+    .split(/[\s,;]+/)
+    .map((x) => x.trim())
+    .filter(Boolean);
+  const nums = parts.map(Number);
+  if (nums.length === 0) return { ok: false, error: 'Bitte die Zahlen aus Anki einfügen.' };
+  if (nums.some((n) => !Number.isFinite(n))) return { ok: false, error: 'Nur Zahlen, getrennt durch Kommas.' };
+  if (!PARAM_COUNTS.includes(nums.length)) {
+    return { ok: false, error: `Das sind ${nums.length} Zahlen – Anki zeigt 17, 19 oder 21.` };
+  }
+  try {
+    checkParameters(nums);
+    return { ok: true, w: migrateParameters(nums) };
+  } catch {
+    return { ok: false, error: 'Diese Werte passen nicht zu FSRS.' };
+  }
+}
 
 export { Rating, State };
 export type { Grade };
