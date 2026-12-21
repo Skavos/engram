@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Rating, type Grade } from 'ts-fsrs';
-import { createSession, currentCardId, isFinished, layoutSession, recordAnswer, skipCurrent, type SessionState } from '../session';
+import { createSession, currentCardId, isFinished, layoutSession, MAX_SEEN, recordAnswer, RELEARN_GAP, skipCurrent, type SessionState } from '../session';
 import { retrievability } from '../scheduler';
 import type { SchedCard } from '../types';
 import { newCard, reviewCard, T0 } from './helpers';
@@ -97,5 +97,25 @@ describe('skipCurrent (Karte ausgesetzt)', () => {
     expect(currentCardId(s)).toBe('a');
     s = skipCurrent(s); // a suspended now
     expect(isFinished(s)).toBe(true);
+  });
+});
+
+describe('In-session relearning', () => {
+  it('a missed card comes back after a few other cards, not only at the end', () => {
+    const q = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'];
+    const s = play(createSession('s', 'd', 'goal', q), { a: [Rating.Again, Rating.Good] });
+    const order = s.answers.map((x) => x.cardId);
+    expect(order.indexOf('a', 1)).toBe(1 + RELEARN_GAP);
+    // …and, per §3.6, the session still ends on it once more
+    expect(order.length).toBe(q.length + 2);
+    expect(order.at(-1)).toBe('a');
+  });
+
+  it('keeps coming back until recalled once, capped', () => {
+    const q = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p'];
+    const s = play(createSession('s', 'd', 'goal', q), { a: [Rating.Again, Rating.Again, Rating.Good] });
+    expect(s.answers.filter((x) => x.cardId === 'a').map((x) => x.grade).slice(0, 3)).toEqual([Rating.Again, Rating.Again, Rating.Good]);
+    const never = play(createSession('s', 'd', 'goal', q), { a: [Rating.Again] });
+    expect(never.answers.filter((x) => x.cardId === 'a').length).toBe(MAX_SEEN);
   });
 });

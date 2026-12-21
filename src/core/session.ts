@@ -103,6 +103,13 @@ export function layoutSession<C extends SchedCard>(ordered: readonly C[], now: D
 /* ---------- §3.6 Session flow: never end on a mistake ---------- */
 
 export const MAX_END_REPEATS = 3;
+/**
+ * In-session relearning (§10): a card answered „Noch nicht“ comes back after this many other
+ * cards (≈ 1 min) – the first short-term retrieval decides most of what sticks – until it was
+ * recalled once. No card appears more than MAX_SEEN times per session.
+ */
+export const RELEARN_GAP = 5;
+export const MAX_SEEN = 4;
 
 export type SessionKind = 'goal' | 'extra';
 
@@ -135,6 +142,10 @@ export function isFinished(s: SessionState): boolean {
   return s.position >= s.queue.length;
 }
 
+function seenCount(answers: readonly SessionAnswer[], cardId: string): number {
+  return answers.reduce((n, a) => n + (a.cardId === cardId ? 1 : 0), 0);
+}
+
 function lastGrade(answers: readonly SessionAnswer[], cardId: string): Grade | undefined {
   for (let i = answers.length - 1; i >= 0; i--) if (answers[i]!.cardId === cardId) return answers[i]!.grade;
   return undefined;
@@ -150,9 +161,11 @@ function withFinalRepeat(s: SessionState): SessionState {
   const last = s.answers.at(-1);
   if (!last) return s;
   if (last.grade !== Rating.Again && s.failed.includes(last.cardId)) return s;
-  const others = s.failed.filter((id) => id !== last.cardId);
+  const fresh = (id: string) => seenCount(s.answers, id) < MAX_SEEN;
+  const others = s.failed.filter((id) => id !== last.cardId && fresh(id));
   const unrecovered = others.filter((id) => lastGrade(s.answers, id) === Rating.Again);
-  const pick = unrecovered[0] ?? others[0] ?? last.cardId;
+  const pick = unrecovered[0] ?? others[0] ?? (fresh(last.cardId) ? last.cardId : undefined);
+  if (!pick) return s;
   return { ...s, queue: [...s.queue, pick], repeatsAdded: s.repeatsAdded + 1 };
 }
 
@@ -173,5 +186,12 @@ export function skipCurrent(s: SessionState): SessionState {
 export function recordAnswer(s: SessionState, cardId: string, grade: Grade): SessionState {
   const answers = [...s.answers, { cardId, grade }];
   const failed = grade === Rating.Again && !s.failed.includes(cardId) ? [...s.failed, cardId] : s.failed;
-  return withFinalRepeat({ ...s, answers, failed, position: s.position + 1 });
+  const position = s.position + 1;
+  let queue = s.queue;
+  // Relearn within the session – unless it is coming back anyway.
+  if (grade === Rating.Again && seenCount(answers, cardId) < MAX_SEEN && !s.queue.slice(position).includes(cardId)) {
+    const at = Math.min(s.queue.length, position + RELEARN_GAP);
+    queue = [...s.queue.slice(0, at), cardId, ...s.queue.slice(at)];
+  }
+  return withFinalRepeat({ ...s, answers, failed, queue, position });
 }

@@ -291,10 +291,17 @@ function CardView({
             </>
           ) : (
             <div className="fade-in">
-              <div className="grid grid-cols-2 gap-x-3">
-                <RateChip onClick={() => void rate(GRADES.hard)}>Mühsam</RateChip>
-                <RateChip onClick={() => void rate(GRADES.easy)}>Sofort da</RateChip>
-                <SecondaryButton big onClick={() => void rate(GRADES.again)}>
+              {/* „Mühsam“ / „Sofort da“ are finer shades of „Gewusst“ – grouped right above it. */}
+              <div className="grid grid-cols-2 gap-x-3 gap-y-2">
+                <div className="col-start-2 flex gap-2" role="group" aria-label="Gewusst – genauer">
+                  <RateChip label="Gewusst, aber mühsam" onClick={() => void rate(GRADES.hard)}>
+                    Mühsam
+                  </RateChip>
+                  <RateChip label="Gewusst, sofort da" onClick={() => void rate(GRADES.easy)}>
+                    Sofort da
+                  </RateChip>
+                </div>
+                <SecondaryButton big className="col-start-1" onClick={() => void rate(GRADES.again)}>
                   Noch nicht
                 </SecondaryButton>
                 <PrimaryButton big onClick={() => void rate(GRADES.good)}>
@@ -309,12 +316,13 @@ function CardView({
   );
 }
 
-function RateChip({ onClick, children }: { onClick: () => void; children: string }) {
+function RateChip({ onClick, label, children }: { onClick: () => void; label: string; children: string }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="min-h-12 w-full rounded-full text-sm text-muted transition-colors duration-150 hover:text-ink"
+      aria-label={label}
+      className="min-h-12 flex-1 rounded-full border border-line px-2 text-sm text-muted transition-colors duration-150 ease-out active:border-accent active:bg-accent-soft active:text-ink"
     >
       {children}
     </button>
