@@ -1,0 +1,166 @@
+import { isNew, isShortTerm, retrievability, Rating, type Grade } from './scheduler';
+import type { SchedCard } from './types';
+
+/* ---------- §3.6 Session layout ---------- */
+
+export const WARMUP_MIN_R = 0.8;
+export const NEW_TOPIC_BLOCK = 3;
+
+/**
+ * Split new cards (in priority order) into topic blocks – the first ≤3 cards of each
+ * topic, shown back to back – and the remaining cards, which get mixed in later.
+ * Cards without a topic are not blocked.
+ */
+export function topicBlocks<C extends Pick<SchedCard, 'topic'>>(news: readonly C[]): { blocks: C[][]; rest: C[] } {
+  const blockByTopic = new Map<string, C[]>();
+  const blocks: C[][] = [];
+  const rest: C[] = [];
+  for (const c of news) {
+    const topic = c.topic?.trim();
+    if (!topic) {
+      rest.push(c);
+      continue;
+    }
+    let block = blockByTopic.get(topic);
+    if (!block) {
+      block = [];
+      blockByTopic.set(topic, block);
+      blocks.push(block);
+    }
+    if (block.length < NEW_TOPIC_BLOCK) block.push(c);
+    else rest.push(c);
+  }
+  return { blocks, rest };
+}
+
+/** Reorder so that no two neighbours share a topic where avoidable (stable round-robin). */
+export function spreadTopics<C extends Pick<SchedCard, 'topic'>>(cards: readonly C[]): C[] {
+  const queues = new Map<string, C[]>();
+  for (const c of cards) {
+    const key = c.topic?.trim() || `\u0000${queues.size}`;
+    const q = queues.get(key) ?? [];
+    q.push(c);
+    queues.set(key, q);
+  }
+  const out: C[] = [];
+  const lists = [...queues.values()];
+  while (out.length < cards.length) {
+    for (const q of lists) {
+      const c = q.shift();
+      if (c) out.push(c);
+    }
+  }
+  return out;
+}
+
+/** Spread `units` evenly between `base` items. */
+function interleave<T>(base: readonly T[], units: readonly T[][]): T[] {
+  if (units.length === 0) return base.slice();
+  const out: T[] = [];
+  const step = base.length / units.length;
+  let b = 0;
+  units.forEach((unit, k) => {
+    const until = Math.min(base.length, Math.round(step * (k + 0.5)));
+    while (b < until) out.push(base[b++]!);
+    out.push(...unit);
+  });
+  while (b < base.length) out.push(base[b++]!);
+  return out;
+}
+
+export interface LayoutOptions {
+  /** Pull 1–2 safe cards to the front. Off for re-entry (has its own warm-up) and extra rounds. */
+  warmup: boolean;
+}
+
+/**
+ * §3.6: 1–2 safe warm-up cards → core block. New concepts: first 3 cards of a topic
+ * back to back, later cards mixed into the deck's reviews. Input is already priority-ordered.
+ */
+export function layoutSession<C extends SchedCard>(ordered: readonly C[], now: Date, opts: LayoutOptions): C[] {
+  let rest = ordered.slice();
+  const warm: C[] = [];
+  if (opts.warmup && rest.length >= 3) {
+    const want = rest.length >= 8 ? 2 : 1;
+    const safe = rest
+      .filter((c) => !isNew(c.fsrs) && !isShortTerm(c.fsrs))
+      .map((c) => ({ c, r: retrievability(c.fsrs, now) }))
+      .filter((x) => x.r >= WARMUP_MIN_R)
+      .sort((a, b) => b.r - a.r)
+      .slice(0, want)
+      .map((x) => x.c);
+    const ids = new Set(safe.map((c) => c.id));
+    warm.push(...safe);
+    rest = rest.filter((c) => !ids.has(c.id));
+  }
+  const reviews = rest.filter((c) => !isNew(c.fsrs));
+  const news = rest.filter((c) => isNew(c.fsrs));
+  const { blocks, rest: looseNew } = topicBlocks(news);
+  const units = [...blocks, ...spreadTopics(looseNew).map((c) => [c])];
+  return [...warm, ...interleave(reviews, units)];
+}
+
+/* ---------- §3.6 Session flow: never end on a mistake ---------- */
+
+export const MAX_END_REPEATS = 3;
+
+export type SessionKind = 'goal' | 'extra';
+
+export interface SessionAnswer {
+  cardId: string;
+  grade: Grade;
+}
+
+export interface SessionState {
+  readonly id: string;
+  readonly deckId: string;
+  readonly kind: SessionKind;
+  readonly queue: readonly string[];
+  readonly position: number;
+  readonly answers: readonly SessionAnswer[];
+  /** Cards answered with Again in this session, in order of first failure. */
+  readonly failed: readonly string[];
+  readonly repeatsAdded: number;
+}
+
+export function createSession(id: string, deckId: string, kind: SessionKind, queue: readonly string[]): SessionState {
+  return { id, deckId, kind, queue: queue.slice(), position: 0, answers: [], failed: [], repeatsAdded: 0 };
+}
+
+export function currentCardId(s: SessionState): string | null {
+  return s.queue[s.position] ?? null;
+}
+
+export function isFinished(s: SessionState): boolean {
+  return s.position >= s.queue.length;
+}
+
+function lastGrade(answers: readonly SessionAnswer[], cardId: string): Grade | undefined {
+  for (let i = answers.length - 1; i >= 0; i--) if (answers[i]!.cardId === cardId) return answers[i]!.grade;
+  return undefined;
+}
+
+/**
+ * Record an answer. When the queue runs out and the session had a mistake, one of the
+ * failed cards comes back as the last card – unless the last card already was such a
+ * repeat that went well.
+ */
+export function recordAnswer(s: SessionState, cardId: string, grade: Grade): SessionState {
+  const answers = [...s.answers, { cardId, grade }];
+  const failed = grade === Rating.Again && !s.failed.includes(cardId) ? [...s.failed, cardId] : s.failed;
+  const position = s.position + 1;
+  let queue = s.queue;
+  let repeatsAdded = s.repeatsAdded;
+
+  if (position >= queue.length && failed.length > 0 && repeatsAdded < MAX_END_REPEATS) {
+    const endedOnRecoveredFailure = grade !== Rating.Again && failed.includes(cardId);
+    if (!endedOnRecoveredFailure) {
+      const others = failed.filter((id) => id !== cardId);
+      const unrecovered = others.filter((id) => lastGrade(answers, id) === Rating.Again);
+      const pick = unrecovered[0] ?? others[0] ?? cardId;
+      queue = [...queue, pick];
+      repeatsAdded++;
+    }
+  }
+  return { ...s, answers, failed, position, queue, repeatsAdded };
+}

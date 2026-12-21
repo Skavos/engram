@@ -1,0 +1,81 @@
+import { describe, expect, it } from 'vitest';
+import { Rating, type Grade } from 'ts-fsrs';
+import { createSession, currentCardId, isFinished, layoutSession, recordAnswer, type SessionState } from '../session';
+import { retrievability } from '../scheduler';
+import type { SchedCard } from '../types';
+import { newCard, reviewCard, T0 } from './helpers';
+
+function play(s: SessionState, grades: Record<string, Grade[]>): SessionState {
+  const seen: Record<string, number> = {};
+  let guard = 0;
+  while (!isFinished(s) && guard++ < 100) {
+    const id = currentCardId(s)!;
+    const n = seen[id] ?? 0;
+    seen[id] = n + 1;
+    const grade = grades[id]?.[n] ?? grades[id]?.at(-1) ?? Rating.Good;
+    s = recordAnswer(s, id, grade);
+  }
+  return s;
+}
+
+describe('Session-Ablauf (§3.6)', () => {
+  it('a session with mistakes ends on a card that was answered wrong before', () => {
+    const s = play(createSession('s', 'd', 'goal', ['a', 'b', 'c', 'd', 'e']), {
+      b: [Rating.Again, Rating.Good],
+    });
+    const last = s.answers.at(-1)!;
+    expect(last.cardId).toBe('b');
+    expect(last.grade).not.toBe(Rating.Again);
+    expect(s.answers.slice(0, -1).some((a) => a.cardId === 'b' && a.grade === Rating.Again)).toBe(true);
+  });
+
+  it('also when the very last card fails, the session still ends on a repeated failed card', () => {
+    const s = play(createSession('s', 'd', 'goal', ['a', 'b', 'c']), {
+      a: [Rating.Again, Rating.Good],
+      c: [Rating.Again, Rating.Good],
+    });
+    const last = s.answers.at(-1)!;
+    const failedBefore = s.answers.slice(0, -1).filter((x) => x.grade === Rating.Again).map((x) => x.cardId);
+    expect(failedBefore).toContain(last.cardId);
+    expect(last.grade).toBe(Rating.Good);
+  });
+
+  it('without mistakes nothing is appended', () => {
+    const s = play(createSession('s', 'd', 'goal', ['a', 'b']), {});
+    expect(s.answers.map((a) => a.cardId)).toEqual(['a', 'b']);
+  });
+
+  it('repeats are capped so a session always ends', () => {
+    const s = play(createSession('s', 'd', 'goal', ['a']), { a: [Rating.Again] });
+    expect(isFinished(s)).toBe(true);
+    expect(s.answers.length).toBe(4);
+  });
+
+  it('layout: safe warm-up first, then the first 3 new cards of a topic back to back, rest mixed', () => {
+    const reviews: SchedCard[] = [
+      reviewCard('shaky1', { stability: 2, ago: 5 }),
+      reviewCard('shaky2', { stability: 3, ago: 6 }),
+      reviewCard('safe1', { stability: 30, ago: 3 }),
+      reviewCard('shaky3', { stability: 2, ago: 4 }),
+      reviewCard('safe2', { stability: 20, ago: 4 }),
+      reviewCard('shaky4', { stability: 4, ago: 7 }),
+    ];
+    const news = [
+      newCard('m1', { topic: 'Gedächtnis' }),
+      newCard('m2', { topic: 'Gedächtnis' }),
+      newCard('w1', { topic: 'Wahrnehmung' }),
+      newCard('m3', { topic: 'Gedächtnis' }),
+      newCard('m4', { topic: 'Gedächtnis' }),
+    ];
+    const out = layoutSession([...reviews, ...news], T0, { warmup: true }).map((c) => c.id);
+    expect(out.length).toBe(11);
+    expect(out.slice(0, 2)).toEqual(['safe1', 'safe2']);
+    for (const id of out.slice(0, 2)) {
+      expect(retrievability(reviews.find((c) => c.id === id)!.fsrs, T0)).toBeGreaterThanOrEqual(0.8);
+    }
+    const i = out.indexOf('m1');
+    expect(out.slice(i, i + 3)).toEqual(['m1', 'm2', 'm3']);
+    // m4 (4th card of the topic) is not glued to the block
+    expect(out.indexOf('m4')).toBeGreaterThan(i + 3);
+  });
+});

@@ -1,0 +1,127 @@
+import { addDays } from './time';
+import { isDue, isNew, isShortTerm, retrievability, State } from './scheduler';
+import { examGain, orderByExamPriority } from './priority';
+import { orderReentry, REENTRY_WARMUP } from './reentry';
+import { layoutSession, topicBlocks } from './session';
+import type { SchedCard } from './types';
+
+export type QueueMode = 'normal' | 'exam' | 'reentry';
+
+export function isActive(c: Pick<SchedCard, 'suspended'>): boolean {
+  return !c.suspended;
+}
+
+/** Due + new, not suspended. */
+export function eligibleCards<C extends SchedCard>(cards: readonly C[], now: Date): C[] {
+  return cards.filter((c) => isActive(c) && (isNew(c.fsrs) || isDue(c.fsrs, now)));
+}
+
+const byCreated = (a: SchedCard, b: SchedCard) => a.createdAt.getTime() - b.createdAt.getTime();
+const byDue = (a: SchedCard, b: SchedCard) => a.fsrs.due.getTime() - b.fsrs.due.getTime() || byCreated(a, b);
+const byWeightThenCreated = (a: SchedCard, b: SchedCard) => b.weight - a.weight || byCreated(a, b);
+
+/** Plain FSRS due order: due cards oldest first, then new cards in creation order. */
+export function orderByDue<C extends SchedCard>(cards: readonly C[], now: Date): C[] {
+  const due = cards.filter((c) => isDue(c.fsrs, now)).sort(byDue);
+  const news = cards.filter((c) => isNew(c.fsrs)).sort(byCreated);
+  return [...due, ...news];
+}
+
+export interface DayQueueInput<C extends SchedCard> {
+  cards: readonly C[];
+  now: Date;
+  /** Exam moment of the deck, null if none or already past. */
+  exam: Date | null;
+  reentry: boolean;
+  /** Max cards in this queue (remaining daily goal). */
+  limit: number;
+  /** New cards still allowed today (ignored when an exam date drives priority). */
+  newAllowed: number;
+  /** Realistic cards per day, for the weight-3 deadline. */
+  dailyTarget: number;
+}
+
+/** Priority order for today, before session layout. */
+export function orderForToday<C extends SchedCard>(input: DayQueueInput<C>): { ordered: C[]; mode: QueueMode } {
+  const { now, exam, reentry } = input;
+  const candidates = eligibleCards(input.cards, now);
+  const due = candidates.filter((c) => !isNew(c.fsrs));
+  const news = candidates.filter((c) => isNew(c.fsrs));
+
+  if (exam && exam.getTime() > now.getTime()) {
+    const byGain = orderByExamPriority(candidates, now, exam, { dailyTarget: input.dailyTarget });
+    if (!reentry) return { ordered: byGain, mode: 'exam' };
+    const warm = orderReentry(due, now).slice(0, REENTRY_WARMUP);
+    const warmIds = new Set(warm.map((c) => c.id));
+    return { ordered: [...warm, ...byGain.filter((c) => !warmIds.has(c.id))], mode: 'reentry' };
+  }
+
+  const freshNew = news.sort(byWeightThenCreated).slice(0, Math.max(0, input.newAllowed));
+  if (reentry) return { ordered: [...orderReentry(due, now), ...freshNew], mode: 'reentry' };
+  return { ordered: [...due.sort(byDue), ...freshNew], mode: 'normal' };
+}
+
+/** §3.4 + §3.6: today's queue – only the current goal, never the whole backlog. */
+export function buildDayQueue<C extends SchedCard>(input: DayQueueInput<C>): { cards: C[]; mode: QueueMode } {
+  const { ordered, mode } = orderForToday(input);
+  const picked = ordered.slice(0, Math.max(0, input.limit));
+  return { cards: layoutSession(picked, input.now, { warmup: mode !== 'reentry' }), mode };
+}
+
+/* ---------- §3.7 Extra rounds ---------- */
+
+export const EXTRA_ROUND_SIZE = 10;
+export const EXTRA_SOON_DAYS = 7;
+/** A review at R above this adds very little, so such cards wait for a better moment. */
+export const EXTRA_MAX_R = 0.95;
+export const NOTHING_LEFT_TEXT = 'Für heute ist alles Wichtige erledigt – neue Karten importieren?';
+
+export interface ExtraRoundInput<C extends SchedCard> {
+  cards: readonly C[];
+  now: Date;
+  exam: Date | null;
+  /** Cards already rated Good or Easy today. */
+  doneToday: ReadonlySet<string>;
+  size?: number;
+}
+
+/**
+ * Extra round of 10: (1) due cards that did not fit the goal, (2) new cards
+ * (by gain with exam date, else by weight), (3) soon-due cards, lowest R first.
+ */
+export function buildExtraRound<C extends SchedCard>(input: ExtraRoundInput<C>): C[] {
+  const { now, doneToday } = input;
+  const size = input.size ?? EXTRA_ROUND_SIZE;
+  const exam = input.exam && input.exam.getTime() > now.getTime() ? input.exam : null;
+  const pool = input.cards.filter((c) => isActive(c) && !doneToday.has(c.id));
+  const r = (c: C) => retrievability(c.fsrs, now);
+  const worthIt = (c: C) => isShortTerm(c.fsrs) || r(c) <= EXTRA_MAX_R;
+
+  const gains = new Map<string, number>();
+  const gainOf = (c: C) => {
+    if (!exam) return 0;
+    let g = gains.get(c.id);
+    if (g === undefined) gains.set(c.id, (g = examGain(c, now, exam)));
+    return g;
+  };
+  const byGain = (a: C, b: C) => gainOf(b) - gainOf(a) || byCreated(a, b);
+
+  const due = pool.filter((c) => isDue(c.fsrs, now) && worthIt(c)).sort(exam ? byGain : byDue);
+
+  const newSorted = pool.filter((c) => isNew(c.fsrs)).sort(exam ? byGain : byWeightThenCreated);
+  const { blocks, rest } = topicBlocks(newSorted);
+  const news = [...blocks.flat(), ...rest];
+
+  const soonLimit = addDays(now, EXTRA_SOON_DAYS).getTime();
+  const soon = pool
+    .filter(
+      (c) =>
+        c.fsrs.state === State.Review &&
+        !isDue(c.fsrs, now) &&
+        c.fsrs.due.getTime() <= soonLimit &&
+        worthIt(c),
+    )
+    .sort((a, b) => r(a) - r(b));
+
+  return [...due, ...news, ...soon].slice(0, size);
+}
