@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Rating, type Grade } from 'ts-fsrs';
-import { createSession, currentCardId, isFinished, layoutSession, recordAnswer, type SessionState } from '../session';
+import { createSession, currentCardId, isFinished, layoutSession, recordAnswer, skipCurrent, type SessionState } from '../session';
 import { retrievability } from '../scheduler';
 import type { SchedCard } from '../types';
 import { newCard, reviewCard, T0 } from './helpers';
@@ -77,5 +77,25 @@ describe('Session-Ablauf (§3.6)', () => {
     expect(out.slice(i, i + 3)).toEqual(['m1', 'm2', 'm3']);
     // m4 (4th card of the topic) is not glued to the block
     expect(out.indexOf('m4')).toBeGreaterThan(i + 3);
+  });
+});
+
+describe('skipCurrent (Karte ausgesetzt)', () => {
+  it('still ends on a repeat of a failed card when the last card gets suspended', () => {
+    let s = createSession('s', 'd', 'goal', ['a', 'b']);
+    s = recordAnswer(s, 'a', Rating.Again);
+    s = skipCurrent(s); // b suspended
+    expect(currentCardId(s)).toBe('a');
+    s = recordAnswer(s, 'a', Rating.Good);
+    expect(isFinished(s)).toBe(true);
+  });
+
+  it('never brings a suspended card back as the final repeat', () => {
+    let s = createSession('s', 'd', 'goal', ['a', 'b']);
+    s = recordAnswer(s, 'a', Rating.Again);
+    s = recordAnswer(s, 'b', Rating.Good); // → a appended
+    expect(currentCardId(s)).toBe('a');
+    s = skipCurrent(s); // a suspended now
+    expect(isFinished(s)).toBe(true);
   });
 });

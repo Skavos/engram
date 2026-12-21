@@ -141,26 +141,37 @@ function lastGrade(answers: readonly SessionAnswer[], cardId: string): Grade | u
 }
 
 /**
- * Record an answer. When the queue runs out and the session had a mistake, one of the
- * failed cards comes back as the last card – unless the last card already was such a
- * repeat that went well.
+ * When the queue has run out and the session had a mistake, one of the failed cards
+ * comes back as the last card – unless the last answer already was such a repeat that
+ * went well. Capped by MAX_END_REPEATS.
  */
+function withFinalRepeat(s: SessionState): SessionState {
+  if (s.position < s.queue.length || s.failed.length === 0 || s.repeatsAdded >= MAX_END_REPEATS) return s;
+  const last = s.answers.at(-1);
+  if (!last) return s;
+  if (last.grade !== Rating.Again && s.failed.includes(last.cardId)) return s;
+  const others = s.failed.filter((id) => id !== last.cardId);
+  const unrecovered = others.filter((id) => lastGrade(s.answers, id) === Rating.Again);
+  const pick = unrecovered[0] ?? others[0] ?? last.cardId;
+  return { ...s, queue: [...s.queue, pick], repeatsAdded: s.repeatsAdded + 1 };
+}
+
+/** Skip the current card without rating it (e.g. it was just suspended). */
+export function skipCurrent(s: SessionState): SessionState {
+  const id = currentCardId(s);
+  if (!id) return s;
+  return withFinalRepeat({
+    ...s,
+    position: s.position + 1,
+    // a suspended card cannot come back as the final repeat
+    failed: s.failed.filter((f) => f !== id),
+    queue: s.queue.filter((q, i) => i <= s.position || q !== id),
+  });
+}
+
+/** Record an answer for the current card. */
 export function recordAnswer(s: SessionState, cardId: string, grade: Grade): SessionState {
   const answers = [...s.answers, { cardId, grade }];
   const failed = grade === Rating.Again && !s.failed.includes(cardId) ? [...s.failed, cardId] : s.failed;
-  const position = s.position + 1;
-  let queue = s.queue;
-  let repeatsAdded = s.repeatsAdded;
-
-  if (position >= queue.length && failed.length > 0 && repeatsAdded < MAX_END_REPEATS) {
-    const endedOnRecoveredFailure = grade !== Rating.Again && failed.includes(cardId);
-    if (!endedOnRecoveredFailure) {
-      const others = failed.filter((id) => id !== cardId);
-      const unrecovered = others.filter((id) => lastGrade(answers, id) === Rating.Again);
-      const pick = unrecovered[0] ?? others[0] ?? cardId;
-      queue = [...queue, pick];
-      repeatsAdded++;
-    }
-  }
-  return { ...s, answers, failed, position, queue, repeatsAdded };
+  return withFinalRepeat({ ...s, answers, failed, position: s.position + 1 });
 }
