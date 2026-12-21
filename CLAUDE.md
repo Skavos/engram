@@ -6,6 +6,7 @@
 
 > Diese Datei ist verbindlich. `docs/RECHERCHE.md` (die ausführliche Recherche) ist nur Hintergrund.
 > Wenn eine Anforderung gegen Abschnitt 6 („Verbote“) verstößt: **stoppen und den Konflikt melden**, nicht still umsetzen.
+> Abweichungen vom Rest dieser Datei sind erlaubt, wenn sie lernpsychologisch besser sind – siehe Abschnitt 10.
 
 ## 0. Kontext
 - **Ein einziger Nutzer** (ich), ein Android-Handy, privat. Keine Accounts, kein Backend, kein Multi-User.
@@ -32,28 +33,35 @@ src/ui/tokens.css
 
 ## 2. Datenmodell (Kern)
 - `Deck { id, name, kind: 'theorie' | 'mint', examDate?: ISO-Datum }`
-- `Card { id, deckId, front, back, explanation?, source?: { doc, page }, weight: 1|2|3, fsrs: ts-fsrs Card, suspended, createdAt }`
-- `ReviewLog` – ts-fsrs ReviewLog + `sessionId`
-- `Settings { dailyMinutes (10–60), geminiApiKey?, lastActiveAt }`
+- `Card { id, deckId, front, back, explanation?, source?: { doc, page? }, topic?, weight: 1|2|3, fsrs: ts-fsrs Card, suspended, createdAt }`
+- `ReviewLog` – ts-fsrs ReviewLog + `cardId`, `deckId`, `sessionId`, `durationMs?`
+- `Settings { dailyMinutes (10–60), geminiApiKey?, lastActiveAt, lastBackupAt? }`
+- Importierte Karten liegen bis zur Prüfung in einer eigenen Tabelle `drafts` (nicht in `cards`).
 - Zeit immer real (`Date`), nie „gespielte“ Tage.
+- **Lerntag beginnt um 4:00** (nicht Mitternacht): Tagesziel, „heute schon gewusst“, Wochenrhythmus und Re-Entry zählen in Lerntagen. Klausurdaten bleiben Kalenderdaten.
 
 ## 3. Kernlogik (`src/core`)
 1. **Scheduler:** ts-fsrs mit Default-Parametern, `request_retention = 0.9`. Kein Parameter-Fitting im MVP.
 2. **Bewertung (2+2):** große Buttons „Noch nicht“ (Again) / „Gewusst“ (Good); dezente Chips „Mühsam“ (Hard) / „Sofort da“ (Easy).
 3. **Klausur-Priorität (wenn Deck ein `examDate` hat):** pro Karte
    `gain = weight * (E[R am Klausurtag | heute wiederholt] − R am Klausurtag ohne Wiederholung)`.
-   Die Folgezustände liefert `scheduler.repeat()`, R liefert `get_retrievability`. Sortiere fällige + neue Karten nach `gain`.
+   Die Folgezustände liefert `scheduler.repeat()`, R liefert ts-fsrs (Vergessenskurve, siehe unten). Sortiere fällige + neue Karten nach `gain`.
    Neue Karten mit Gewicht 3 müssen spätestens 5 Tage vor der Klausur eingeführt sein.
    In den letzten 3 Tagen: Karten mit R(Klausurtag) ≥ 0,94 überspringen.
    Ohne Klausurdatum: normale FSRS-Fälligkeit.
+   R wird mit ts-fsrs' `forgetting_curve` und der **echten verstrichenen Zeit** (Bruchteile von Tagen) berechnet; `get_retrievability` rundet auf ganze Tage ab und taugt nicht für „Klausur morgen früh“. Auf ganzen Tagen identisch.
+   Am Klausurtag selbst bleibt die Klausur bis Tagesende aktiv (Morgen-Runde vor dem Test).
+   **Endspurt (≤ 2 Kalendertage vor der Klausur):** alle aktiven Karten sind Kandidaten – auch nicht fällige und heute schon gewusste –, solange R(Klausurtag) < 0,94; Sortierung nach `gain`; mind. 5 Min. Abstand je Karte. Gilt für Sprint und Extra-Runde.
 4. **Tagesziel statt Tagesgrenze:** Das Ziel ergibt sich aus `dailyMinutes` (Startschätzung ≈ 8 Karten/Minute, später aus echten Zeiten). Die Warteschlange zeigt immer nur das aktuelle Ziel, nie den ganzen Rückstand. Ist das Ziel erreicht, ist der Tag **voll geschafft**. Mehr lernen ist aber jederzeit möglich (siehe 3.7).
+   **Sprint-Blöcke:** Ein Sprint dauert ≈ 5 Min. (≈ 40 Karten bei 8/Min.); das Tagesziel wird blockweise serviert, dazwischen „Block geschafft“ mit „Weiter“ / „Später weiter“.
+   Neue Karten ohne Klausurdatum: höchstens 20 % des Tagesziels (mind. 5) pro Tag.
 5. **Re-Entry nach ≥ 3 Tagen Pause:** keine Backlog-Zahl zeigen. Kurzer Hinweis „Willkommen zurück – wir starten leicht.“ Reihenfolge: 5 Karten mit höchstem aktuellem R, danach absteigend nach `weight * (R(heute) − R(morgen))`.
 6. **Session-Ablauf:** 1–2 sichere Warmup-Karten → Kernblock → letzte Karte ist, wenn es in der Session einen Fehler gab, eine dieser Karten erneut (Session endet nicht auf einem Fehler). Neue Konzepte: erst 3 Karten desselben Themas am Stück, danach gemischt innerhalb des Decks (nie fachfremd mischen).
 7. **Extra-Runden (Mehr lernen, wann immer ich will):** Anders als bei Anki darf ich beliebig viele Sessions pro Tag starten, auch nach erreichtem Tagesziel, ohne in Menüs wie „Benutzerdefiniertes Lernen“ zu müssen. Eine Extra-Runde hat 10 Karten, die so ausgewählt werden:
    1. Fällige Karten, die nicht ins Tagesziel gepasst haben
    2. Neue Karten (bei Klausurdatum nach `gain`, sonst nach Gewicht)
    3. Karten, die bald fällig werden, sortiert nach dem niedrigsten aktuellen R
-   - Karten, die heute schon mit „Gewusst“ oder „Sofort da“ bewertet wurden, kommen nicht nochmal dran.
+   - Karten, die heute schon mit „Gewusst“ oder „Sofort da“ bewertet wurden, kommen nicht nochmal dran (Ausnahme: Endspurt, siehe 3.3).
    - Karten mit sehr hohem R (> 0,95) überspringen, weil eine Wiederholung dann kaum etwas bringt. Diese Begründung **nicht** als Verbot formulieren.
    - Frühe Wiederholungen ganz normal mit ts-fsrs und der real verstrichenen Zeit bewerten. Das Modell kommt damit korrekt zurecht.
    - Ist wirklich nichts Sinnvolles mehr übrig, ruhig anzeigen: „Für heute ist alles Wichtige erledigt – neue Karten importieren?“
@@ -128,3 +136,13 @@ Gib NUR das JSON aus.
 
 ## 9. Vor jedem Commit
 Kurz prüfen und im Commit/PR-Text abhaken: Abschnitt 5 eingehalten? Etwas aus Abschnitt 6 eingebaut? Tests grün? `npm run build` ok?
+
+## 10. Abweichungen & Freiheiten
+- **Lernpsychologie vor Buchstabe:** Claude darf von dieser Datei abweichen, wenn es lernpsychologisch oder ergonomisch besser ist. Kurz im Commit begründen und hier eintragen. Die Verbote aus Abschnitt 6 bleiben Verbote; Konflikte mit ihnen weiterhin melden.
+- Mit dem Nutzer abgestimmt bzw. seither umgesetzt:
+  - Endspurt vor Klausuren (3.3, Ausnahme zu 3.7)
+  - Sprint-Blöcke à ≈ 5 Min. (3.4)
+  - Lerntag beginnt um 4:00 (2)
+  - R mit echter Zeit über `forgetting_curve` statt `get_retrievability` (3.3)
+  - Datenmodell-Ergänzungen: `topic`, `durationMs`, `lastBackupAt`, Tabelle `drafts` (2)
+  - Bildschirm bleibt im Sprint an (Wake Lock); neue Karte blendet in 200 ms ein (5)
