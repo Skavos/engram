@@ -157,7 +157,7 @@ export async function restoreBackup(json: string): Promise<RestoreResult> {
     const first = parsed.error.issues[0];
     return {
       ok: false,
-      error: `Das sieht nicht nach einem Engram-Backup aus${first ? ` (${first.path.join('.')}: ${first.message})` : ''}.`,
+      error: `Das sieht nicht nach einem Recall-Backup aus${first ? ` (${first.path.join('.')}: ${first.message})` : ''}.`,
     };
   }
   const b = parsed.data;

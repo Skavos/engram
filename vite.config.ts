@@ -45,8 +45,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Engram',
-        short_name: 'Engram',
+        name: 'Recall',
+        short_name: 'Recall',
         description: 'Ruhig lernen, klug wiederholen.',
         lang: 'de',
         start_url: base,

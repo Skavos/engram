@@ -82,7 +82,7 @@ export function NewDeckForm({ onDone, onCreated }: { onDone: () => void; onCreat
           </Chip>
         ))}
       </div>
-      <Field label="Klausur- oder Testdatum (optional)" hint="Dann lernt Engram gezielt auf diesen Tag hin.">
+      <Field label="Klausur- oder Testdatum (optional)" hint="Dann lernt Recall gezielt auf diesen Tag hin.">
         <input type="date" className={inputClass} value={exam} min={dayKey(new Date())} onChange={(e) => setExam(e.target.value)} />
       </Field>
       <div className="flex gap-2">

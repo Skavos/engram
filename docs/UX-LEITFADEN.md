@@ -107,9 +107,9 @@ Engram setzt genau auf die beiden mit hohem Nutzen.
 | **Testing Effect** (Roediger & Karpicke 2006; Karpicke & Blunt 2011) | Abrufen festigt mehr als Wiederlesen oder Concept-Maps | Abruf stärkt die Abrufwege selbst | Frage zuerst, Antwort erst nach Versuch; kein Multiple Choice |
 | **Spacing** (Cepeda et al. 2006, Meta-Analyse; Cepeda et al. 2008) | Verteilt schlägt massiert; optimaler Abstand ≈ 10–20 % des Behaltenszeitraums | Vergessen-und-Wiederabrufen stärkt die Spur | FSRS plant die Abstände; Klausur-Priorität richtet sie auf den Klausurtag aus |
 | **Erwünschte Schwierigkeiten** (Bjork 1994) | Was sich beim Lernen schwerer anfühlt (Abrufen, Spacing, Mischen), hält länger | Anstrengung beim Abruf = stärkeres Lernen | Nicht alles glatt machen; „Noch nicht“ ist normal, nicht Scheitern |
-| **Flüssigkeits-Illusion** (Kornell & Bjork 2008; Koriat) | Lernende halten massiertes Lernen für besser, obwohl gemischtes besser wirkt; Wiedererkennen fühlt sich wie Können an | Vertrautheit ≠ Abrufbarkeit | Antwort nicht zu früh zeigen (1,5-s-Verzögerung); Stichworte vor dem Aufdecken |
+| **Flüssigkeits-Illusion** (Kornell & Bjork 2008; Koriat) | Lernende halten massiertes Lernen für besser, obwohl gemischtes besser wirkt; Wiedererkennen fühlt sich wie Können an | Vertrautheit ≠ Abrufbarkeit | Antwort nicht zu früh zeigen (1,5-s-Verzögerung); vor dem Aufdecken innerlich festlegen (verdeckter Abruf wirkt wie geschriebener, Smith, Roediger & Karpicke 2013) |
 | **Interleaving** (Rohrer & Taylor 2007; Kornell & Bjork 2008) | Gemischte Aufgaben > Blöcke, besonders bei ähnlichen Verfahren | Man lernt *zu unterscheiden, welches* Verfahren passt | Nach dem Einführen innerhalb des Decks mischen; MINT-Kartentyp „Methode erkennen“ |
-| **Generation Effect** (Slamecka & Graf 1978) | Selbst Erzeugtes bleibt besser als Gelesenes | Tiefere Verarbeitung | Eigener Satz beim Prüfen; Stichworte vor dem Aufdecken |
+| **Generation Effect** (Slamecka & Graf 1978) | Selbst Erzeugtes bleibt besser als Gelesenes | Tiefere Verarbeitung | Eigener Satz beim Prüfen |
 | **Selbsterklärung / elaboratives Fragen** (Chi et al. 1989; Dunlosky: mittlerer Nutzen) | „Warum stimmt das?“ verknüpft mit Vorwissen | Mehr Abrufwege | „in eigenen Worten“ / „eigenes Beispiel“ als `explanation` |
 | **Worked Examples & Fading** (Sweller, Cognitive Load Theory; Renkl & Atkinson 2003) | Anfänger lernen mehr aus Lösungsbeispielen; schrittweises Ausblenden (Backward Fading) führt zum selbstständigen Lösen | Erst Schema aufbauen, dann selbst anwenden | Kartentyp „Lösungsweg“, verdeckt mit wachsendem Erfolg mehr Schritte |
 | **Minimum Information Principle** (Woźniak, SuperMemo „20 Regeln“) | Eine Idee pro Karte | Kleine Einheiten sind zuverlässiger abrufbar und planbar | Prompt-Regel „eine Idee pro Karte“; Prüf-Schritt verwirft Schwammiges |
@@ -131,7 +131,7 @@ Mythen. Growth-Mindset-Interventionen wirken im Mittel nur sehr schwach (Sisk et
 
 | Prinzip | Umsetzung in Engram |
 |---|---|
-| Abrufübung, Flüssigkeits-Illusion | Frage bleibt stehen, „Lösung zeigen“ erst nach ≈ 1,5 s voll aktiv; jede ≈ 5. Karte „2–5 Stichworte“ |
+| Abrufübung, Flüssigkeits-Illusion | Frage bleibt stehen, „Lösung zeigen“ erst nach ≈ 1,5 s voll aktiv (das Stichwort-Feld ist auf Wunsch wieder entfernt) |
 | Spacing, Klausurbezug | FSRS mit echter Zeit; Klausur-Priorität nach `gain`; Endspurt |
 | Interleaving | Neue Konzepte erst 3 am Stück, dann gemischt im Deck; „Methode erkennen“ |
 | Worked Examples, Fading | Lösungsweg-Karten mit Backward Fading |

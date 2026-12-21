@@ -182,7 +182,7 @@ export function Dashboard({ route }: { route: Route }) {
 function EmptyStart() {
   return (
     <>
-      <p className="font-read text-xl">Willkommen bei Engram</p>
+      <p className="font-read text-xl">Willkommen bei Recall</p>
       <p className="mt-2 text-muted">Lege ein Fach an und hol dir die ersten Karten – per Import aus deinem Skript oder von Hand.</p>
       <PrimaryButton className="mt-6 w-full" onClick={() => navigate({ name: 'import' })}>
         Karten importieren

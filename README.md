@@ -1,4 +1,6 @@
-# Engram
+# Recall
+
+(Repo und URL heißen aus Kompatibilitätsgründen weiter `engram`.)
 
 Persönliche Lern-App (Android-PWA) mit FSRS-Wiederholung, Klausur-Priorität und ruhiger Oberfläche.
 Verbindliche Projektregeln: [`CLAUDE.md`](CLAUDE.md).

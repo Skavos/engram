@@ -1,6 +1,6 @@
-# CLAUDE.md – Engram (persönliche Lern-App, Android-PWA)
+# CLAUDE.md – Recall (vormals Engram; persönliche Lern-App, Android-PWA)
 
-- **App-Name:** Engram (Manifest `name` und `short_name`: „Engram“)
+- **App-Name:** Recall (Manifest `name` und `short_name`: „Recall“; bis Dez. 2026 „Engram“ – Repo, URL, IndexedDB-Name `engram` und Backup-Format `engram-backup` bleiben unverändert, damit Installation und Daten erhalten bleiben)
 - **Repo:** https://github.com/Skavos/engram
 - **Live-URL:** https://skavos.github.io/engram/ → in `vite.config.ts` `base: '/engram/'`, ebenso `scope` und `start_url` im PWA-Manifest
 
@@ -88,7 +88,7 @@ Gib NUR das JSON aus.
 ## 5. UX-Regeln (alle Screens)
 - **Kein 3D-Flip.** Frage bleibt stehen, Antwort klappt darunter auf. Kernbegriff dezent hervorgehoben. Erklärung + Quelle erst per Tap.
 - „Lösung zeigen“ wird erst nach ~1,5 s voll aktiv (sichtbar, aber gedimmt davor).
-- Etwa jede 5. Karte (zufällig): kleines Textfeld „2–5 Stichworte“ vor dem Aufdecken. Kein Grading, nur Ehrlichkeits-Nudge; überspringbar.
+- ~~Etwa jede 5. Karte (zufällig): kleines Textfeld „2–5 Stichworte“ vor dem Aufdecken.~~ Entfernt, siehe 10.
 - **Daumenzone:** alle häufigen Aktionen unten, Touch-Targets ≥ 48 px. Seltene Aktionen (Bearbeiten, Aussetzen) oben rechts im Menü.
 - **Dashboard: genau eine Hauptaktion** („Sprint starten“ + Fach + geschätzte Minuten). Ist das Tagesziel erreicht, steht dort ein ruhiges „Heute geschafft ✓“, und die Hauptaktion wird zu „Extra-Runde (10 Karten)“. Darunter ruhig: nächste Klausur, Wochenrhythmus.
 - Im Sprint: keine Bottom-Navigation, kein Timer, nur eine sehr dünne, blasse Fortschrittslinie oben.
@@ -175,3 +175,4 @@ Kurz prüfen und im Commit/PR-Text abhaken: Abschnitt 5 eingehalten? Etwas aus A
     - Rückkehr: Abschluss nach Re-Entry „Schön, dass du wieder da bist.“
     - Keine tägliche Erinnerung: ohne Server nicht zu einer festen Zeit zuverlässig; der Wenn-dann-Plan ersetzt sie.
     - Kein „Vorab raten“ (Material kommt erst nach der Vorlesung) und keine Pause nach überraschenden Fehlern („Noch nicht“ fällt erst nach dem Lesen der Antwort) – ausprobiert und auf Wunsch wieder entfernt.
+  - Kein Stichwort-Feld vor dem Aufdecken (5, auf Wunsch): ungenutzt und auf dem Handy mühsam; verdeckter Abruf (innerlich festlegen) wirkt fürs Behalten so gut wie geschriebener (Smith, Roediger & Karpicke 2013). Die 1,5-s-Verzögerung von „Lösung zeigen“ bleibt.

@@ -214,7 +214,7 @@ export function Settings({ route }: { route: Route }) {
         )}
       </section>
 
-      <p className="mt-8 text-center text-xs text-faint">Engram {__APP_VERSION__}</p>
+      <p className="mt-8 text-center text-xs text-faint">Recall {__APP_VERSION__}</p>
     </Page>
   );
 }

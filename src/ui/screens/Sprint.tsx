@@ -23,8 +23,6 @@ import { Disclosure, Menu, PrimaryButton, QuietButton, SecondaryButton } from '.
 
 /** §5: „Lösung zeigen“ becomes fully active after ~1.5 s. */
 const REVEAL_DELAY_MS = 1500;
-/** §5: about every 5th card asks for 2–5 keywords first. */
-const NUDGE_PROBABILITY = 0.2;
 
 interface Loaded {
   deck: Deck;
@@ -226,9 +224,6 @@ function CardView({
   const [ready, setReady] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const [details, setDetails] = useState(false);
-  const [nudge] = useState(() => Math.random() < NUDGE_PROBABILITY);
-  const [nudgeOpen, setNudgeOpen] = useState(true);
-  const [keywords, setKeywords] = useState('');
 
   useEffect(() => {
     const t = window.setTimeout(() => setReady(true), REVEAL_DELAY_MS);
@@ -313,9 +308,6 @@ function CardView({
               {revealed && (
                 <div className="fade-in mt-6 border-t border-line pt-6">
                   <CardAnswer card={card} successes={successesOf(card.fsrs)} />
-                  {keywords.trim() && (
-                    <p className="mt-4 text-sm text-faint">Deine Stichworte: {keywords.trim()}</p>
-                  )}
                   {hasDetails && (
                     <Disclosure className="mt-2" open={details} onToggle={() => setDetails((d) => !d)}>
                       Erklärung
@@ -337,20 +329,6 @@ function CardView({
         <div className="mx-auto w-full max-w-measure px-6 pt-3">
           {!revealed ? (
             <>
-              {nudge && nudgeOpen && (
-                <div className="mb-3 flex items-center gap-2">
-                  <input
-                    value={keywords}
-                    onChange={(e) => setKeywords(e.target.value)}
-                    placeholder="2–5 Stichworte"
-                    aria-label="2–5 Stichworte"
-                    className="min-h-12 min-w-0 flex-1 rounded-xl border border-line-strong bg-surface px-4 text-base text-ink placeholder:text-faint focus:border-accent focus:outline-none"
-                  />
-                  <QuietButton className="shrink-0 px-3" onClick={() => setNudgeOpen(false)}>
-                    Überspringen
-                  </QuietButton>
-                </div>
-              )}
               <PrimaryButton
                 big
                 className="w-full"
