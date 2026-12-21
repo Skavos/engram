@@ -1,11 +1,11 @@
 import { addDays } from './time';
 import { isDue, isNew, isShortTerm, retrievability, State } from './scheduler';
-import { examGain, orderByExamPriority } from './priority';
+import { examGain, isFinalSprint, orderByExamPriority, orderFinalSprint } from './priority';
 import { orderReentry, REENTRY_WARMUP } from './reentry';
 import { layoutSession, topicBlocks } from './session';
 import type { SchedCard } from './types';
 
-export type QueueMode = 'normal' | 'exam' | 'reentry';
+export type QueueMode = 'normal' | 'exam' | 'final' | 'reentry';
 
 export function isActive(c: Pick<SchedCard, 'suspended'>): boolean {
   return !c.suspended;
@@ -48,6 +48,9 @@ export function orderForToday<C extends SchedCard>(input: DayQueueInput<C>): { o
   const due = candidates.filter((c) => !isNew(c.fsrs));
   const news = candidates.filter((c) => isNew(c.fsrs));
 
+  if (exam && isFinalSprint(now, exam)) {
+    return { ordered: orderFinalSprint(input.cards, now, exam), mode: 'final' };
+  }
   if (exam && exam.getTime() > now.getTime()) {
     const byGain = orderByExamPriority(candidates, now, exam, { dailyTarget: input.dailyTarget });
     if (!reentry) return { ordered: byGain, mode: 'exam' };
@@ -86,13 +89,15 @@ export interface ExtraRoundInput<C extends SchedCard> {
 }
 
 /**
- * Extra round of 10: (1) due cards that did not fit the goal, (2) new cards
+ * Extra round of 10 – in the final sprint before an exam the final-sprint order applies
+ * instead (cards may come back the same day). Otherwise: (1) due cards that did not fit the goal, (2) new cards
  * (by gain with exam date, else by weight), (3) soon-due cards, lowest R first.
  */
 export function buildExtraRound<C extends SchedCard>(input: ExtraRoundInput<C>): C[] {
   const { now, doneToday } = input;
   const size = input.size ?? EXTRA_ROUND_SIZE;
   const exam = input.exam && input.exam.getTime() > now.getTime() ? input.exam : null;
+  if (exam && isFinalSprint(now, exam)) return orderFinalSprint(input.cards, now, exam).slice(0, size);
   const pool = input.cards.filter((c) => isActive(c) && !doneToday.has(c.id));
   const r = (c: C) => retrievability(c.fsrs, now);
   const worthIt = (c: C) => isShortTerm(c.fsrs) || r(c) <= EXTRA_MAX_R;

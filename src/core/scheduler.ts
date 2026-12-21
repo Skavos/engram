@@ -1,5 +1,6 @@
 import { createEmptyCard, fsrs, Rating, State, type Grade } from 'ts-fsrs';
 import type { FsrsCard } from './types';
+import { DAY_MS } from './time';
 
 /** §3.1: ts-fsrs with default parameters, request_retention = 0.9, no fitting. */
 export const REQUEST_RETENTION = 0.9;
@@ -34,9 +35,16 @@ export function isDue(c: FsrsCard, now: Date): boolean {
   return c.state !== State.New && c.due.getTime() <= now.getTime();
 }
 
-/** R at `at`, straight from ts-fsrs (0 for new cards). */
+/**
+ * R at `at` from ts-fsrs' forgetting curve (0 for new cards).
+ * Uses the real elapsed time in fractional days – `get_retrievability` floors to whole
+ * days, which makes R meaningless for horizons under 24 h (e.g. an exam tomorrow morning).
+ * For whole days both are identical (see tests).
+ */
 export function retrievability(c: FsrsCard, at: Date): number {
-  return scheduler.get_retrievability(c, at, false);
+  if (c.state === State.New || !c.last_review) return 0;
+  const days = Math.max(0, (at.getTime() - new Date(c.last_review).getTime()) / DAY_MS);
+  return scheduler.forgetting_curve(days, c.stability);
 }
 
 /** Rate a card at the real current time (§2: time is always real). */

@@ -8,3 +8,4 @@ export * from './goal';
 export * from './session';
 export * from './queue';
 export * from './stats';
+export * from './forecast';

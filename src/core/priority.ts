@@ -1,4 +1,4 @@
-import { calendarDaysBetween } from './time';
+import { addMs, calendarDaysBetween, dayKey, examMoment } from './time';
 import { Rating, isNew, retrievability, scheduler, type Grade } from './scheduler';
 import type { FsrsCard, SchedCard } from './types';
 
@@ -91,4 +91,45 @@ export function orderByExamPriority<C extends SchedCard>(
   if (!forceW3) return pool.sort(byGain);
   const forced = new Set(w3New.map((c) => c.id));
   return [...w3New.sort(byGain), ...pool.filter((c) => !forced.has(c.id)).sort(byGain)];
+}
+
+/* ---------- Endspurt (agreed exception to §3.7, last 2 days before an exam) ---------- */
+
+/** Within this many calendar days before the exam, cards may come back the same day. */
+export const FINAL_SPRINT_DAYS = 2;
+/** A card is not shown again sooner than this (spacing even in the final sprint). */
+export const FINAL_MIN_GAP_MS = 5 * 60_000;
+
+/**
+ * The moment to optimise for. On the exam day itself the exam is treated as
+ * "in one hour" until the day ends, so a last morning round still works.
+ */
+export function examTarget(examDate: string | undefined, now: Date): Date | null {
+  const m = examMoment(examDate);
+  if (!m) return null;
+  if (m.getTime() > now.getTime()) return m;
+  if (dayKey(m) === dayKey(now)) return addMs(now, 60 * 60_000);
+  return null;
+}
+
+export function isFinalSprint(now: Date, exam: Date): boolean {
+  return exam.getTime() > now.getTime() && calendarDaysBetween(now, exam) <= FINAL_SPRINT_DAYS;
+}
+
+/**
+ * Final sprint: every active card is a candidate – due or not, already answered today
+ * or not – as long as its R on exam day is below 0.94. Sorted by gain.
+ */
+export function orderFinalSprint<C extends SchedCard>(cards: readonly C[], now: Date, exam: Date): C[] {
+  const pool = cards.filter((c) => {
+    if (c.suspended) return false;
+    if (isNew(c.fsrs)) return true;
+    const last = c.fsrs.last_review ? new Date(c.fsrs.last_review).getTime() : 0;
+    if (now.getTime() - last < FINAL_MIN_GAP_MS) return false;
+    return retrievability(c.fsrs, exam) < FINAL_DAYS_SAFE_R;
+  });
+  const gain = new Map(pool.map((c) => [c.id, examGain(c, now, exam)] as const));
+  return pool.sort(
+    (a, b) => (gain.get(b.id) ?? 0) - (gain.get(a.id) ?? 0) || a.createdAt.getTime() - b.createdAt.getTime(),
+  );
 }
