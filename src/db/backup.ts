@@ -1,0 +1,152 @@
+import { z } from 'zod';
+import { db } from './db';
+
+export const BACKUP_FORMAT = 'engram-backup';
+export const BACKUP_VERSION = 1;
+
+const date = z.union([z.string(), z.number(), z.date()]).transform((v, ctx) => {
+  const d = v instanceof Date ? v : new Date(v);
+  if (Number.isNaN(d.getTime())) {
+    ctx.addIssue({ code: 'custom', message: 'Ungültiges Datum' });
+    return z.NEVER;
+  }
+  return d;
+});
+const optDate = date.optional().nullable().transform((v) => v ?? undefined);
+
+const fsrsCard = z.object({
+  due: date,
+  stability: z.number(),
+  difficulty: z.number(),
+  elapsed_days: z.number(),
+  scheduled_days: z.number(),
+  learning_steps: z.number(),
+  reps: z.number(),
+  lapses: z.number(),
+  state: z.number().int().min(0).max(3),
+  last_review: optDate,
+});
+
+const source = z.object({ doc: z.string(), page: z.number().optional() });
+
+const backupSchema = z.object({
+  format: z.literal(BACKUP_FORMAT),
+  version: z.number().int().min(1).max(BACKUP_VERSION),
+  exportedAt: date,
+  decks: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      kind: z.enum(['theorie', 'mint']),
+      examDate: z.string().optional(),
+    }),
+  ),
+  cards: z.array(
+    z.object({
+      id: z.string(),
+      deckId: z.string(),
+      front: z.string(),
+      back: z.string(),
+      explanation: z.string().optional(),
+      source: source.optional(),
+      topic: z.string().optional(),
+      weight: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+      fsrs: fsrsCard,
+      suspended: z.boolean(),
+      createdAt: date,
+    }),
+  ),
+  reviewLogs: z.array(
+    z.object({
+      cardId: z.string(),
+      deckId: z.string(),
+      sessionId: z.string(),
+      durationMs: z.number().optional(),
+      rating: z.number().int().min(0).max(4),
+      state: z.number().int().min(0).max(3),
+      due: date,
+      stability: z.number(),
+      difficulty: z.number(),
+      elapsed_days: z.number(),
+      last_elapsed_days: z.number(),
+      scheduled_days: z.number(),
+      learning_steps: z.number(),
+      review: date,
+    }),
+  ),
+  drafts: z.array(
+    z.object({
+      id: z.string(),
+      deckId: z.string(),
+      front: z.string(),
+      back: z.string(),
+      source: source.optional(),
+      topic: z.string().optional(),
+      importedAt: date,
+    }),
+  ),
+  settings: z.object({
+    dailyMinutes: z.number(),
+    lastActiveAt: optDate,
+    lastBackupAt: optDate,
+  }),
+});
+
+export type Backup = z.input<typeof backupSchema>;
+
+/** Complete data export (§7). The Gemini key stays on the device and is not exported. */
+export async function exportBackup(now = new Date()): Promise<string> {
+  const [decks, cards, logs, drafts, settingsRow] = await Promise.all([
+    db.decks.toArray(),
+    db.cards.toArray(),
+    db.reviewLogs.toArray(),
+    db.drafts.toArray(),
+    db.settings.get('settings'),
+  ]);
+  const backup = {
+    format: BACKUP_FORMAT,
+    version: BACKUP_VERSION,
+    exportedAt: now,
+    decks,
+    cards,
+    reviewLogs: logs.map(({ id: _id, ...rest }) => rest),
+    drafts,
+    settings: {
+      dailyMinutes: settingsRow?.dailyMinutes ?? 15,
+      lastActiveAt: settingsRow?.lastActiveAt,
+      lastBackupAt: now,
+    },
+  };
+  return JSON.stringify(backup, null, 1);
+}
+
+export type RestoreResult = { ok: true; cards: number; decks: number } | { ok: false; error: string };
+
+/** Replaces all data with the backup's content – validated first, all-or-nothing. */
+export async function restoreBackup(json: string): Promise<RestoreResult> {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(json);
+  } catch {
+    return { ok: false, error: 'Die Datei ist kein gültiges JSON.' };
+  }
+  const parsed = backupSchema.safeParse(raw);
+  if (!parsed.success) {
+    const first = parsed.error.issues[0];
+    return {
+      ok: false,
+      error: `Das sieht nicht nach einem Engram-Backup aus${first ? ` (${first.path.join('.')}: ${first.message})` : ''}.`,
+    };
+  }
+  const b = parsed.data;
+  const keepKey = (await db.settings.get('settings'))?.geminiApiKey;
+  await db.transaction('rw', [db.decks, db.cards, db.reviewLogs, db.drafts, db.settings], async () => {
+    await Promise.all([db.decks.clear(), db.cards.clear(), db.reviewLogs.clear(), db.drafts.clear()]);
+    await db.decks.bulkAdd(b.decks);
+    await db.cards.bulkAdd(b.cards);
+    await db.reviewLogs.bulkAdd(b.reviewLogs);
+    await db.drafts.bulkAdd(b.drafts);
+    await db.settings.put({ key: 'settings', ...b.settings, geminiApiKey: keepKey });
+  });
+  return { ok: true, cards: b.cards.length, decks: b.decks.length };
+}

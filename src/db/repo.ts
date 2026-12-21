@@ -1,0 +1,176 @@
+import { newFsrsCard, rate, type Grade } from '../core/scheduler';
+import { dayKey, startOfDay } from '../core/time';
+import { DEFAULT_DAILY_MINUTES } from '../core/goal';
+import type { Card, CardSource, Deck, DeckKind, ReviewLogEntry, Settings, Weight } from '../core/types';
+import type { ImportCard } from './importSchema';
+import { db, type DraftCard } from './db';
+
+export const uid = (): string => crypto.randomUUID();
+
+/* ---------- Settings ---------- */
+
+export const DEFAULT_SETTINGS: Settings = { dailyMinutes: DEFAULT_DAILY_MINUTES };
+
+export async function getSettings(): Promise<Settings> {
+  const row = await db.settings.get('settings');
+  if (!row) return { ...DEFAULT_SETTINGS };
+  const { key: _key, ...rest } = row;
+  return { ...DEFAULT_SETTINGS, ...rest };
+}
+
+export async function updateSettings(patch: Partial<Settings>): Promise<void> {
+  const current = await getSettings();
+  await db.settings.put({ ...current, ...patch, key: 'settings' });
+}
+
+/* ---------- Decks ---------- */
+
+export async function createDeck(name: string, kind: DeckKind): Promise<Deck> {
+  const deck: Deck = { id: uid(), name: name.trim(), kind };
+  await db.decks.add(deck);
+  return deck;
+}
+
+export async function updateDeck(id: string, patch: Partial<Omit<Deck, 'id'>>): Promise<void> {
+  await db.decks.update(id, patch);
+}
+
+export async function deleteDeck(id: string): Promise<void> {
+  await db.transaction('rw', [db.decks, db.cards, db.reviewLogs, db.drafts], async () => {
+    await db.cards.where('deckId').equals(id).delete();
+    await db.reviewLogs.where('deckId').equals(id).delete();
+    await db.drafts.where('deckId').equals(id).delete();
+    await db.decks.delete(id);
+  });
+}
+
+/* ---------- Cards ---------- */
+
+export interface CardInput {
+  deckId: string;
+  front: string;
+  back: string;
+  explanation?: string;
+  source?: CardSource;
+  topic?: string;
+  weight: Weight;
+}
+
+function clean(input: CardInput): CardInput {
+  const opt = (s?: string) => (s && s.trim() ? s.trim() : undefined);
+  return {
+    deckId: input.deckId,
+    front: input.front.trim(),
+    back: input.back.trim(),
+    explanation: opt(input.explanation),
+    source: input.source?.doc.trim() ? { doc: input.source.doc.trim(), page: input.source.page } : undefined,
+    topic: opt(input.topic),
+    weight: input.weight,
+  };
+}
+
+export async function createCard(input: CardInput, now = new Date()): Promise<Card> {
+  const card: Card = { id: uid(), ...clean(input), fsrs: newFsrsCard(now), suspended: false, createdAt: now };
+  await db.cards.add(card);
+  return card;
+}
+
+export async function updateCard(id: string, input: CardInput): Promise<void> {
+  const c = clean(input);
+  // explicit undefined so cleared optional fields are removed
+  await db.cards.update(id, {
+    deckId: c.deckId,
+    front: c.front,
+    back: c.back,
+    weight: c.weight,
+    explanation: c.explanation,
+    source: c.source,
+    topic: c.topic,
+  });
+}
+
+export async function setSuspended(id: string, suspended: boolean): Promise<void> {
+  await db.cards.update(id, { suspended });
+}
+
+export async function deleteCard(id: string): Promise<void> {
+  await db.transaction('rw', [db.cards, db.reviewLogs], async () => {
+    await db.reviewLogs.where('cardId').equals(id).delete();
+    await db.cards.delete(id);
+  });
+}
+
+/* ---------- Reviews ---------- */
+
+export async function recordReview(
+  cardId: string,
+  grade: Grade,
+  sessionId: string,
+  durationMs: number,
+  now = new Date(),
+): Promise<Card> {
+  return db.transaction('rw', [db.cards, db.reviewLogs, db.settings], async () => {
+    const card = await db.cards.get(cardId);
+    if (!card) throw new Error('Karte nicht gefunden');
+    const { card: next, log } = rate(card.fsrs, grade, now);
+    const updated: Card = { ...card, fsrs: next };
+    await db.cards.put(updated);
+    await db.reviewLogs.add({ ...log, cardId, deckId: card.deckId, sessionId, durationMs });
+    await updateSettings({ lastActiveAt: now });
+    return updated;
+  });
+}
+
+export async function logsSince(since: Date): Promise<ReviewLogEntry[]> {
+  return db.reviewLogs.where('review').aboveOrEqual(since).toArray();
+}
+
+export async function todayLogs(now = new Date()): Promise<ReviewLogEntry[]> {
+  return logsSince(startOfDay(now));
+}
+
+export async function recentDurations(limit = 200): Promise<number[]> {
+  const logs = await db.reviewLogs.orderBy('review').reverse().limit(limit).toArray();
+  return logs.map((l) => l.durationMs).filter((d): d is number => typeof d === 'number');
+}
+
+export async function activeDayKeys(since: Date): Promise<Set<string>> {
+  const logs = await logsSince(startOfDay(since));
+  return new Set(logs.map((l) => dayKey(l.review)));
+}
+
+/* ---------- Import → Prüfen ---------- */
+
+export async function addDrafts(deckId: string, items: ImportCard[], now = new Date()): Promise<number> {
+  const drafts: DraftCard[] = items.map((it, i) => ({
+    id: uid(),
+    deckId,
+    front: it.front,
+    back: it.back,
+    source: it.source,
+    topic: it.topic,
+    importedAt: new Date(now.getTime() + i), // keeps import order
+  }));
+  await db.drafts.bulkAdd(drafts);
+  return drafts.length;
+}
+
+/** Accept a reviewed draft: it becomes an active card only now. */
+export async function acceptDraft(draft: DraftCard, weight: Weight, explanation?: string): Promise<void> {
+  await db.transaction('rw', [db.cards, db.drafts], async () => {
+    await createCard({
+      deckId: draft.deckId,
+      front: draft.front,
+      back: draft.back,
+      source: draft.source,
+      topic: draft.topic,
+      explanation,
+      weight,
+    });
+    await db.drafts.delete(draft.id);
+  });
+}
+
+export async function discardDraft(id: string): Promise<void> {
+  await db.drafts.delete(id);
+}
