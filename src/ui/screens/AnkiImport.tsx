@@ -126,14 +126,14 @@ export function AnkiImport({ route }: { route: Route }) {
       const changes = count + plan.updated.length + plan.caughtUp.length + plan.refilled.length;
       body = (
         <>
-          <p className="mt-4 font-read text-2xl">
+          <p className="mt-4 headline">
             {count ? n(count, 'Karte', 'Karten') : changes ? 'Keine neuen Karten' : 'Nichts Neues'}
           </p>
           {plan.decks.length > 0 && (
             <ul className="mt-4 divide-y divide-line border-y border-line">
               {plan.decks.map((d) => (
                 <li key={d.name} className="py-3">
-                  <p className="font-read text-lg">{d.name}</p>
+                  <p className="value">{d.name}</p>
                   <p className="mt-0.5 text-sm text-muted">
                     {[
                       n(d.cards, 'Karte', 'Karten'),
@@ -141,9 +141,9 @@ export function AnkiImport({ route }: { route: Route }) {
                       d.suspended ? `${d.suspended.toLocaleString('de-DE')} ausgesetzt` : null,
                     ]
                       .filter(Boolean)
-                      .join(' · ')}
+                      .join(', ')}
                   </p>
-                  <p className="text-xs text-faint">{d.existing ? 'Kommt zu deinem Fach' : 'Neues Fach'}</p>
+                  <p className="text-sm text-muted">{d.existing ? 'Kommt zu deinem Fach' : 'Neues Fach'}</p>
                 </li>
               ))}
             </ul>
@@ -205,9 +205,9 @@ export function AnkiImport({ route }: { route: Route }) {
       const r = phase.result;
       body = (
         <>
-          <p className="mt-4 font-read text-2xl">Übernommen.</p>
+          <p className="mt-4 headline">Übernommen.</p>
           <ul className="mt-3 space-y-1 text-sm text-muted">
-            {r.added > 0 && <li>{n(r.added, 'Karte', 'Karten')} neu{r.decks ? ` · ${n(r.decks, 'neues Fach', 'neue Fächer')}` : ''}</li>}
+            {r.added > 0 && <li>{n(r.added, 'Karte', 'Karten')} neu{r.decks ? `, ${n(r.decks, 'neues Fach', 'neue Fächer')}` : ''}</li>}
             {r.updated > 0 && <li>{n(r.updated, 'Text', 'Texte')} aktualisiert</li>}
             {r.caughtUp > 0 && <li>{n(r.caughtUp, 'Karte hat', 'Karten haben')} jetzt den Lernstand aus Anki</li>}
             {r.paramsAdopted && <li>Gedächtnis-Parameter aus Anki gelten jetzt</li>}
@@ -240,7 +240,7 @@ export function AnkiImport({ route }: { route: Route }) {
 }
 
 const STEPS: Array<{ title: string; text: string }> = [
-  { title: 'In Anki: Datei → Exportieren', text: 'Am Computer, als „Anki-Stapelpaket (.apkg)“, „Alle Stapel“. Häkchen bei Zeitplanung, Medien und Stapelprofile.' },
+  { title: 'In Anki exportieren', text: 'Am Computer unter „Datei“, als „Anki-Stapelpaket (.apkg)“, „Alle Stapel“. Häkchen bei Zeitplanung, Medien und Stapelprofile.' },
   { title: 'Datei aufs Handy bringen', text: 'Zum Beispiel über Google Drive.' },
   { title: 'Unten die Datei wählen', text: 'Du siehst zuerst, was drin ist.' },
 ];
@@ -255,7 +255,7 @@ function HowTo({ className }: { className: string }) {
           </span>
           <div className="min-w-0 pt-0.5">
             <p>{s.title}</p>
-            <p className="mt-0.5 text-sm text-faint">{s.text}</p>
+            <p className="mt-0.5 text-sm text-muted">{s.text}</p>
           </div>
         </li>
       ))}

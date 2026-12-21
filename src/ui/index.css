@@ -15,27 +15,26 @@
   --color-accent-soft: var(--accent-soft);
   --color-mark: var(--mark);
   --font-ui: var(--font-ui);
-  --font-read: var(--font-read);
   --container-measure: 65ch;
   /* Smallest text (hints, labels, nav): 13 px instead of 12 – readable on the phone at arm's length */
   --text-xs: 0.8125rem;
   --text-xs--line-height: 1.125rem;
 }
 
-/* Literata, latin subset only (precached, works offline). OFL-1.1 */
+/* Atkinson Hyperlegible Next (Braille Institute), latin subset only (precached, works offline). OFL-1.1 */
 @font-face {
-  font-family: 'Literata';
+  font-family: 'Atkinson Hyperlegible Next';
   font-style: normal;
   font-display: swap;
-  font-weight: 200 900;
-  src: url('../../node_modules/@fontsource-variable/literata/files/literata-latin-wght-normal.woff2') format('woff2-variations');
+  font-weight: 200 800;
+  src: url('../../node_modules/@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2') format('woff2-variations');
 }
 @font-face {
-  font-family: 'Literata';
+  font-family: 'Atkinson Hyperlegible Next';
   font-style: italic;
   font-display: swap;
-  font-weight: 200 900;
-  src: url('../../node_modules/@fontsource-variable/literata/files/literata-latin-wght-italic.woff2') format('woff2-variations');
+  font-weight: 200 800;
+  src: url('../../node_modules/@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-italic.woff2') format('woff2-variations');
 }
 
 /*
@@ -90,12 +89,32 @@ button {
   outline-offset: 2px;
 }
 
+/*
+ * Type roles – one typeface, and differences big enough to be meant (CRAP: contrast, repetition).
+ *   headline  the one big line of a screen          30 px semibold ink
+ *   value     names and numbers that matter         18 px semibold ink
+ *   (default) body and buttons                      16 px
+ *   text-sm text-muted   everything that explains   14 px muted
+ */
+.headline {
+  font-size: 1.875rem;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.value {
+  font-size: 1.125rem;
+  line-height: 1.4;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
 /* Card content (markdown + KaTeX) */
 .card-text {
-  font-family: var(--font-read);
   font-size: 1.1875rem;
   line-height: 1.6;
-  font-optical-sizing: auto;
   overflow-wrap: anywhere;
 }
 .card-text p {

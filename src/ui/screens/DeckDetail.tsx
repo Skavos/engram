@@ -68,9 +68,9 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
           />
         }
       />
-      <p className="text-sm text-faint">
+      <p className="text-sm text-muted">
         {active} {active === 1 ? 'Karte' : 'Karten'}
-        {paused > 0 && ` · ${paused} ausgesetzt`}
+        {paused > 0 && `, ${paused} ausgesetzt`}
       </p>
       <ExamRow key={deck.id} deck={deck} />
 
@@ -114,9 +114,9 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
           <li key={c.id}>
             <Link to={{ name: 'cardEdit', id: c.id }} className="flex min-h-14 items-start gap-3 py-3">
               <span className="flex-1">
-                <span className={`block ${c.suspended ? 'text-faint' : ''}`}>{plainPreview(c.front, 90)}</span>
-                <span className="block text-xs text-faint">
-                  {[c.topic, c.suspended ? 'ausgesetzt' : isLeech(c) ? 'hakt' : null].filter(Boolean).join(' · ')}
+                <span className={`block ${c.suspended ? 'text-muted' : ''}`}>{plainPreview(c.front, 90)}</span>
+                <span className="block text-sm text-muted">
+                  {[c.topic?.replaceAll(' · ', ', '), c.suspended ? 'ausgesetzt' : isLeech(c) ? 'hakt' : null].filter(Boolean).join(', ')}
                 </span>
               </span>
               <WeightDots weight={c.weight} />

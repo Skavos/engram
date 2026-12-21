@@ -55,7 +55,7 @@ export function CardPrompt({ card, successes, revealed = false }: { card: FaceCa
           ))}
           {hidden.map((_, i) => (
             <Step key={`h${i}`} n={shown.length + i + 1}>
-              <span className="block rounded-lg border border-dashed border-line px-3 py-1 text-faint">?</span>
+              <span className="block rounded-lg border border-dashed border-line px-3 py-1 text-muted">?</span>
             </Step>
           ))}
         </ol>
@@ -83,7 +83,7 @@ export function CardAnswer({ card, successes }: { card: FaceCard; successes: num
         </ol>
         {card.back.trim() && (
           <div className="mt-4 text-muted">
-            <p className="text-sm text-faint">Kernidee</p>
+            <p className="text-sm text-muted">Kernidee</p>
             <Markdown text={card.back} />
           </div>
         )}
@@ -96,7 +96,7 @@ export function CardAnswer({ card, successes }: { card: FaceCard; successes: num
 function Step({ n, children }: { n: number; children: React.ReactNode }) {
   return (
     <li className="flex gap-3">
-      <span className="w-6 shrink-0 pt-1 text-right text-sm text-faint">{n}.</span>
+      <span className="w-6 shrink-0 pt-1 text-right text-sm text-muted">{n}.</span>
       <div className="min-w-0 flex-1">{children}</div>
     </li>
   );

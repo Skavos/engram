@@ -177,7 +177,7 @@ export function CardEditor({ route, id, deckId }: { route: Route; id?: string; d
         <div className="mt-6 space-y-5">
           {types.length > 1 && (
             <div>
-              <span className="mb-1 block text-sm font-medium text-muted">Kartentyp</span>
+              <span className="mb-1 block text-sm font-semibold text-muted">Kartentyp</span>
               <div className="flex flex-wrap gap-2">
                 {types.map(({ t, label }) => (
                   <Chip
@@ -195,7 +195,7 @@ export function CardEditor({ route, id, deckId }: { route: Route; id?: string; d
                 ))}
               </div>
               {type === 'steps' && (
-                <span className="mt-1 block text-xs text-faint">Beim Lernen werden die letzten Schritte verdeckt.</span>
+                <span className="mt-1 block text-sm text-muted">Beim Lernen werden die letzten Schritte verdeckt.</span>
               )}
             </div>
           )}
@@ -211,7 +211,7 @@ export function CardEditor({ route, id, deckId }: { route: Route; id?: string; d
           {!making && (
             <PictureField
               label={type === 'method' || type === 'steps' ? 'Aufgabe' : 'Frage'}
-              hint="**fett** = Kernbegriff · $…$ = Formel"
+              hint="**fett** = Kernbegriff, $…$ = Formel"
               value={form.front}
               onChange={(front) => setForm((f) => f && { ...f, front })}
             />
@@ -248,7 +248,7 @@ export function CardEditor({ route, id, deckId }: { route: Route; id?: string; d
             />
           </Field>
           <div>
-            <span className="mb-1 block text-sm font-medium text-muted">Wie wichtig für den Test?</span>
+            <span className="mb-1 block text-sm font-semibold text-muted">Wie wichtig für den Test?</span>
             <div className="flex flex-wrap gap-2">
               {WEIGHTS.map((w) => (
                 <Chip key={w} active={form.weight === w} onClick={() => set({ weight: w })}>

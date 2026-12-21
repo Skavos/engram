@@ -49,7 +49,7 @@ export function Settings({ route }: { route: Route }) {
 
   const doExport = async (download?: boolean) => {
     const r = await saveBackup({ download });
-    if (r === 'shared') setMessage('Backup gesichert ✓');
+    if (r === 'shared') setMessage('Backup gesichert.');
     if (r === 'downloaded') setMessage('Backup in „Downloads“ gespeichert. Am besten noch an einen zweiten Ort legen.');
   };
 
@@ -68,8 +68,8 @@ export function Settings({ route }: { route: Route }) {
 
       <section className="mt-4 rounded-2xl border border-line bg-surface p-6">
         <label htmlFor="minutes" className="flex items-baseline justify-between">
-          <span className="font-medium">Lernzeit pro Tag</span>
-          <span className="font-read text-xl">{minutes} Min.</span>
+          <span className="font-semibold">Lernzeit pro Tag</span>
+          <span className="value">{minutes} Min.</span>
         </label>
         <input
           id="minutes"
@@ -85,20 +85,20 @@ export function Settings({ route }: { route: Route }) {
           className="mt-4 h-12 w-full accent-[var(--accent)]"
         />
         <p className="text-sm text-muted">
-          ≈ {dailyGoal(minutes, cpm)} Karten am Tag. Mehr geht immer.
+          Etwa {dailyGoal(minutes, cpm)} Karten am Tag. Mehr geht immer.
         </p>
         {forecasts && forecasts.length > 0 && (
           <div className="mt-4 space-y-2 border-t border-line pt-4" aria-live="polite">
-            <p className="text-sm text-faint">Am Klausurtag abrufbar – bei 5 Lerntagen pro Woche</p>
+            <p className="text-sm text-muted">Am Klausurtag abrufbar, bei 5 Lerntagen pro Woche</p>
             {forecasts.map((f) => (
-              <div key={f.deck.id} className="flex items-baseline justify-between gap-4">
-                <span className="text-sm">
-                  {f.deck.name}
-                  <span className="text-faint"> · {f.days === 0 ? 'heute' : f.days === 1 ? 'morgen' : `in ${f.days} Tagen`}</span>
+              <div key={f.deck.id} className="flex items-start justify-between gap-4">
+                <span>
+                  <span className="value block">{f.deck.name}</span>
+                  <span className="block text-sm text-muted">{f.days === 0 ? 'heute' : f.days === 1 ? 'morgen' : `in ${f.days} Tagen`}</span>
                 </span>
-                <span className="text-right">
-                  <span className="font-read text-lg">≈ {Math.round(f.withPlan * 100)} %</span>
-                  <span className="block text-xs text-faint">ohne Lernen {Math.round(f.withoutReview * 100)} %</span>
+                <span className="shrink-0 text-right">
+                  <span className="value block">{Math.round(f.withPlan * 100)} %</span>
+                  <span className="block text-sm text-muted">ohne Lernen {Math.round(f.withoutReview * 100)} %</span>
                 </span>
               </div>
             ))}
@@ -107,11 +107,11 @@ export function Settings({ route }: { route: Route }) {
       </section>
 
       <section className="mt-6 rounded-2xl border border-line bg-surface p-6">
-        <h2 className="font-medium">Backup</h2>
+        <h2 className="font-semibold">Backup</h2>
         <p className="mt-1 text-sm text-muted">
           Alles liegt nur auf diesem Gerät. Sichere es ab und zu, am besten in Google Drive.
         </p>
-        <p className="mt-2 text-sm text-faint">
+        <p className="mt-2 text-sm text-muted">
           Letztes Backup: {settings.lastBackupAt ? dateFmt.format(settings.lastBackupAt) : 'noch keins'}
         </p>
         <div className="mt-4 grid gap-2">
@@ -137,11 +137,11 @@ export function Settings({ route }: { route: Route }) {
             <Notice>{message}</Notice>
           </div>
         )}
-        <p className="mt-4 border-t border-line pt-4 text-sm text-faint">
+        <p className="mt-4 border-t border-line pt-4 text-sm text-muted">
           {persisted === null
             ? 'Dieser Browser meldet keinen Speicher-Status.'
             : persisted
-              ? 'Auf dem Handy dauerhaft gespeichert ✓'
+              ? 'Auf dem Handy dauerhaft gespeichert'
               : 'Auf dem Handy noch nicht dauerhaft – bei Platzmangel könnte der Browser Daten löschen.'}
         </p>
         {persisted === false && (
@@ -152,7 +152,7 @@ export function Settings({ route }: { route: Route }) {
       </section>
 
       <section className="mt-6 rounded-2xl border border-line bg-surface p-6">
-        <h2 className="font-medium">Dein Lernmoment</h2>
+        <h2 className="font-semibold">Dein Lernmoment</h2>
         <p className="mt-1 text-sm text-muted">Ein fester Moment macht das Anfangen leichter – dein Plan, keine Erinnerung.</p>
         <div className="mt-3">
           <CuePicker
@@ -163,7 +163,7 @@ export function Settings({ route }: { route: Route }) {
       </section>
 
       <section className="mt-6 rounded-2xl border border-line bg-surface p-6">
-        <h2 className="font-medium">Darstellung</h2>
+        <h2 className="font-semibold">Darstellung</h2>
         <Segmented
           className="mt-3"
           label="Darstellung"
@@ -189,7 +189,7 @@ export function Settings({ route }: { route: Route }) {
         {advanced && (
           <div className="fade-in">
             <div className="mt-3">
-              <h3 className="text-sm font-medium text-muted">Bewertung</h3>
+              <h3 className="text-sm font-semibold text-muted">Bewertung</h3>
               <Segmented
                 className="mt-2"
                 label="Bewertung"
@@ -200,7 +200,7 @@ export function Settings({ route }: { route: Route }) {
                   { value: 'fine', label: 'Mit Abstufung' },
                 ]}
               />
-              <p className="mt-1 text-xs text-faint">Mit Abstufung kommen „Mühsam gewusst“ und „Sofort gewusst“ dazu.</p>
+              <p className="mt-1 text-sm text-muted">Mit Abstufung kommen „Mühsam gewusst“ und „Sofort gewusst“ dazu.</p>
             </div>
             <div className="mt-6" />
             <Balance dailyMinutes={settings.dailyMinutes} />
@@ -210,7 +210,7 @@ export function Settings({ route }: { route: Route }) {
         )}
       </section>
 
-      <p className="mt-8 text-center text-xs text-faint">Recall {__APP_VERSION__}</p>
+      <p className="mt-8 text-center text-sm text-muted">Recall {__APP_VERSION__}</p>
     </Page>
   );
 }

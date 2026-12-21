@@ -9,13 +9,14 @@ import { inFinalSprint, loadDashboard, nextExamForecast, type DashboardPlan } fr
 import { navigate, type Route } from '../router';
 import { Chip, Link, Notice, Page, PrimaryButton, SecondaryButton } from '../components/ui';
 import { examUnasked } from '../components/ExamRow';
+import { Stat } from '../components/Stat';
 import { WeekDots } from '../components/WeekDots';
 import { saveBackup } from '../backupFile';
 
 function examText(days: number): string {
-  if (days === 0) return 'heute';
-  if (days === 1) return 'morgen';
-  return `in ${days} Tagen`;
+  if (days === 0) return 'Heute';
+  if (days === 1) return 'Morgen';
+  return `In ${days} Tagen`;
 }
 
 export function Dashboard({ route }: { route: Route }) {
@@ -62,8 +63,8 @@ export function Dashboard({ route }: { route: Route }) {
     <Page route={route}>
       <div className="flex min-h-[calc(100dvh-8rem-env(safe-area-inset-top))] flex-col">
         <div className="pt-12">
-          <h1 className="font-read text-3xl leading-tight">
-            {plan.goalReached && plan.hasCards ? 'Heute geschafft ✓' : 'Bereit für heute?'}
+          <h1 className="headline">
+            {plan.goalReached && plan.hasCards ? 'Heute geschafft.' : 'Bereit für heute?'}
           </h1>
           {plan.reentry ? (
             <p className="mt-2 text-muted">{REENTRY_HINT}</p>
@@ -120,12 +121,12 @@ export function Dashboard({ route }: { route: Route }) {
                     ))}
                   </div>
                 ) : (
-                  <p className="font-read text-xl break-words hyphens-auto">{chosen.deck.name}</p>
+                  <p className="value">{chosen.deck.name}</p>
                 )}
                 <p className="text-sm text-muted">
                   {chosen.kind === 'goal'
                     ? `${chosen.minutes} Min.`
-                    : `${chosen.count} ${chosen.count === 1 ? 'Karte' : 'Karten'} · ≈ ${chosen.minutes} Min.`}
+                    : `${chosen.count} ${chosen.count === 1 ? 'Karte' : 'Karten'}, etwa ${chosen.minutes} Min.`}
                 </p>
                 {inFinalSprint(chosen.deck, new Date()) && (
                   <p className="mt-3 text-sm text-muted">
@@ -149,41 +150,18 @@ export function Dashboard({ route }: { route: Route }) {
             )}
           </section>
 
-          <section className="flex items-end justify-between gap-4 px-2 text-sm text-muted">
-            <div>
-              {plan.nextExam ? (
-                <>
-                  <p className="text-faint">Nächste Klausur</p>
-                  <p className="text-ink">
-                    {plan.nextExam.deck.name} · {examText(plan.nextExam.days)}
-                  </p>
-                  {forecast !== null && (
-                    <p className="fade-in mt-0.5 text-faint">
-                      Dann abrufbar <span className="font-read text-ink">≈ {Math.round(forecast * 100)} %</span>
-                    </p>
-                  )}
-                </>
-              ) : (
-                plan.secured > 0 && (
-                  <>
-                    <p className="text-faint">Sicher gelernt</p>
-                    <p className="font-read text-ink">
-                      {plan.secured} {plan.secured === 1 ? 'Karte' : 'Karten'}
-                    </p>
-                  </>
-                )
-              )}
-            </div>
-            <div className="text-right">
-              <p className="text-faint">Diese Woche</p>
-              <div className="mt-1 flex items-center justify-end gap-2">
-                <WeekDots days={plan.week.days} future={plan.week.future} />
-                <span className="text-ink">
-                  {plan.week.count}/{WEEK_TARGET_DAYS}
-                </span>
-              </div>
-            </div>
-          </section>
+          <dl className="mt-2 grid grid-cols-2 grid-rows-[auto_auto_minmax(1.25rem,auto)] gap-x-6">
+            {plan.nextExam ? (
+              <Stat label={`Klausur ${plan.nextExam.deck.name}`} value={examText(plan.nextExam.days)}>
+                {forecast !== null && <span className="fade-in">etwa {Math.round(forecast * 100)} % abrufbar</span>}
+              </Stat>
+            ) : (
+              plan.secured > 0 && <Stat label="Sicher gelernt" value={`${plan.secured} ${plan.secured === 1 ? 'Karte' : 'Karten'}`} />
+            )}
+            <Stat label="Diese Woche" value={`${plan.week.count} von ${WEEK_TARGET_DAYS} Tagen`}>
+              <WeekDots days={plan.week.days} future={plan.week.future} />
+            </Stat>
+          </dl>
         </div>
       </div>
     </Page>
@@ -193,7 +171,7 @@ export function Dashboard({ route }: { route: Route }) {
 function EmptyStart() {
   return (
     <>
-      <p className="font-read text-xl">Willkommen bei Recall</p>
+      <p className="value">Willkommen bei Recall</p>
       <p className="mt-2 text-muted">Lege ein Fach an und hol dir die ersten Karten – per Import aus deinem Skript oder von Hand.</p>
       <PrimaryButton className="mt-6 w-full" onClick={() => navigate({ name: 'import' })}>
         Karten importieren

@@ -18,9 +18,9 @@ export function normalizeCue(text: string | undefined): string | undefined {
   return t.charAt(0).toLocaleUpperCase('de-DE') + t.slice(1);
 }
 
-/** The plan as one line: works for any phrase the user types („Nach dem Training → ein Sprint“). */
+/** The plan as one line: works for any phrase the user types („Nach dem Training: ein Sprint“). */
 export function planLine(cue: string): string {
-  return `${cue} → ein Sprint`;
+  return `${cue}: ein Sprint`;
 }
 
 /**

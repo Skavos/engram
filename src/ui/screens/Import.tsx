@@ -203,7 +203,7 @@ export function Import({ route, deckId }: { route: Route; deckId?: string }) {
       )}
 
       <section className="mt-8">
-        <h2 className="text-sm font-medium text-muted">1 · Fach</h2>
+        <h2 className="text-sm font-semibold text-muted">1. Fach</h2>
         <div className="mt-2 flex flex-wrap gap-2">
           {decks.map((d) => (
             <Chip key={d.id} active={target === d.id} onClick={() => setPicked(d.id)}>
@@ -217,7 +217,7 @@ export function Import({ route, deckId }: { route: Route; deckId?: string }) {
 
       {activeMode === 'gemini' ? (
         <section className="mt-8">
-          <h2 className="text-sm font-medium text-muted">2 · Material</h2>
+          <h2 className="text-sm font-semibold text-muted">2. Material</h2>
           <textarea
             rows={8}
             className={`${inputClass} mt-2`}
@@ -241,35 +241,35 @@ export function Import({ route, deckId }: { route: Route; deckId?: string }) {
             {file && (
               <span className="min-w-0 flex-1 truncate text-sm text-muted">
                 {file.name}{' '}
-                <button type="button" className="text-faint underline" onClick={() => setFile(null)}>
+                <button type="button" className="text-muted underline" onClick={() => setFile(null)}>
                   entfernen
                 </button>
               </span>
             )}
           </div>
-          <p className="mt-3 text-xs text-faint">Geht an Google ({settings.geminiModel}). Danach prüfst du die Karten.</p>
+          <p className="mt-3 text-sm text-muted">Geht an Google ({settings.geminiModel}). Danach prüfst du die Karten.</p>
         </section>
       ) : (
         <>
           <section className="mt-8">
-            <h2 className="text-sm font-medium text-muted">2 · Prompt kopieren</h2>
-            <p className="mt-1 text-sm text-faint">In Claude oder Gemini einfügen, Material anhängen, abschicken.</p>
+            <h2 className="text-sm font-semibold text-muted">2. Prompt kopieren</h2>
+            <p className="mt-1 text-sm text-muted">In Claude oder Gemini einfügen, Material anhängen, abschicken.</p>
             <SecondaryButton className="mt-3 w-full" onClick={() => void copy()}>
-              {copied ? 'Kopiert ✓' : 'Prompt kopieren'}
+              {copied ? 'Kopiert' : 'Prompt kopieren'}
             </SecondaryButton>
             <Disclosure className="mt-1" open={showPrompt} onToggle={() => setShowPrompt((o) => !o)}>
               Prompt ansehen
             </Disclosure>
             {showPrompt && (
-              <pre className="fade-in mt-1 max-h-60 overflow-auto whitespace-pre-wrap rounded-2xl bg-sunk p-4 text-xs leading-relaxed text-muted">
+              <pre className="fade-in mt-1 max-h-60 overflow-auto whitespace-pre-wrap rounded-2xl bg-sunk p-4 text-sm leading-relaxed text-muted">
                 {prompt}
               </pre>
             )}
           </section>
 
           <section className="mt-8">
-            <h2 className="text-sm font-medium text-muted">3 · Antwort einfügen</h2>
-            <p className="mt-1 text-sm text-faint">Die Antwort im Chat kopieren, dann unten tippen.</p>
+            <h2 className="text-sm font-semibold text-muted">3. Antwort einfügen</h2>
+            <p className="mt-1 text-sm text-muted">Die Antwort im Chat kopieren, dann unten tippen.</p>
             <Disclosure className="mt-1" open={manual} onToggle={() => setManual((m) => !m)}>
               Von Hand einfügen
             </Disclosure>
@@ -296,7 +296,7 @@ export function Import({ route, deckId }: { route: Route; deckId?: string }) {
               <p>{errors[0]}</p>
             ) : (
               <>
-                <p className="font-medium text-ink">Fast geschafft – ein paar Dinge passen noch nicht:</p>
+                <p className="font-semibold text-ink">Fast geschafft – ein paar Dinge passen noch nicht:</p>
                 <ul className="mt-1 list-disc space-y-1 pl-5">
                   {errors.slice(0, 8).map((e) => (
                     <li key={e}>{e}</li>

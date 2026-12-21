@@ -28,10 +28,10 @@ export function ClozeInput({
       </Field>
       {tokens.some(canBlank) && (
         <div>
-          <p className="mb-1 text-sm font-medium text-muted" id="cloze-words">
+          <p className="mb-1 text-sm font-semibold text-muted" id="cloze-words">
             Tippe auf die Wörter, die fehlen sollen
           </p>
-          <div role="group" aria-labelledby="cloze-words" className="rounded-2xl bg-sunk px-3 py-2 font-read text-lg">
+          <div role="group" aria-labelledby="cloze-words" className="rounded-2xl bg-sunk px-3 py-2 text-lg">
             {tokens.map((t, i) => (
               <span key={i}>
                 {t.space.includes('\n') && <br />}
@@ -57,7 +57,7 @@ export function ClozeInput({
               </span>
             ))}
           </div>
-          {gaps.length > 1 && <p className="mt-1 text-xs text-faint">Jede Lücke wird eine eigene Karte.</p>}
+          {gaps.length > 1 && <p className="mt-1 text-sm text-muted">Jede Lücke wird eine eigene Karte.</p>}
         </div>
       )}
     </div>

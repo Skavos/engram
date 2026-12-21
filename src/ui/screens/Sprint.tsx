@@ -161,7 +161,7 @@ export function Sprint({ deckId, kind }: { deckId: string; kind: SessionKind }) 
   if (state === 'empty') {
     return (
       <div className="mx-auto flex min-h-full max-w-measure flex-col justify-center gap-6 px-6">
-        <p className="font-read text-xl">Hier ist gerade nichts offen.</p>
+        <p className="value">Hier ist gerade nichts offen.</p>
         <PrimaryButton onClick={() => navigate({ name: 'home' }, { replace: true })}>Zurück</PrimaryButton>
       </div>
     );
@@ -297,7 +297,7 @@ function CardView({
         </div>
 
         <div className="fade-in flex-1 pb-6">
-          {isNew(card.fsrs) && <p className="mb-2 text-xs uppercase tracking-wider text-faint">Neu</p>}
+          {isNew(card.fsrs) && <p className="mb-2 text-sm text-muted">Neu</p>}
           <CardPrompt card={card} successes={successesOf(card.fsrs)} revealed={revealed} />
 
           <div

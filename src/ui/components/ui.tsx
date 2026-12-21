@@ -14,7 +14,7 @@ type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { children: ReactNode 
 type SizedProps = BtnProps & { big?: boolean };
 
 const base =
-  'inline-flex items-center justify-center gap-2 rounded-xl px-6 text-base font-medium transition-[opacity,background-color,transform] duration-200 ease-out active:scale-[0.98] disabled:cursor-default disabled:opacity-50 disabled:active:scale-100';
+  'inline-flex items-center justify-center gap-2 rounded-xl px-6 text-base font-semibold transition-[opacity,background-color,transform] duration-200 ease-out active:scale-[0.98] disabled:cursor-default disabled:opacity-50 disabled:active:scale-100';
 
 /** The one prominent action of a screen. */
 const h = (big?: boolean) => (big ? 'min-h-14' : 'min-h-12');
@@ -113,7 +113,7 @@ export function Header({ title, back, menu }: { title?: string; back?: Route; me
           </svg>
         </a>
       ) : null}
-      <h1 className="flex-1 truncate text-lg font-medium">{title}</h1>
+      <h1 className="flex-1 truncate text-lg font-semibold">{title}</h1>
       {menu}
     </header>
   );
@@ -234,7 +234,7 @@ export function Page({
                     href={href(n.route)}
                     aria-current={active ? 'page' : undefined}
                     className={`flex min-h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 text-xs transition-colors duration-150 ${
-                      active ? 'font-medium text-ink' : 'text-muted'
+                      active ? 'font-semibold text-ink' : 'text-muted'
                     }`}
                   >
                     <span
@@ -276,7 +276,7 @@ export function Disclosure({
       type="button"
       aria-expanded={open}
       onClick={onToggle}
-      className={`-ml-1 inline-flex min-h-12 items-center gap-1 px-1 text-sm font-medium text-muted transition-colors duration-150 hover:text-ink ${className}`}
+      className={`-ml-1 inline-flex min-h-12 items-center gap-1 px-1 text-sm font-semibold text-muted transition-colors duration-150 hover:text-ink ${className}`}
     >
       <svg
         width="18"
@@ -324,7 +324,7 @@ export function Segmented<T extends string>({
             disabled={o.disabled}
             onClick={() => onChange(o.value)}
             className={`min-h-11 min-w-fit flex-1 rounded-xl px-3 text-sm transition-colors duration-150 ease-out disabled:opacity-40 ${
-              active ? 'bg-surface font-medium text-ink shadow-sm' : 'text-muted'
+              active ? 'bg-surface font-semibold text-ink shadow-sm' : 'text-muted'
             }`}
           >
             {o.label}
@@ -356,9 +356,9 @@ export function Notice({ children }: { children: ReactNode }) {
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-sm font-medium text-muted">{label}</span>
+      <span className="mb-1 block text-sm font-semibold text-muted">{label}</span>
       {children}
-      {hint && <span className="mt-1 block text-xs text-faint">{hint}</span>}
+      {hint && <span className="mt-1 block text-sm text-muted">{hint}</span>}
     </label>
   );
 }

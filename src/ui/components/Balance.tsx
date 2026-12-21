@@ -34,8 +34,8 @@ export function Balance({ dailyMinutes }: { dailyMinutes: number }) {
   if (b.recall) {
     rows.push({
       label: 'Tatsächlich gewusst',
-      value: `${pct(b.recall.rate)} · Ziel ${pct(b.recall.target)}`,
-      note: `${RECALL_NOTE[b.recall.verdict]} (${b.recall.n} Wiederholungen)`,
+      value: pct(b.recall.rate),
+      note: `Ziel ${pct(b.recall.target)}. ${RECALL_NOTE[b.recall.verdict]} (${b.recall.n} Wiederholungen)`,
     });
   }
   if (b.daysPerWeek !== null) {
@@ -46,7 +46,7 @@ export function Balance({ dailyMinutes }: { dailyMinutes: number }) {
     });
   }
   if (b.minutesPerDay !== null) {
-    rows.push({ label: 'Pro Lerntag', value: `≈ ${Math.max(1, Math.round(b.minutesPerDay))} Min. · Ziel ${dailyMinutes}` });
+    rows.push({ label: 'Pro Lerntag', value: `etwa ${Math.max(1, Math.round(b.minutesPerDay))} Min.`, note: `Ziel ${dailyMinutes} Min.` });
   }
   if (b.leechShare !== null && b.leechShare > 0) {
     rows.push({
@@ -57,16 +57,16 @@ export function Balance({ dailyMinutes }: { dailyMinutes: number }) {
   }
   return (
     <div className="mt-3">
-      <h3 className="text-sm font-medium text-muted">Lernbilanz · letzte 4 Wochen</h3>
+      <h3 className="text-sm font-semibold text-muted">Lernbilanz der letzten 4 Wochen</h3>
       {rows.length === 0 ? (
-        <p className="mt-1 text-sm text-faint">Erscheint, sobald du eine Woche gelernt hast.</p>
+        <p className="mt-1 text-sm text-muted">Erscheint, sobald du eine Woche gelernt hast.</p>
       ) : (
         <dl className="mt-2 space-y-3">
           {rows.map((r) => (
             <div key={r.label} className="flex flex-wrap items-baseline justify-between gap-x-4">
               <dt className="text-sm">{r.label}</dt>
-              <dd className="font-read text-right">{r.value}</dd>
-              {r.note && <dd className="w-full text-xs text-faint">{r.note}</dd>}
+              <dd className="text-right font-semibold">{r.value}</dd>
+              {r.note && <dd className="w-full text-sm text-muted">{r.note}</dd>}
             </div>
           ))}
         </dl>

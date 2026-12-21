@@ -9,7 +9,7 @@ describe('Wenn-dann-Plan', () => {
   it('normalises the own phrase and builds one plan line', () => {
     expect(normalizeCue('  nach dem   Training. ')).toBe('Nach dem Training');
     expect(normalizeCue('   ')).toBeUndefined();
-    expect(planLine('In der Bahn')).toBe('In der Bahn → ein Sprint');
+    expect(planLine('In der Bahn')).toBe('In der Bahn: ein Sprint');
   });
   it('asks exactly once', () => {
     expect(shouldAskForCue({})).toBe(true);

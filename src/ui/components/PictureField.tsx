@@ -48,7 +48,7 @@ export function PictureField({ label, hint, value, onChange }: { label: string; 
 
   return (
     <div>
-      <label htmlFor={id} className="mb-1 block text-sm font-medium text-muted">
+      <label htmlFor={id} className="mb-1 block text-sm font-semibold text-muted">
         {label}
       </label>
       <div className="relative">
@@ -74,7 +74,7 @@ export function PictureField({ label, hint, value, onChange }: { label: string; 
           </QuietButton>
         </div>
       ))}
-      <span className="mt-1 block text-xs text-faint" role="status">
+      <span className="mt-1 block text-sm text-muted" role="status">
         {error ? PICTURE_ERROR : hint}
       </span>
       {input}

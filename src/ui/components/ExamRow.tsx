@@ -37,7 +37,7 @@ export function ExamRow({ deck }: { deck: Deck }) {
         </Disclosure>
       )}
       {justLater && !open && (
-        <p className="text-sm text-faint" role="status">
+        <p className="text-sm text-muted" role="status">
           Alles klar – tipp hier drauf, sobald du es weißt.
         </p>
       )}

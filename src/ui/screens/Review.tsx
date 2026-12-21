@@ -65,7 +65,7 @@ export function Review({ route }: { route: Route }) {
           <div className="space-y-2">
             {learn.length > 0 ? (
               <PrimaryButton big className="w-full" onClick={learnNow}>
-                Jetzt lernen (≈ {estimateMinutes(learn.length * 2, DEFAULT_CARDS_PER_MINUTE)} Min.)
+                Jetzt lernen (etwa {estimateMinutes(learn.length * 2, DEFAULT_CARDS_PER_MINUTE)} Min.)
               </PrimaryButton>
             ) : left > 0 ? (
               <PrimaryButton big className="w-full" onClick={next}>
@@ -84,7 +84,7 @@ export function Review({ route }: { route: Route }) {
         }
       >
         <div className="pt-16">
-          <p className="font-read text-3xl">
+          <p className="headline">
             {accepted.length === 0
               ? 'Nichts übernommen.'
               : `${accepted.length} ${accepted.length === 1 ? 'Karte' : 'Karten'} übernommen.`}
@@ -177,7 +177,7 @@ function DraftView({
         title="Karten prüfen"
         menu={
           <>
-            <span className="text-sm tabular-nums text-faint" aria-label={`Karte ${position} von ${total}`}>
+            <span className="text-sm tabular-nums text-muted" aria-label={`Karte ${position} von ${total}`}>
               {position}/{total}
             </span>
             {!editing && (
@@ -200,7 +200,7 @@ function DraftView({
           <div className="border-t border-line pt-6">
             <CardAnswer card={draft} successes={0} />
             {draft.source && (
-              <p className="mt-4 text-sm text-faint">
+              <p className="mt-4 text-sm text-muted">
                 {draft.source.doc}
                 {draft.source.page ? `, S. ${draft.source.page}` : ''}
               </p>

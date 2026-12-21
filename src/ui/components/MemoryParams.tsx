@@ -36,8 +36,8 @@ export function MemoryParams({ settings }: { settings: Settings }) {
   const status = !custom
     ? 'Standardwerte'
     : settings.fsrsSource === 'auto'
-      ? 'An deine Wiederholungen angepasst ✓'
-      : 'Eigene Werte aus Anki ✓';
+      ? 'An deine Wiederholungen angepasst'
+      : 'Eigene Werte aus Anki';
 
   const auto =
     reviews < OPTIMIZE_MIN_REVIEWS
@@ -50,9 +50,9 @@ export function MemoryParams({ settings }: { settings: Settings }) {
 
   return (
     <div className="mt-3">
-      <h3 className="text-sm font-medium text-muted">Gedächtnis-Parameter</h3>
+      <h3 className="text-sm font-semibold text-muted">Gedächtnis-Parameter</h3>
       <p className="mt-1 text-sm">{status}</p>
-      <p className="mt-1 text-xs text-faint">{auto}</p>
+      <p className="mt-1 text-sm text-muted">{auto}</p>
       <form
         className="mt-4 space-y-2"
         onSubmit={(e) => {

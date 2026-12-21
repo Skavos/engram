@@ -154,7 +154,7 @@ Mit dem Nutzer abgestimmt; Prüfergebnisse in [`UX-PRUEFUNG.md`](UX-PRUEFUNG.md)
 
 | Kandidat | Umsetzung | Prinzip |
 |---|---|---|
-| 1. Wenn-dann-Plan | Nach der ersten Session einmal „Wann passt dein Sprint am besten?“ (Nach dem Frühstück · In der Bahn · Nach der Vorlesung · Abends · eigener Moment). Danach steht auf der Startseite ruhig „In der Bahn → ein Sprint“. Änderbar unter Einstellungen → Dein Lernmoment. Nie wieder gefragt. | Gollwitzer & Sheeran 2006; Fogg (Auslöser) |
+| 1. Wenn-dann-Plan | Nach der ersten Session einmal „Wann passt dein Sprint am besten?“ (Nach dem Frühstück · In der Bahn · Nach der Vorlesung · Abends · eigener Moment). Danach steht auf der Startseite ruhig „In der Bahn: ein Sprint“. Änderbar unter Einstellungen → Dein Lernmoment. Nie wieder gefragt. | Gollwitzer & Sheeran 2006; Fogg (Auslöser) |
 | 2. Kalibrierung sichtbar | Einstellungen → Erweitert → **Lernbilanz** (letzte 4 Wochen): „Tatsächlich gewusst 88 % · Ziel 90 %“ (ab 30 Wiederholungen), Lerntage pro Woche, Minuten pro Lerntag vs. Ziel, Anteil hakender Karten – je eine ruhige Zeile, keine Wertung. | SDT (Kompetenz), Flüssigkeits-Illusion, §7-Kennzahlen |
 | 4. Wochenanfang als Neustart | Wochenrhythmus zählt die **Kalenderwoche** (Mo–So, Lerntage ab 4:00) statt der letzten 7 Tage: jeden Montag frisch, innerhalb der Woche steigt die Zahl auf 5 zu. Kommende Tage sind nur blass umrandet, nicht „verpasst“. Ohne Extra-Text – der strukturelle Neustart wirkt, Wortspiele kaum. | Dai, Milkman & Riis 2014; Zielgradient |
 | Rückkehr belohnen | Erste Session nach ≥ 3 Tagen Pause endet mit „Schön, dass du wieder da bist.“ | Milkman et al. 2021 |

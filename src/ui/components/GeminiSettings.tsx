@@ -38,13 +38,13 @@ export function GeminiSettings({ settings }: { settings: Settings }) {
 
   return (
     <section className="mt-6 rounded-2xl border border-line bg-surface p-6">
-      <h2 className="font-medium">Karten mit Gemini (optional)</h2>
+      <h2 className="font-semibold">Karten mit Gemini (optional)</h2>
       <p className="mt-1 text-sm text-muted">
         Karten direkt aus Text oder PDF, ohne Umweg über den Chat. Der Key bleibt auf diesem Gerät.
       </p>
       {hasKey ? (
         <div className="mt-4 space-y-3">
-          <p className="text-sm">Eingerichtet ✓</p>
+          <p className="text-sm">Eingerichtet</p>
           <label className="block">
             <span className="mb-1 block text-sm text-muted">Modell</span>
             <select
@@ -88,7 +88,7 @@ export function GeminiSettings({ settings }: { settings: Settings }) {
           <SecondaryButton type="submit" className="w-full" disabled={!key.trim() || busy}>
             {busy ? 'Prüfe Key …' : 'Key prüfen und speichern'}
           </SecondaryButton>
-          <p className="text-xs text-faint">Einen kostenlosen Key gibt es in Google AI Studio unter „Get API key“.</p>
+          <p className="text-sm text-muted">Einen kostenlosen Key gibt es in Google AI Studio unter „Get API key“.</p>
         </form>
       )}
       {error && (

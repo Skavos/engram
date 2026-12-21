@@ -8,6 +8,7 @@ import { WEEK_TARGET_DAYS, type WeekRhythm } from '../../core/stats';
 import { extraQueue, loadDayContext, nextGoalBlock, tomorrowPreview, weekNow, type PlanOption } from '../plan';
 import { navigate } from '../router';
 import { getLastSummary } from '../sessionStore';
+import { Stat } from '../components/Stat';
 import { WeekDots } from '../components/WeekDots';
 import { Disclosure, Link, PrimaryButton, QuietButton } from '../components/ui';
 import { CuePicker } from '../components/CuePicker';
@@ -49,9 +50,9 @@ export function Done() {
   return (
     <div className="mx-auto flex min-h-full max-w-measure flex-col px-6">
       <main className="flex-1 pt-16">
-        <p className="text-sm text-faint break-words">{summary.deckName}</p>
+        <p className="text-sm text-muted break-words">{summary.deckName}</p>
         {/* Milkman et al. 2021: rewarding the return after a break worked best of 54 nudges. */}
-        <h1 className="mt-1 font-read text-3xl">
+        <h1 className="headline mt-1">
           {summary.returned ? 'Schön, dass du wieder da bist.' : nextBlock ? 'Block geschafft.' : 'Gut gemacht.'}
         </h1>
         <p className="mt-2 text-muted">
@@ -60,38 +61,22 @@ export function Done() {
 
         <dl className="mt-10 space-y-6">
           {summary.after !== null && (
-            <div>
-              <dt className="text-sm text-faint">{summary.metricLabel}</dt>
-              <dd className="mt-1 font-read text-2xl">
-                {summary.before !== null && (
-                  <>
-                    {pct(summary.before)} <span className="text-faint">→</span>{' '}
-                  </>
-                )}
-                {pct(summary.after)}
-              </dd>
-            </div>
+            <Stat label={summary.metricLabel} value={pct(summary.after)}>
+              {summary.before !== null && pct(summary.before) !== pct(summary.after) && `vorher ${pct(summary.before)}`}
+            </Stat>
           )}
           {week && (
-            <div>
-              <dt className="text-sm text-faint">Wochenrhythmus</dt>
-              <dd className="mt-1 flex items-center gap-3">
-                <span className="text-lg">
-                  {week.count} von {WEEK_TARGET_DAYS} Tagen
-                </span>
-                <WeekDots days={week.days} future={week.future} />
-              </dd>
-            </div>
+            <Stat label="Diese Woche" value={`${week.count} von ${WEEK_TARGET_DAYS} Tagen`}>
+              <WeekDots days={week.days} future={week.future} />
+            </Stat>
           )}
           {tomorrow && !nextBlock && (
-            <div>
-              <dt className="text-sm text-faint">Morgen</dt>
-              <dd className="mt-1 text-lg">
-                {tomorrow.cards === 0
-                  ? 'Nichts Dringendes – Zeit für Neues.'
-                  : `etwa ${tomorrow.cards} ${tomorrow.cards === 1 ? 'Karte' : 'Karten'}, ≈ ${tomorrow.minutes} Min.`}
-              </dd>
-            </div>
+            <Stat
+              label="Morgen"
+              value={tomorrow.cards === 0 ? 'Nichts Dringendes' : `Etwa ${tomorrow.cards} ${tomorrow.cards === 1 ? 'Karte' : 'Karten'}`}
+            >
+              {tomorrow.cards === 0 ? 'Zeit für Neues.' : `etwa ${tomorrow.minutes} Min.`}
+            </Stat>
           )}
         </dl>
         <AskCue />
@@ -168,7 +153,7 @@ function Slipping({ ids }: { ids: string[] }) {
       </Disclosure>
       {open && (
         <div className="fade-in">
-          <p className="mt-2 text-sm text-faint">Umformulieren hilft meist mehr als wiederholen.</p>
+          <p className="mt-2 text-sm text-muted">Umformulieren hilft meist mehr als wiederholen.</p>
           <ul className="mt-2 divide-y divide-line">
             {cards.map((c) => (
               <li key={c!.id}>
@@ -204,7 +189,7 @@ function AskCue() {
   if (state === 'hidden') return null;
   return (
     <section className="fade-in mt-10" aria-labelledby="cue-title">
-      <h2 id="cue-title" className="text-sm text-faint">
+      <h2 id="cue-title" className="text-sm text-muted">
         Wann passt dein Sprint am besten?
       </h2>
       {state === 'ask' ? (
@@ -216,10 +201,10 @@ function AskCue() {
               setState(cue);
             }}
           />
-          <p className="mt-2 text-xs text-faint">Ein fester Moment macht Lernen zur Gewohnheit.</p>
+          <p className="mt-2 text-sm text-muted">Ein fester Moment macht Lernen zur Gewohnheit.</p>
         </div>
       ) : (
-        <p className="fade-in mt-1 text-lg">{planLine(state)} ✓</p>
+        <p className="fade-in value mt-1">{planLine(state)}</p>
       )}
     </section>
   );

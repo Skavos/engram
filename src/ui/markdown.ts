@@ -105,7 +105,7 @@ export function plainPreview(src: string, max = 120): string {
   const t = src
     .replace(/!\[[^\]]*\]\((?:<[^>]*>|[^)]*)\)/g, ' [Bild] ')
     .replace(/^\|?\s*-{3,}.*$/gm, '')
-    .replace(/^\|\s*(.*?)\s*\|\s*$/gm, (_a, row: string) => `${row.replace(/\s*(?<!\\)\|\s*/g, ' · ')};`)
+    .replace(/^\|\s*(.*?)\s*\|\s*$/gm, (_a, row: string) => `${row.replace(/\s*(?<!\\)\|\s*/g, ', ')};`)
     .replace(/\\\|/g, '|')
     .replace(/\$\$?([^$]*)\$\$?/g, '$1').replace(/[*_`#>]/g, '').replace(/\s+/g, ' ').trim().replace(/;$/, '');
   return t.length > max ? `${t.slice(0, max - 1)}…` : t;

@@ -25,7 +25,7 @@ steckt, ist nur als Streifen sichtbar. Beim Scrollen voll erreichbar; beobachten
 
 | # | Befund | Heuristik / Befund aus dem Leitfaden | Schwere | Änderung |
 |---|---|---|---|---|
-| 1 | Zur Gewohnheit fehlte der **Auslöser**: Motivation und Einfachheit sind da, aber nichts verbindet den Sprint mit dem Alltag. | Fogg B = MAP; Wenn-dann-Pläne d ≈ 0,65 | hoch | Wenn-dann-Plan: einmal nach der ersten Session gefragt, danach „In der Bahn → ein Sprint“ auf der Startseite |
+| 1 | Zur Gewohnheit fehlte der **Auslöser**: Motivation und Einfachheit sind da, aber nichts verbindet den Sprint mit dem Alltag. | Fogg B = MAP; Wenn-dann-Pläne d ≈ 0,65 | hoch | Wenn-dann-Plan: einmal nach der ersten Session gefragt, danach „In der Bahn: ein Sprint“ auf der Startseite |
 | 2 | Wochenrhythmus über die **letzten 7 Tage**: eine schwache Woche hängt sieben Tage nach, die Zahl springt rückwärts, wenn ein alter Tag herausfällt. | Fresh Start; Zielgradient; Status sichtbar | mittel | Kalenderwoche Mo–So: jeden Montag frisch, die Zahl steigt nur; kommende Tage blass statt „leer“ |
 | 3 | Ob FSRS **richtig kalibriert** ist, war unsichtbar. | SDT Kompetenz; Flüssigkeits-Illusion; §7-Kennzahlen | mittel | Lernbilanz unter Erweitert (Trefferquote vs. Ziel, Lerntage/Woche, Minuten, hakende Karten) |
 | 4 | Rückkehr nach einer Pause wurde begrüßt, aber am Ende nicht **belohnt**. | Milkman et al. 2021 | niedrig | Abschluss: „Schön, dass du wieder da bist.“ |
@@ -49,7 +49,7 @@ Pro Schritt geprüft: Will ich das? Sehe ich die Aktion? Passt sie zu meinem Zie
 | 1. App öffnen, Sprint starten | **1** | Eine Hauptaktion; Karte 1 nach ≈ 0,8 s. Mit Lernmoment steht der Plan direkt unter der Begrüßung. |
 | 2. Karte bewerten | **2** je Karte (Lösung zeigen, Gewusst/Noch nicht) | Erklärung +1; Bearbeiten/Aussetzen über ⋯ (+2). |
 | 3. Importieren und 10er-Block prüfen | **3** + 1 je Karte (Import → Prompt kopieren → … → Antwort einfügen; je Karte Gewicht) | „Jetzt lernen“ danach mit 1 Tipp. Unverändert gut. |
-| 4. Fach mit Klausurdatum anlegen, Prognose verstehen | **3** + Eingaben (Fächer → Neues Fach → Anlegen) | Prognose auf der Startseite („Dann abrufbar ≈ N %“) und live am Minuten-Regler. |
+| 4. Fach mit Klausurdatum anlegen, Prognose verstehen | **3** + Eingaben (Fächer → Neues Fach → Anlegen) | Prognose auf der Startseite („etwa N % abrufbar“) und live am Minuten-Regler. |
 | 5. Nach einer Woche Pause wieder einsteigen | **1** | Keine Rückstandszahl, sichere Karten zuerst, Ende mit „Schön, dass du wieder da bist.“ |
 | 6. Backup sichern / einspielen | **2** / **2** + Datei + Bestätigung | Hinweis auf der Startseite nach 14 Tagen, ein Tipp sichert. |
 | Neu: Lernmoment festlegen | **1** (einmalig, auf dem Abschluss) | Danach nie wieder gefragt; änderbar in den Einstellungen. |
@@ -65,7 +65,7 @@ Pro Schritt geprüft: Will ich das? Sehe ich die Aktion? Passt sie zu meinem Zie
 ## Noch offen – braucht Menschen
 
 1. **3 Personen, die Recall nicht kennen**, Kernaufgaben 1–4 laut denkend (Krug: nichts erklären).
-   Besonders beobachten: Verstehen sie „In der Bahn → ein Sprint“?
+   Besonders beobachten: Verstehen sie „In der Bahn: ein Sprint“?
 2. Nach jeder Aufgabe **SEQ** (1 Frage, 7 Stufen), am Ende **SUS** (Ziel ≥ 80).
 3. **5-Sekunden-Test** der Startseite: „Was kannst du hier machen?“
 4. **TalkBack**-Sprint auf dem eigenen Handy (die Landmarken sind jetzt da, die Sprachausgabe ist ungetestet).
