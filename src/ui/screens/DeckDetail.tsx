@@ -2,12 +2,11 @@ import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
 import { deleteDeck, updateDeck } from '../../db/repo';
-import { isNew } from '../../core/scheduler';
 import { plainPreview } from '../markdown';
 import { navigate, type Route } from '../router';
 import { Field, Header, inputClass, Link, Menu, Page, PrimaryButton, QuietButton } from '../components/ui';
 import { WeightDots } from '../components/WeightDots';
-import { formatExam, KIND_LABEL } from './Decks';
+import { formatExam } from './Decks';
 import { dayKey } from '../../core/time';
 
 export function DeckDetail({ route, id }: { route: Route; id: string }) {
@@ -67,12 +66,11 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
         }
       />
       <p className="text-sm text-faint">
-        {KIND_LABEL[deck.kind]} · {cards?.length ?? 0} Karten
+        {cards?.length ?? 0} {cards?.length === 1 ? 'Karte' : 'Karten'}
+        {deck.examDate && examEdit === null && (
+          <span className="text-muted"> · Klausur {formatExam(deck.examDate)}</span>
+        )}
       </p>
-
-      {deck.examDate && examEdit === null && (
-        <p className="mt-1 text-sm text-muted">Klausur {formatExam(deck.examDate)}</p>
-      )}
       {examEdit !== null && (
         <form
           className="fade-in mt-4 space-y-3 rounded-3xl bg-surface p-6"
@@ -139,7 +137,7 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
               <span className="flex-1">
                 <span className={`block ${c.suspended ? 'text-faint' : ''}`}>{plainPreview(c.front, 90)}</span>
                 <span className="block text-xs text-faint">
-                  {[c.topic, c.suspended ? 'ausgesetzt' : isNew(c.fsrs) ? 'neu' : null].filter(Boolean).join(' · ')}
+                  {[c.topic, c.suspended ? 'ausgesetzt' : null].filter(Boolean).join(' · ')}
                 </span>
               </span>
               <WeightDots weight={c.weight} />

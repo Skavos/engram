@@ -38,10 +38,9 @@ export function Decks({ route }: { route: Route }) {
             <Link to={{ name: 'deck', id: deck.id }} className="flex min-h-16 items-center justify-between gap-4 py-3">
               <span>
                 <span className="block font-read text-lg">{deck.name}</span>
-                <span className="block text-sm text-faint">
-                  {KIND_LABEL[deck.kind]}
-                  {deck.examDate ? ` · Klausur ${formatExam(deck.examDate)}` : ''}
-                </span>
+                {deck.examDate && (
+                  <span className="block text-sm text-faint">Klausur {formatExam(deck.examDate)}</span>
+                )}
               </span>
               <span className="text-sm text-muted">
                 {count} {count === 1 ? 'Karte' : 'Karten'}

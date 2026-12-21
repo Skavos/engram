@@ -151,3 +151,4 @@ Kurz prüfen und im Commit/PR-Text abhaken: Abschnitt 5 eingehalten? Etwas aus A
   - Kartentypen (Phase 3): `Card.cardType?: 'basic' | 'method' | 'steps'` und `steps?: string[]` (2). Lösungsweg-Karten verdecken nicht nur den letzten Schritt, sondern nach und nach mehr (Backward Fading: verdeckt = min(n−1, 1 + ⌊Erfolge/2⌋)) – lernpsychologisch besser als ein fixer letzter Schritt.
   - MINT-Fächer bekommen einen Zusatz zur Prompt-Vorlage (Methode erkennen + Lösungsweg); die Vorlage aus 4 selbst bleibt unverändert.
   - Gemini (Phase 3): `Settings.geminiModel?`; das Modell wird aus der Modell-Liste des eigenen Keys gewählt (neuestes Flash zuerst), Key nur im Header `x-goog-api-key`, nicht im Backup-Export.
+  - Prüfen (4): Karte lässt sich vor dem Übernehmen korrigieren (⋯ → Karte bearbeiten); die Chat-Antwort wird per Tipp aus der Zwischenablage eingefügt, Textfeld nur als Ausweg.

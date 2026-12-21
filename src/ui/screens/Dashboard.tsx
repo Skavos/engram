@@ -46,8 +46,7 @@ export function Dashboard({ route }: { route: Route }) {
     <Page route={route}>
       <div className="flex min-h-[calc(100dvh-8rem)] flex-col">
         <div className="pt-12">
-          <p className="text-sm text-faint">{greeting()}</p>
-          <h1 className="mt-1 font-read text-3xl leading-tight">
+          <h1 className="font-read text-3xl leading-tight">
             {plan.goalReached && plan.hasCards ? 'Heute geschafft ✓' : 'Bereit für heute?'}
           </h1>
           {plan.reentry && <p className="mt-2 text-muted">{REENTRY_HINT}</p>}
@@ -77,9 +76,8 @@ export function Dashboard({ route }: { route: Route }) {
               <EmptyStart />
             ) : chosen ? (
               <>
-                <p className="text-sm text-muted">{chosen.kind === 'goal' ? 'Nächster Sprint' : 'Wenn du magst'}</p>
                 {plan.options.length > 1 ? (
-                  <div className="mt-3 mb-2 flex flex-wrap gap-2" role="group" aria-label="Fach wählen">
+                  <div className="mb-2 flex flex-wrap gap-2" role="group" aria-label="Fach wählen">
                     {plan.options.map((o) => (
                       <Chip key={o.deck.id} active={o.deck.id === chosen.deck.id} onClick={() => setPick(o.deck.id)}>
                         {o.deck.name}
@@ -87,16 +85,11 @@ export function Dashboard({ route }: { route: Route }) {
                     ))}
                   </div>
                 ) : (
-                  <p className="mt-1 font-read text-xl">{chosen.deck.name}</p>
+                  <p className="font-read text-xl">{chosen.deck.name}</p>
                 )}
                 <p className="text-sm text-muted">
-                  {chosen.kind === 'goal'
-                    ? `≈ ${chosen.minutes} Min. · ${chosen.count} ${chosen.count === 1 ? 'Karte' : 'Karten'}`
-                    : `${chosen.count} ${chosen.count === 1 ? 'Karte' : 'Karten'} · ≈ ${chosen.minutes} Min.`}
+                  {chosen.count} {chosen.count === 1 ? 'Karte' : 'Karten'} · {chosen.minutes} Min.
                 </p>
-                {chosen.kind === 'goal' && plan.goalMinutesLeft > chosen.minutes && (
-                  <p className="text-sm text-faint">Heute insgesamt noch ≈ {plan.goalMinutesLeft} Min. – in Blöcken.</p>
-                )}
                 {inFinalSprint(chosen.deck, new Date()) && (
                   <p className="mt-3 text-sm text-muted">
                     Endspurt: Unsichere Karten kommen heute öfter dran. Kleine Pausen dazwischen helfen.
@@ -106,7 +99,7 @@ export function Dashboard({ route }: { route: Route }) {
                   className="mt-6 w-full"
                   onClick={() => navigate({ name: 'sprint', deckId: chosen.deck.id, kind: chosen.kind })}
                 >
-                  {chosen.kind === 'goal' ? 'Sprint starten' : `Extra-Runde (${chosen.count} Karten)`}
+                  {chosen.kind === 'goal' ? 'Sprint starten' : 'Extra-Runde starten'}
                 </PrimaryButton>
               </>
             ) : (
@@ -121,15 +114,13 @@ export function Dashboard({ route }: { route: Route }) {
 
           <section className="flex items-end justify-between gap-4 px-2 text-sm text-muted">
             <div>
-              {plan.nextExam ? (
+              {plan.nextExam && (
                 <>
                   <p className="text-faint">Nächste Klausur</p>
                   <p className="text-ink">
                     {plan.nextExam.deck.name} · {examText(plan.nextExam.days)}
                   </p>
                 </>
-              ) : (
-                <p className="text-faint">Keine Klausur eingetragen</p>
               )}
             </div>
             <div className="text-right">
@@ -163,9 +154,3 @@ function EmptyStart() {
   );
 }
 
-function greeting(): string {
-  const h = new Date().getHours();
-  if (h < 11) return 'Guten Morgen';
-  if (h < 17) return 'Hallo';
-  return 'Guten Abend';
-}

@@ -92,7 +92,7 @@ export function Settings({ route }: { route: Route }) {
         </p>
         {forecasts && forecasts.length > 0 && (
           <div className="mt-4 space-y-2 border-t border-line pt-4" aria-live="polite">
-            <p className="text-sm text-faint">Prognose für den Klausurtag</p>
+            <p className="text-sm text-faint">So viel weißt du am Klausurtag (Schätzung)</p>
             {forecasts.map((f) => (
               <div key={f.deck.id} className="flex items-baseline justify-between gap-4">
                 <span className="text-sm">
@@ -105,9 +105,6 @@ export function Settings({ route }: { route: Route }) {
                 </span>
               </div>
             ))}
-            <p className="text-xs text-faint">
-              Geschätzter Anteil der Karten, die du am Klausurtag weißt.
-            </p>
           </div>
         )}
       </section>
