@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
 import { NOTHING_LEFT_TEXT } from '../../core/queue';
@@ -7,32 +7,35 @@ import { planLine } from '../../core/habit';
 import { WEEK_TARGET_DAYS } from '../../core/stats';
 import { inFinalSprint, loadDashboard, nextExamForecast, type DashboardPlan } from '../plan';
 import { navigate, type Route } from '../router';
-import { Chip, Link, Notice, Page, PrimaryButton, SecondaryButton } from '../components/ui';
+import { Link, Notice, Page, PrimaryButton, QuietButton, SecondaryButton } from '../components/ui';
 import { examUnasked } from '../components/ExamRow';
-import { Stat } from '../components/Stat';
+import { CardBox } from '../components/CardBox';
+import { CurveAxis, Curves } from '../components/Curves';
+import { exampleCurve } from '../../core/curves';
+import { toneOf, TONES } from '../../core/tones';
 import { WeekDots } from '../components/WeekDots';
 import { saveBackup } from '../backupFile';
 
-function examText(days: number): string {
-  if (days === 0) return 'Heute';
-  if (days === 1) return 'Morgen';
-  return `In ${days} Tagen`;
-}
+/** Dividers visible behind the front card; more would push it off the screen. */
+const MAX_BEHIND = 2;
 
 export function Dashboard({ route }: { route: Route }) {
   // Re-run whenever data changes (live) – but the plan itself is computed in plan.ts.
   const version = useLiveQuery(async () => {
-    const [c, l, d, s] = await Promise.all([db.cards.count(), db.reviewLogs.count(), db.drafts.count(), db.settings.get('settings')]);
-    return `${c}:${l}:${d}:${s?.dailyMinutes}:${s?.lastBackupAt?.getTime()}:${s?.studyCue}`;
+    const [c, l, d, s, decks] = await Promise.all([db.cards.count(), db.reviewLogs.count(), db.drafts.count(), db.settings.get('settings'), db.decks.toArray()]);
+    return `${c}:${l}:${d}:${s?.dailyMinutes}:${s?.lastBackupAt?.getTime()}:${s?.studyCue}:${decks.map((x) => [x.name, x.tone, x.examDate, x.examStatus].join()).join(';')}`;
   });
   const [plan, setPlan] = useState<DashboardPlan | null>(null);
   const [pick, setPick] = useState<string | null>(null);
+  const [showAll, setShowAll] = useState(false);
   const [forecast, setForecast] = useState<number | null>(null);
-  const examDeckId = plan?.nextExam?.deck.id;
+  const chosen = plan?.options.find((o) => o.deck.id === pick) ?? plan?.options[0];
+  const examDeckId = chosen && plan?.outlook[chosen.deck.id]?.hasExam ? chosen.deck.id : undefined;
 
   // The exam forecast is a simulation: computed after the screen is up, never in the way.
   useEffect(() => {
-    if (!examDeckId) return setForecast(null);
+    setForecast(null);
+    if (!examDeckId) return;
     let alive = true;
     const t = window.setTimeout(() => void nextExamForecast(examDeckId).then((v) => alive && setForecast(v)), 400);
     return () => {
@@ -57,123 +60,150 @@ export function Dashboard({ route }: { route: Route }) {
 
   if (!plan) return <Page route={route}>{null}</Page>;
 
-  const chosen = plan.options.find((o) => o.deck.id === pick) ?? plan.options[0];
+  const front = chosen && plan.outlook[chosen.deck.id];
+  const others = plan.options.filter((o) => o !== chosen);
+  const behind = showAll ? others : others.slice(0, MAX_BEHIND);
 
   return (
-    <Page route={route}>
-      <div className="flex min-h-[calc(100dvh-8rem-env(safe-area-inset-top))] flex-col">
-        <div className="pt-12">
-          <h1 className="headline">
-            {plan.goalReached && plan.hasCards ? 'Heute geschafft.' : 'Bereit für heute?'}
-          </h1>
-          {plan.reentry ? (
-            <p className="mt-2 text-muted">{REENTRY_HINT}</p>
-          ) : (
-            plan.studyCue &&
-            !plan.goalReached && <p className="mt-2 text-muted">{planLine(plan.studyCue)}</p>
-          )}
-        </div>
+    <Page route={route} tone={chosen ? toneOf(chosen.deck) : undefined} fill>
+      <div className="pt-10">
+        <h1 className="headline">{plan.goalReached && plan.hasCards ? 'Heute geschafft.' : 'Bereit für heute?'}</h1>
+        {plan.reentry ? (
+          <p className="mt-3 text-muted">{REENTRY_HINT}</p>
+        ) : (
+          plan.studyCue && !plan.goalReached && <p className="mt-3 text-muted">{planLine(plan.studyCue)}</p>
+        )}
+        {plan.hasCards && (
+          <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+            <WeekDots days={plan.week.days} future={plan.week.future} />
+            {plan.week.count} von {WEEK_TARGET_DAYS} Tagen diese Woche
+          </p>
+        )}
+      </div>
 
-        <div className="flex flex-1 flex-col justify-end gap-4 pb-4 pt-12">
-          {plan.backupHint && (
-            <Notice>
-              {plan.backupHint === 'old' ? 'Dein letztes Backup ist schon eine Weile her.' : 'Deine Karten liegen nur auf diesem Handy.'}{' '}
-              <button
-                type="button"
-                onClick={() => void saveBackup()}
-                className="text-ink underline underline-offset-4"
-              >
-                Jetzt sichern
-              </button>
-            </Notice>
-          )}
-          {plan.pendingDrafts > 0 && (
-            <Notice>
-              {plan.pendingDrafts === 1 ? '1 importierte Karte wartet' : `${plan.pendingDrafts} importierte Karten warten`} aufs
-              Prüfen.{' '}
-              <Link to={{ name: 'review' }} className="text-ink underline underline-offset-4">
-                Ansehen
-              </Link>
-            </Notice>
-          )}
+      <div className="mt-6 flex flex-col gap-3">
+        {plan.backupHint && (
+          <Notice>
+            {plan.backupHint === 'old' ? 'Dein letztes Backup ist schon eine Weile her.' : 'Deine Karten liegen nur auf diesem Handy.'}{' '}
+            <button type="button" onClick={() => void saveBackup()} className="text-ink underline underline-offset-4">
+              Jetzt sichern
+            </button>
+          </Notice>
+        )}
+        {plan.pendingDrafts > 0 && (
+          <Notice>
+            {plan.pendingDrafts === 1 ? '1 importierte Karte wartet' : `${plan.pendingDrafts} importierte Karten warten`} aufs Prüfen.{' '}
+            <Link to={{ name: 'review' }} className="text-ink underline underline-offset-4">
+              Ansehen
+            </Link>
+          </Notice>
+        )}
+        {/* Asked once per deck, and only when nothing else is waiting here. */}
+        {!plan.backupHint && plan.pendingDrafts === 0 && chosen && examUnasked(chosen.deck) && (
+          <Notice>
+            Wann ist die Klausur in {chosen.deck.name}?{' '}
+            <Link to={{ name: 'deck', id: chosen.deck.id }} className="text-ink underline underline-offset-4">
+              Eintragen
+            </Link>
+          </Notice>
+        )}
+        {others.length > behind.length && (
+          <QuietButton className="self-start !px-0 !text-sm" onClick={() => setShowAll(true)}>
+            Alle {plan.options.length} Fächer zeigen
+          </QuietButton>
+        )}
+      </div>
 
-          {/* Asked once per deck, and only when nothing else is waiting here. */}
-          {!plan.backupHint && plan.pendingDrafts === 0 && chosen && examUnasked(chosen.deck) && (
-            <Notice>
-              Wann ist die Klausur in {chosen.deck.name}?{' '}
-              <Link to={{ name: 'deck', id: chosen.deck.id }} className="text-ink underline underline-offset-4">
-                Eintragen
-              </Link>
-            </Notice>
-          )}
+      <div className="min-h-6 flex-1" />
 
-          <section className="rounded-2xl border border-line bg-surface p-6">
-            {!plan.hasCards ? (
-              <EmptyStart />
-            ) : chosen ? (
-              <>
-                {plan.options.length > 1 ? (
-                  <div className="mb-2 flex flex-wrap gap-2" role="group" aria-label="Fach wählen">
-                    {plan.options.map((o) => (
-                      <Chip key={o.deck.id} active={o.deck.id === chosen.deck.id} onClick={() => setPick(o.deck.id)}>
-                        {o.deck.name}
-                      </Chip>
-                    ))}
+      {/* The card box: tap a tab to bring that deck to the front. */}
+      <div className="-mx-6">
+        <CardBox
+          dividers={[
+            ...behind.map((o) => ({
+              key: o.deck.id,
+              tone: toneOf(o.deck),
+              name: o.deck.name,
+              head: (content: ReactNode, cls: string) => (
+                <button type="button" className={cls} aria-label={`${o.deck.name} nach vorn holen`} onClick={() => setPick(o.deck.id)}>
+                  {content}
+                </button>
+              ),
+            })),
+            {
+              key: 'front',
+              tone: chosen ? toneOf(chosen.deck) : TONES[0],
+              name: chosen?.deck.name ?? 'Recall',
+              head: (content: ReactNode, cls: string) => <h2 className={cls}>{content}</h2>,
+            },
+          ]}
+          front={
+            <div className="px-6 pb-6">
+              {!plan.hasCards ? (
+                <EmptyStart />
+              ) : chosen && front ? (
+                <>
+                  {front.curves.length > 0 && (
+                    <>
+                      <div className="-mx-6 mt-2">
+                        <Curves curves={front.curves} className="h-[clamp(4rem,calc(100dvh-44rem),9rem)]" />
+                      </div>
+                      <CurveAxis end={front.end} />
+                    </>
+                  )}
+                  {/* Always in reach, also with many decks, hints or a small phone. */}
+                  <div className="sticky bottom-[calc(4.25rem+1px+var(--edge-nav))] -mx-6 -mb-6 bg-tone px-6 pb-6 pt-3">
+                    <p className="value">
+                      {chosen.kind === 'goal'
+                        ? `${chosen.minutes} Min.`
+                        : `${chosen.count} ${chosen.count === 1 ? 'Karte' : 'Karten'}, etwa ${chosen.minutes} Min.`}
+                    </p>
+                    <p className="min-h-5 text-sm text-muted">
+                      {inFinalSprint(chosen.deck, new Date()) ? (
+                        'Endspurt: Unsichere Karten kommen heute öfter dran.'
+                      ) : front.hasExam ? (
+                        forecast !== null && <span className="fade-in">Am Klausurtag etwa {Math.round(forecast * 100)} % abrufbar</span>
+                      ) : front.secured > 0 ? (
+                        `${front.secured} ${front.secured === 1 ? 'Karte' : 'Karten'} sicher gelernt`
+                      ) : null}
+                    </p>
+                    <PrimaryButton
+                      big
+                      className="mt-4 w-full"
+                      onClick={() => navigate({ name: 'sprint', deckId: chosen.deck.id, kind: chosen.kind })}
+                    >
+                      {chosen.kind === 'goal' ? 'Sprint starten' : 'Extra-Runde starten'}
+                    </PrimaryButton>
                   </div>
-                ) : (
-                  <p className="value">{chosen.deck.name}</p>
-                )}
-                <p className="text-sm text-muted">
-                  {chosen.kind === 'goal'
-                    ? `${chosen.minutes} Min.`
-                    : `${chosen.count} ${chosen.count === 1 ? 'Karte' : 'Karten'}, etwa ${chosen.minutes} Min.`}
-                </p>
-                {inFinalSprint(chosen.deck, new Date()) && (
-                  <p className="mt-3 text-sm text-muted">
-                    Endspurt: Unsichere Karten kommen heute öfter dran. Kleine Pausen dazwischen helfen.
-                  </p>
-                )}
-                <PrimaryButton
-                  className="mt-6 w-full"
-                  onClick={() => navigate({ name: 'sprint', deckId: chosen.deck.id, kind: chosen.kind })}
-                >
-                  {chosen.kind === 'goal' ? 'Sprint starten' : 'Extra-Runde starten'}
-                </PrimaryButton>
-              </>
-            ) : (
-              <>
-                <p className="text-muted">{NOTHING_LEFT_TEXT}</p>
-                <SecondaryButton className="mt-6 w-full" onClick={() => navigate({ name: 'import' })}>
-                  Karten importieren
-                </SecondaryButton>
-              </>
-            )}
-          </section>
-
-          <dl className="mt-2 grid grid-cols-2 grid-rows-[auto_auto_minmax(1.25rem,auto)] gap-x-6">
-            {plan.nextExam ? (
-              <Stat label={`Klausur ${plan.nextExam.deck.name}`} value={examText(plan.nextExam.days)}>
-                {forecast !== null && <span className="fade-in">etwa {Math.round(forecast * 100)} % abrufbar</span>}
-              </Stat>
-            ) : (
-              plan.secured > 0 && <Stat label="Sicher gelernt" value={`${plan.secured} ${plan.secured === 1 ? 'Karte' : 'Karten'}`} />
-            )}
-            <Stat label="Diese Woche" value={`${plan.week.count} von ${WEEK_TARGET_DAYS} Tagen`}>
-              <WeekDots days={plan.week.days} future={plan.week.future} />
-            </Stat>
-          </dl>
-        </div>
+                </>
+              ) : (
+                <>
+                  <p className="pt-4">{NOTHING_LEFT_TEXT}</p>
+                  <PrimaryButton big className="mt-6 w-full" onClick={() => navigate({ name: 'import' })}>
+                    Karten importieren
+                  </PrimaryButton>
+                </>
+              )}
+            </div>
+          }
+        />
       </div>
     </Page>
   );
 }
 
+/** What learning does, before there are own cards: every repetition makes the line flatter. */
+const EXAMPLE = [1, 2, 4, 7, 12, 20, 34, 60, 110, 220].map((stability) => exampleCurve(stability));
+
 function EmptyStart() {
   return (
     <>
-      <p className="value">Willkommen bei Recall</p>
-      <p className="mt-2 text-muted">Lege ein Fach an und hol dir die ersten Karten – per Import aus deinem Skript oder von Hand.</p>
-      <PrimaryButton className="mt-6 w-full" onClick={() => navigate({ name: 'import' })}>
+      <div className="-mx-6 mt-2">
+        <Curves curves={EXAMPLE} />
+      </div>
+      <p className="value mt-6">Jede Linie ist eine Karte.</p>
+      <p className="mt-1 text-muted">Sie fällt, wenn du vergisst. Mit jeder Wiederholung wird sie flacher.</p>
+      <PrimaryButton big className="mt-6 w-full" onClick={() => navigate({ name: 'import' })}>
         Karten importieren
       </PrimaryButton>
       <SecondaryButton className="mt-2 w-full" onClick={() => navigate({ name: 'decks' })}>
@@ -182,4 +212,3 @@ function EmptyStart() {
     </>
   );
 }
-

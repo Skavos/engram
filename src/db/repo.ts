@@ -1,3 +1,4 @@
+import { nextTone } from '../core/tones';
 import { newFsrsCard, rate, type Grade } from '../core/scheduler';
 import { learningDayKey, learningDayStart } from '../core/time';
 import { DEFAULT_DAILY_MINUTES } from '../core/goal';
@@ -27,9 +28,23 @@ export async function updateSettings(patch: Partial<Settings>): Promise<void> {
 /* ---------- Decks ---------- */
 
 export async function createDeck(name: string, kind: DeckKind, examDate?: string): Promise<Deck> {
-  const deck: Deck = { id: uid(), name: name.trim(), kind, ...(examDate ? { examDate } : { examStatus: 'unknown' as const }) };
+  const tone = nextTone(await db.decks.toArray());
+  const deck: Deck = { id: uid(), name: name.trim(), kind, tone, ...(examDate ? { examDate } : { examStatus: 'unknown' as const }) };
   await db.decks.add(deck);
   return deck;
+}
+
+/** Decks from before the colours (or from an old backup) get one; existing colours never change. */
+export function withTones(decks: readonly Deck[]): Deck[] {
+  const out: Deck[] = decks.map((d) => ({ ...d }));
+  for (const d of out) d.tone ??= nextTone(out);
+  return out;
+}
+
+export async function ensureTones(): Promise<void> {
+  const decks = await db.decks.toArray();
+  if (decks.every((d) => d.tone)) return;
+  await db.decks.bulkPut(withTones(decks));
 }
 
 export async function updateDeck(id: string, patch: Partial<Omit<Deck, 'id'>>): Promise<void> {

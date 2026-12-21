@@ -2,6 +2,7 @@
  * Glue between Dexie and src/core: what is today's plan, what goes into a sprint.
  * No React in here.
  */
+import { CURVE_DAYS, forgettingCurves, type Curve } from '../core/curves';
 import { Rating, State } from '../core/scheduler';
 import { addDays, calendarDaysBetween, learningDayKey } from '../core/time';
 import { examTarget, isFinalSprint } from '../core/priority';
@@ -168,6 +169,26 @@ export interface PlanOption {
   minutes: number;
 }
 
+/** What the front card of the box shows about its deck. */
+export interface DeckOutlook {
+  curves: Curve[];
+  /** „Klausur in 24 Tagen“ or „In 30 Tagen“. */
+  end: string;
+  hasExam: boolean;
+  secured: number;
+}
+
+export function deckOutlook(deck: Deck, cards: Card[], now: Date): DeckOutlook {
+  const exam = deckExam(deck, now);
+  const days = exam ? Math.max(0, calendarDaysBetween(now, exam)) : CURVE_DAYS;
+  return {
+    curves: forgettingCurves(cards, now, exam && exam > now ? exam : undefined),
+    end: !exam ? `In ${CURVE_DAYS} Tagen` : days === 0 ? 'Klausur heute' : days === 1 ? 'Klausur morgen' : `Klausur in ${days} Tagen`,
+    hasExam: !!exam,
+    secured: securedCount(cards, now),
+  };
+}
+
 export interface DashboardPlan {
   hasCards: boolean;
   /** Minutes left of today's goal (all blocks). */
@@ -176,9 +197,9 @@ export interface DashboardPlan {
   reentry: boolean;
   /** Decks that have something to do, best first. */
   options: PlanOption[];
+  /** Per deck id, for the decks in `options`. */
+  outlook: Record<string, DeckOutlook>;
   nextExam: { deck: Deck; days: number } | null;
-  /** Cards firmly in long-term memory (core/stats). */
-  secured: number;
   week: WeekRhythm;
   backupHint: 'never' | 'old' | null;
   pendingDrafts: number;
@@ -237,8 +258,8 @@ export async function loadDashboard(now = new Date()): Promise<DashboardPlan> {
     goalReached,
     reentry: ctx.reentry && !goalReached,
     options,
+    outlook: Object.fromEntries(options.map((o) => [o.deck.id, deckOutlook(o.deck, cardsOf(ctx, o.deck.id), now)])),
     nextExam: first ? { deck: first.deck, days: Math.max(0, calendarDaysBetween(now, first.exam)) } : null,
-    secured: securedCount(ctx.cards, now),
     week: weekRhythm(activeDays, now),
     backupHint,
     pendingDrafts,

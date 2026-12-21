@@ -1,7 +1,7 @@
 export type ThemeChoice = 'system' | 'light' | 'dark';
 
 const KEY = 'engram.theme';
-const COLORS = { light: '#f7f3ea', dark: '#15171b' } as const;
+const COLORS = { light: '#eff4f3', dark: '#0a1b1f' } as const;
 
 export function getTheme(): ThemeChoice {
   try {

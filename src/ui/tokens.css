@@ -1,27 +1,48 @@
 /*
- * Design tokens – warm paper, Light + Dark (follows the system).
- * 8-pt grid, one typeface,
- * transitions 150–250 ms ease-out, reduced motion respected.
+ * „Karteikasten“: every deck is a divider in its own card colour, and on it the real forgetting
+ * curves of its cards. One ink (board green), six card colours; colour says WHICH deck, never how
+ * good or bad. In the sprint only a trace of the colour is left.
+ * Every text/background pair is checked in __tests__/contrast.test.ts.
  */
 :root {
   color-scheme: light;
 
-  /* Light – Papier & Tinte: warm paper, blue-black ink, Königsblau accent */
-  --paper: #f7f3ea;
-  --surface: #fdfbf6;
-  --surface-sunk: #efe9dc;
-  --ink: #1f2228;
-  --ink-muted: #565a62;
-  --ink-faint: #66686d; /* placeholders only; ≥ 4.5:1 on all light surfaces */
-  --line: #e2dccf; /* hairlines and card edges only – decorative */
-  --line-strong: #878070; /* outlines that carry meaning (fields, empty dots): ≥ 3:1 */
-  --accent: #2a4a9e; /* Königsblau – fountain-pen ink */
-  --accent-ink: #fdfbf6;
-  --accent-soft: #e3e8f6;
-  --mark: rgba(244, 201, 62, 0.38); /* Textmarker for the Kernbegriff */
-  --progress: #a9b5df;
+  --paper: #eff4f3;
+  --surface: #ffffff;
+  --surface-sunk: #dfe8e7;
+  --ink: #0d2a30;
+  --ink-muted: #3f575c;
+  --ink-faint: #4d6064; /* placeholders only */
+  --line: #ccd9d9; /* hairlines – decorative */
+  --line-strong: #6a8185; /* outlines that carry meaning (fields, empty week marks): ≥ 3:1 */
+  --accent: #0d2a30; /* main action: full ink */
+  --accent-ink: #ffffff;
+  --accent-soft: #cfdedd;
+  --on-tone-muted: #1d3b41; /* explaining text on a card colour */
+  --mark-strength: 60%;
 
-  /* Typography: one legible sans for everything (roles in index.css) */
+  /* Card stock: one colour per deck (core/tones); the vivid colour is the same day and night */
+  --orange-swatch: #ff9447;
+  --sky-swatch: #6cc4f5;
+  --lime-swatch: #c5dd4a;
+  --rose-swatch: #ffa3bf;
+  --mint-swatch: #5fd3a6;
+  --lilac-swatch: #bdaeff;
+  --orange: #ff9447;
+  --sky: #6cc4f5;
+  --lime: #c5dd4a;
+  --rose: #ffa3bf;
+  --mint: #5fd3a6;
+  --lilac: #bdaeff;
+  --orange-line: #0d2a30;
+  --sky-line: #0d2a30;
+  --lime-line: #0d2a30;
+  --rose-line: #0d2a30;
+  --mint-line: #0d2a30;
+  --lilac-line: #0d2a30;
+
+  /* Typography: Gabarito for titles and names, Atkinson for everything you read (index.css) */
+  --font-title: 'Gabarito', var(--font-ui);
   --font-ui: 'Atkinson Hyperlegible Next', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
 
   /* 8-pt grid */
@@ -31,7 +52,7 @@
   --s-4: 32px;
   --s-6: 48px;
 
-  --radius: 16px;
+  --radius: 10px;
   --radius-sm: 8px;
   --touch: 48px;
   --measure: 65ch;
@@ -42,40 +63,118 @@
   --t-slow: 250ms;
 }
 
-/* Dark – Nachtschreibtisch. Follows the system unless chosen in the settings. */
+
+/* Dark – the same box at night: dark cards; only tab, edge and curves glow. Follows the system unless chosen. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --paper: #15171b;
-    --surface: #1d2025;
-    --surface-sunk: #111316;
-    --ink: #ece8e0;
-    --ink-muted: #b5b1a9;
-    --ink-faint: #9a968f;
-    --line: #2c3037;
-    --line-strong: #6b7280;
-    --accent: #9db2f5;
-    --accent-ink: #0e1533;
-    --accent-soft: #232c47;
-    --mark: rgba(242, 198, 72, 0.26);
-    --progress: #4a5680;
+    --paper: #0a1b1f;
+    --surface: #12292e;
+    --surface-sunk: #061316;
+    --ink: #eaf3f1;
+    --ink-muted: #a9bebf;
+    --ink-faint: #8fa5a7;
+    --line: #21393f;
+    --line-strong: #66858a;
+    --accent: #ff9447;
+    --accent-ink: #0d2a30;
+    --accent-soft: #1d3a40;
+    --on-tone-muted: #c3d3d2;
+    --mark-strength: 38%;
+    --orange: #12292e;
+    --orange-line: #ff9447;
+    --sky: #12292e;
+    --sky-line: #6cc4f5;
+    --lime: #12292e;
+    --lime-line: #c5dd4a;
+    --rose: #12292e;
+    --rose-line: #ffa3bf;
+    --mint: #12292e;
+    --mint-line: #5fd3a6;
+    --lilac: #12292e;
+    --lilac-line: #bdaeff;
     color-scheme: dark;
   }
 }
 :root[data-theme='dark'] {
-  --paper: #15171b;
-  --surface: #1d2025;
-  --surface-sunk: #111316;
-  --ink: #ece8e0;
-  --ink-muted: #b5b1a9;
-  --ink-faint: #9a968f;
-  --line: #2c3037;
-  --line-strong: #6b7280;
-  --accent: #9db2f5;
-  --accent-ink: #0e1533;
-  --accent-soft: #232c47;
-  --mark: rgba(242, 198, 72, 0.26);
-  --progress: #4a5680;
+  --paper: #0a1b1f;
+  --surface: #12292e;
+  --surface-sunk: #061316;
+  --ink: #eaf3f1;
+  --ink-muted: #a9bebf;
+  --ink-faint: #8fa5a7;
+  --line: #21393f;
+  --line-strong: #66858a;
+  --accent: #ff9447;
+  --accent-ink: #0d2a30;
+  --accent-soft: #1d3a40;
+  --on-tone-muted: #c3d3d2;
+  --mark-strength: 38%;
+  --orange: #12292e;
+  --orange-line: #ff9447;
+  --sky: #12292e;
+  --sky-line: #6cc4f5;
+  --lime: #12292e;
+  --lime-line: #c5dd4a;
+  --rose: #12292e;
+  --rose-line: #ffa3bf;
+  --mint: #12292e;
+  --mint-line: #5fd3a6;
+  --lilac: #12292e;
+  --lilac-line: #bdaeff;
   color-scheme: dark;
+}
+
+/* The deck a screen belongs to; without one the app's own orange. */
+:root {
+  --tone: var(--orange);
+  --tone-line: var(--orange-line);
+  --tone-swatch: var(--orange-swatch);
+}
+[data-tone='orange'] {
+  --tone: var(--orange);
+  --tone-line: var(--orange-line);
+  --tone-swatch: var(--orange-swatch);
+}
+[data-tone='sky'] {
+  --tone: var(--sky);
+  --tone-line: var(--sky-line);
+  --tone-swatch: var(--sky-swatch);
+}
+[data-tone='lime'] {
+  --tone: var(--lime);
+  --tone-line: var(--lime-line);
+  --tone-swatch: var(--lime-swatch);
+}
+[data-tone='rose'] {
+  --tone: var(--rose);
+  --tone-line: var(--rose-line);
+  --tone-swatch: var(--rose-swatch);
+}
+[data-tone='mint'] {
+  --tone: var(--mint);
+  --tone-line: var(--mint-line);
+  --tone-swatch: var(--mint-swatch);
+}
+[data-tone='lilac'] {
+  --tone: var(--lilac);
+  --tone-line: var(--lilac-line);
+  --tone-swatch: var(--lilac-swatch);
+}
+:root,
+[data-tone] {
+  --mark: color-mix(in srgb, var(--tone-swatch) var(--mark-strength), transparent);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']),
+  :root:not([data-theme='light']) [data-tone] {
+    --accent: var(--tone-swatch);
+    --edge: 3px;
+  }
+}
+:root[data-theme='dark'],
+:root[data-theme='dark'] [data-tone] {
+  --accent: var(--tone-swatch);
+  --edge: 3px;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -18,5 +18,5 @@ it('asks for the exam once per deck: any answer counts, also „not yet“ and �
   expect(examUnasked((await db.decks.get(deck.id))!)).toBe(false);
   await updateDeck(deck.id, { examDate: undefined, examStatus: 'none' });
   await restoreBackup(await exportBackup());
-  expect(await db.decks.get(deck.id)).toEqual({ id: deck.id, name: 'Bio', kind: 'theorie', examStatus: 'none' });
+  expect(await db.decks.get(deck.id)).toEqual({ id: deck.id, name: 'Bio', kind: 'theorie', examStatus: 'none', tone: 'orange' });
 });

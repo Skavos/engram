@@ -5,7 +5,10 @@ import { deleteDeck, updateDeck } from '../../db/repo';
 import { pruneMedia } from '../../db/media';
 import { plainPreview } from '../markdown';
 import { navigate, type Route } from '../router';
-import { Chip, Field, Header, inputClass, Link, Menu, Page, PrimaryButton, QuietButton } from '../components/ui';
+import { Chip, Field, Header, inputClass, Link, Menu, Page, PrimaryButton, QuietButton, Slab } from '../components/ui';
+import { TONE_LABEL, toneOf, TONES } from '../../core/tones';
+import { CurveAxis, Curves } from '../components/Curves';
+import { deckOutlook } from '../plan';
 import { WeightDots } from '../components/WeightDots';
 import { ExamRow } from '../components/ExamRow';
 import { isLeech } from '../../core/leech';
@@ -31,9 +34,12 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
       (!filter.trim() || `${c.front} ${c.back} ${c.topic ?? ''}`.toLowerCase().includes(filter.toLowerCase())),
   );
 
+  const outlook = deckOutlook(deck, cards ?? [], new Date());
+
   return (
     <Page
       route={route}
+      tone={toneOf(deck)}
       footer={
         <div className="flex flex-wrap gap-2">
           <PrimaryButton className="min-w-fit flex-1" onClick={() => navigate({ name: 'cardNew', deckId: id })}>
@@ -43,6 +49,7 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
         </div>
       }
     >
+      <Slab>
       <Header
         title={deck.name}
         back={{ name: 'decks' }}
@@ -50,7 +57,7 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
           <Menu
             items={[
               {
-                label: 'Umbenennen',
+                label: 'Name und Farbe',
                 onSelect: () => {
                   setName(deck.name);
                   setRenaming(true);
@@ -73,27 +80,55 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
         {paused > 0 && `, ${paused} ausgesetzt`}
       </p>
       <ExamRow key={deck.id} deck={deck} />
+      {outlook.curves.length > 0 && (
+        <>
+          <div className="-mx-6 mt-2">
+            <Curves curves={outlook.curves} className="h-24" />
+          </div>
+          <CurveAxis end={outlook.end} />
+          <p className="pb-4 text-sm text-muted">Jede Linie ist eine Karte: je flacher, desto sicherer.</p>
+        </>
+      )}
+      </Slab>
 
       {renaming && (
         <form
-          className="fade-in mt-4 flex gap-2"
+          className="fade-in mt-6 space-y-4"
           onSubmit={(e) => {
             e.preventDefault();
             if (name.trim()) void updateDeck(id, { name: name.trim() }).then(() => setRenaming(false));
           }}
         >
-          <Field label="Neuer Name">
+          <Field label="Name des Fachs">
             <input autoFocus className={inputClass} value={name} onChange={(e) => setName(e.target.value)} />
           </Field>
-          <PrimaryButton type="submit" className="self-end">
-            OK
+          <fieldset>
+            <legend className="mb-1 text-sm font-semibold text-muted">Farbe</legend>
+            <div className="flex flex-wrap gap-2">
+              {TONES.map((t) => (
+                <label key={t} data-tone={t} className="relative h-12 w-12 cursor-pointer">
+                  <input
+                    type="radio"
+                    name="tone"
+                    className="peer sr-only"
+                    aria-label={TONE_LABEL[t]}
+                    checked={toneOf(deck) === t}
+                    onChange={() => void updateDeck(id, { tone: t })}
+                  />
+                  <span className="block h-full w-full rounded-xl border-4 border-paper bg-[var(--tone-swatch)] peer-checked:outline-2 peer-checked:outline-ink peer-focus-visible:outline-4" />
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <PrimaryButton type="submit" className="w-full">
+            Fertig
           </PrimaryButton>
         </form>
       )}
 
       {(cards?.length ?? 0) > 8 && (
         <input
-          className={`${inputClass} mt-4`}
+          className={`${inputClass} mt-6`}
           placeholder="Karten durchsuchen"
           value={filter}
           onChange={(e) => setFilter(e.target.value)}

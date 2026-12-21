@@ -1,3 +1,4 @@
+import { nextTone } from '../core/tones';
 import { State } from 'ts-fsrs';
 import { ankiTextHash, convertCollection, type ImportedCard } from '../core/anki';
 import { configureScheduler, parseWeights } from '../core/scheduler';
@@ -197,7 +198,8 @@ export async function applyImport(plan: ImportPlan, onProgress?: (done: number, 
       const have = decks.find((d) => sameName(d.name, name));
       if (have) deckIds.set(name, have.id);
       else {
-        const deck: Deck = { id: uid(), name, kind: deckKind(name) };
+        const deck: Deck = { id: uid(), name, kind: deckKind(name), tone: nextTone(decks) };
+        decks.push(deck);
         await db.decks.add(deck);
         deckIds.set(name, deck.id);
         createdDecks++;

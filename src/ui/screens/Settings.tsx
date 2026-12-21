@@ -69,7 +69,7 @@ export function Settings({ route }: { route: Route }) {
       <section className="mt-4 rounded-2xl border border-line bg-surface p-6">
         <label htmlFor="minutes" className="flex items-baseline justify-between">
           <span className="font-semibold">Lernzeit pro Tag</span>
-          <span className="value">{minutes} Min.</span>
+          <span className="value whitespace-nowrap">{minutes} Min.</span>
         </label>
         <input
           id="minutes"

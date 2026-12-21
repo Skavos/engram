@@ -7,6 +7,7 @@ import {
   type ReactNode,
   type TextareaHTMLAttributes,
 } from 'react';
+import type { Tone } from '../../core/tones';
 import { href, type Route } from '../router';
 
 type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { children: ReactNode };
@@ -40,8 +41,8 @@ export function Chip({ className = '', active = false, ...p }: BtnProps & { acti
       type="button"
       aria-pressed={active}
       {...p}
-      className={`inline-flex min-h-12 items-center justify-center rounded-full border px-4 text-sm transition-colors duration-150 ease-out ${
-        active ? 'border-accent bg-accent-soft text-ink' : 'border-line text-muted'
+      className={`inline-flex min-h-12 items-center justify-center rounded-xl border px-4 text-sm transition-colors duration-150 ease-out ${
+        active ? 'border-ink bg-accent-soft text-ink' : 'border-line text-muted'
       } ${className}`}
     />
   );
@@ -113,7 +114,7 @@ export function Header({ title, back, menu }: { title?: string; back?: Route; me
           </svg>
         </a>
       ) : null}
-      <h1 className="flex-1 truncate text-lg font-semibold">{title}</h1>
+      <h1 className="value line-clamp-2 flex-1 !text-[1.375rem]">{title}</h1>
       {menu}
     </header>
   );
@@ -207,18 +208,24 @@ export function Page({
   children,
   footer,
   nav = true,
+  tone,
+  fill = false,
 }: {
   route: Route;
   children: ReactNode;
   /** Sticky thumb-zone actions above the nav. */
   footer?: ReactNode;
   nav?: boolean;
+  /** The deck this screen belongs to. */
+  tone?: Tone;
+  /** Content reaches down to the bottom bar. */
+  fill?: boolean;
 }) {
   const typing = useTyping();
   const showNav = nav && !typing;
   return (
-    <div className="flex min-h-full flex-col">
-      <main className="mx-auto w-full max-w-measure flex-1 px-6 pb-6">{children}</main>
+    <div className="flex min-h-full flex-col" data-tone={tone}>
+      <main className={`mx-auto w-full max-w-measure flex-1 px-6 ${fill ? 'flex flex-col' : 'pb-6'}`}>{children}</main>
       {(footer || showNav) && (
         <div
           className={`${typing ? 'relative' : 'sticky bottom-0'} z-10 border-t border-line/60 bg-paper/95 pb-[var(--edge-nav)] backdrop-blur`}
@@ -238,7 +245,7 @@ export function Page({
                     }`}
                   >
                     <span
-                      className={`flex h-8 w-14 items-center justify-center rounded-full transition-colors duration-150 ${
+                      className={`flex h-8 w-14 items-center justify-center rounded-xl transition-colors duration-150 ${
                         active ? 'bg-accent-soft' : ''
                       }`}
                     >
@@ -253,6 +260,18 @@ export function Page({
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+/** Coloured top of a screen that belongs to one deck; reaches under the status bar. */
+export function Slab({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return (
+    <div
+      className={`on-tone slab -mx-6 px-6 ${className}`}
+      style={{ marginTop: 'calc(-1 * env(safe-area-inset-top))', paddingTop: 'env(safe-area-inset-top)' }}
+    >
+      {children}
     </div>
   );
 }
@@ -276,7 +295,7 @@ export function Disclosure({
       type="button"
       aria-expanded={open}
       onClick={onToggle}
-      className={`-ml-1 inline-flex min-h-12 items-center gap-1 px-1 text-sm font-semibold text-muted transition-colors duration-150 hover:text-ink ${className}`}
+      className={`-ml-1 inline-flex min-h-12 items-center gap-1 px-1 text-left text-sm font-semibold text-muted transition-colors duration-150 hover:text-ink ${className}`}
     >
       <svg
         width="18"
@@ -341,7 +360,7 @@ export function AddButton({ className = '', children, ...p }: BtnProps) {
     <button
       type="button"
       {...p}
-      className={`inline-flex min-h-12 items-center justify-center gap-1 rounded-full border border-dashed border-line px-4 text-sm text-muted transition-colors duration-150 hover:text-ink ${className}`}
+      className={`inline-flex min-h-12 items-center justify-center gap-1 rounded-xl border border-dashed border-line-strong px-4 text-sm text-muted transition-colors duration-150 hover:text-ink ${className}`}
     >
       <span aria-hidden="true">+</span>
       {children}

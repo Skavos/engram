@@ -1,3 +1,5 @@
+import { TONES } from '../core/tones';
+import { withTones } from './repo';
 import { z } from 'zod';
 import { configureScheduler } from '../core/scheduler';
 import { db } from './db';
@@ -42,6 +44,7 @@ const backupSchema = z.object({
       kind: z.enum(['theorie', 'mint']),
       examDate: z.string().optional(),
       examStatus: z.enum(['unknown', 'none']).optional(),
+      tone: z.enum(TONES).optional(),
     }),
   ),
   cards: z.array(
@@ -181,7 +184,7 @@ export async function restoreBackup(json: string): Promise<RestoreResult> {
       await db.media.clear();
       await db.media.bulkPut(b.media.map((m) => ({ name: m.name, type: m.type, bytes: fromBase64(m.data) })));
     }
-    await db.decks.bulkAdd(b.decks);
+    await db.decks.bulkAdd(withTones(b.decks));
     await db.cards.bulkAdd(b.cards);
     await db.reviewLogs.bulkAdd(b.reviewLogs);
     await db.drafts.bulkAdd(b.drafts);

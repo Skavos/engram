@@ -14,7 +14,8 @@ import { cardTime, shownMinutes } from '../../core/goal';
 import type { Card, Deck } from '../../core/types';
 import { isLeech } from '../../core/leech';
 import { recordReview, setSuspended, uid } from '../../db/repo';
-import { deckMetric, goalBudget, loadDayContext, sessionQueue } from '../plan';
+import { toneOf, type Tone } from '../../core/tones';
+import { deckMetric, deckOutlook, goalBudget, loadDayContext, sessionQueue } from '../plan';
 import { navigate } from '../router';
 import { getFreshCards, setLastSummary } from '../sessionStore';
 import { Markdown } from '../components/Markdown';
@@ -27,6 +28,8 @@ const REVEAL_DELAY_MS = 1500;
 interface Loaded {
   deck: Deck;
   cards: Map<string, Card>;
+  /** The cards as they were at the start, for „before“ on the end screen. */
+  initial: Map<string, Card>;
   session: SessionState;
   before: ReturnType<typeof deckMetric>;
   cpm: number;
@@ -119,6 +122,7 @@ export function Sprint({ deckId, kind }: { deckId: string; kind: SessionKind }) 
       setState({
         deck,
         cards: new Map(deckCards.map((c) => [c.id, c])),
+        initial: new Map(deckCards.map((c) => [c.id, c])),
         session: createSession(uid(), deck.id, kind, cards.map((c) => c.id)),
         before: deckMetric(deck, deckCards, ctx.now),
         cpm: ctx.cpm,
@@ -137,7 +141,15 @@ export function Sprint({ deckId, kind }: { deckId: string; kind: SessionKind }) 
 
   const finish = useCallback((s: Loaded, session: SessionState) => {
     const after = deckMetric(s.deck, [...s.cards.values()], new Date());
+    const now = new Date();
+    const ids = [...new Set(session.answers.map((a) => a.cardId))];
+    const pick = (m: Map<string, Card>) => ids.map((i) => m.get(i)).filter((c): c is Card => !!c);
+    const then = deckOutlook(s.deck, pick(s.cards), now);
     setLastSummary({
+      tone: toneOf(s.deck),
+      curvesBefore: deckOutlook(s.deck, pick(s.initial), now).curves,
+      curvesAfter: then.curves,
+      curveEnd: then.end,
       deckId: s.deck.id,
       deckName: s.deck.name,
       kind: session.kind,
@@ -176,6 +188,7 @@ export function Sprint({ deckId, kind }: { deckId: string; kind: SessionKind }) 
   return (
     <CardView
       key={`${s.session.position}:${card.id}`}
+      tone={toneOf(s.deck)}
       card={card}
       progress={s.progress}
       fineGrades={s.fineGrades}
@@ -203,6 +216,7 @@ export function Sprint({ deckId, kind }: { deckId: string; kind: SessionKind }) 
 }
 
 function CardView({
+  tone,
   card,
   progress,
   fineGrades,
@@ -211,6 +225,7 @@ function CardView({
   onSuspend,
   onQuit,
 }: {
+  tone: Tone;
   card: Card;
   progress: number;
   fineGrades: boolean;
@@ -268,14 +283,14 @@ function CardView({
   const inPlace = revealsInPlace(card);
 
   return (
-    <div className="flex min-h-full flex-col">
+    <div className="flex min-h-full flex-col" data-tone={tone}>
       <main className="mx-auto flex w-full max-w-measure flex-1 flex-col px-6">
         <h1 className="sr-only">Karte</h1>
         {/* §5: no nav, no timer – only a thin, pale progress line. It sits in the layout (not at
             the screen edge), so no camera cut-out or status bar can cover it. */}
         <div className="flex items-center gap-3 pt-2">
           <div
-            className="h-1 flex-1 overflow-hidden rounded-full bg-sunk"
+            className="h-1.5 flex-1 overflow-hidden rounded-full bg-sunk"
             role="progressbar"
             aria-label="Fortschritt"
             aria-valuemin={0}
@@ -283,7 +298,7 @@ function CardView({
             aria-valuenow={Math.round(progress * 100)}
           >
             <div
-              className="h-full rounded-full bg-[var(--progress)] transition-[width] duration-200 ease-out"
+              className="h-full rounded-full bg-[var(--tone-swatch)] transition-[width] duration-200 ease-out"
               style={{ width: `${Math.round(progress * 100)}%` }}
             />
           </div>

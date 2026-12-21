@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import './ui/index.css';
 import { App } from './ui/App';
 import { requestPersistence } from './ui/storage';
-import { getSettings } from './db/repo';
+import { ensureTones, getSettings } from './db/repo';
 import { configureScheduler } from './core/scheduler';
 
 async function start() {
@@ -17,6 +17,7 @@ async function start() {
   } catch {
     /* fall back to defaults */
   }
+  await ensureTones().catch(() => undefined);
   const root = document.getElementById('root');
   if (root) {
     createRoot(root).render(

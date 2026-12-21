@@ -1,5 +1,7 @@
 import type { Card as FsrsCard, ReviewLog as FsrsReviewLog } from 'ts-fsrs';
 
+import type { Tone } from './tones';
+
 export type { FsrsCard, FsrsReviewLog };
 
 export type Weight = 1 | 2 | 3;
@@ -13,6 +15,8 @@ export interface Deck {
   examDate?: string;
   /** Answer to the one-time question about the exam, when there is no date (yet). */
   examStatus?: 'unknown' | 'none';
+  /** Colour of its divider in the card box (core/tones). */
+  tone?: Tone;
 }
 
 export interface CardSource {

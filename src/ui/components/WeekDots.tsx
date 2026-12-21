@@ -1,8 +1,8 @@
 const DAY = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 
 /**
- * This week, Monday to Sunday. Learned days filled; days still ahead only faintly outlined, so
- * the rest of the week reads as open, not as missed. Missed days are simply empty – never red.
+ * This week, Monday to Sunday, as seven small cards. Learned days are filled; days still ahead are
+ * only faintly outlined, so the rest of the week reads as open, not as missed. Never red.
  */
 export function WeekDots({ days, future }: { days: boolean[]; future?: boolean[] }) {
   return (
@@ -11,9 +11,7 @@ export function WeekDots({ days, future }: { days: boolean[]; future?: boolean[]
         <span
           key={i}
           title={DAY[i]}
-          className={`h-2 w-2 rounded-full ${
-            on ? 'bg-accent' : future?.[i] ? 'border border-line-strong opacity-40' : 'border border-line-strong'
-          }`}
+          className={`h-4 w-3 rounded-[3px] ${on ? 'bg-ink' : future?.[i] ? 'border border-line-strong opacity-50' : 'border border-line-strong'}`}
         />
       ))}
     </span>

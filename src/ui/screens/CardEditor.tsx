@@ -15,6 +15,7 @@ import { OcclusionInput, type Area } from '../components/OcclusionInput';
 import { PictureField } from '../components/PictureField';
 import { WEIGHT_LABEL } from '../labels';
 import { Chip, Disclosure, Field, Header, inputClass, Menu, Page, PrimaryButton, QuietButton, Segmented, TextArea } from '../components/ui';
+import { toneOf } from '../../core/tones';
 import { navigate, type Route } from '../router';
 
 const WEIGHTS: Weight[] = [1, 2, 3];
@@ -68,7 +69,8 @@ export function CardEditor({ route, id, deckId }: { route: Route; id?: string; d
   const valid = making
     ? count > 0
     : !!form.front.trim() && !!form.back.trim() && (type !== 'steps' || stepLines.length >= 2);
-  const deckKind = decks?.find((d) => d.id === form.deckId)?.kind;
+  const deck = decks?.find((d) => d.id === form.deckId);
+  const deckKind = deck?.kind;
   const types = TYPES.filter(
     ({ t, only }) => t === type || !only || (only === 'new' ? !id : deckKind === 'mint'),
   );
@@ -108,6 +110,7 @@ export function CardEditor({ route, id, deckId }: { route: Route; id?: string; d
   return (
     <Page
       route={route}
+      tone={deck && toneOf(deck)}
       nav={false}
       footer={
         <PrimaryButton className="w-full" disabled={!valid || saving} onClick={() => void save()}>

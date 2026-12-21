@@ -6,6 +6,7 @@ import type { Weight } from '../../core/types';
 import { CardAnswer, CardPrompt } from '../components/CardFace';
 import { Disclosure, Field, Header, inputClass, Menu, Page, PrimaryButton, QuietButton, SecondaryButton, TextArea } from '../components/ui';
 import { WEIGHT_LABEL } from '../labels';
+import { toneOf, type Tone } from '../../core/tones';
 import { navigate, type Route } from '../router';
 import { setFreshCards } from '../sessionStore';
 import { estimateMinutes, DEFAULT_CARDS_PER_MINUTE } from '../../core/goal';
@@ -108,6 +109,7 @@ export function Review({ route }: { route: Route }) {
       key={current.id}
       route={route}
       draft={current}
+      tone={toneOf(decks.find((d) => d.id === current.deckId) ?? {})}
       position={position}
       total={batch?.length ?? 0}
       onDecided={(card) => {
@@ -121,12 +123,14 @@ export function Review({ route }: { route: Route }) {
 function DraftView({
   route,
   draft,
+  tone,
   position,
   total,
   onDecided,
 }: {
   route: Route;
   draft: DraftCard;
+  tone: Tone;
   position: number;
   total: number;
   onDecided: (accepted?: Card) => void;
@@ -149,6 +153,7 @@ function DraftView({
   return (
     <Page
       route={route}
+      tone={tone}
       nav={false}
       footer={
         editing ? (

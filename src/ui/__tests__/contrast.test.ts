@@ -1,4 +1,5 @@
 import css from '../tokens.css?raw';
+import { TONES } from '../../core/tones';
 import { describe, expect, it } from 'vitest';
 
 /** WCAG contrast of the design tokens, light and dark (text ≥ 4.5:1, meaningful outlines ≥ 3:1). */
@@ -30,6 +31,12 @@ describe.each(Object.entries(themes))('Kontraste %s', (_, t) => {
   });
   it('text on the accent button', () => {
     expect(ratio(t['accent-ink']!, t['accent']!)).toBeGreaterThanOrEqual(4.5);
+  });
+  it.each(TONES)('ink and explaining text on the card colour %s', (tone) => {
+    for (const fg of ['ink', 'on-tone-muted']) expect(ratio(t[fg]!, t[tone]!)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(themes.light.ink!, themes.light[`${tone}-swatch`]!)).toBeGreaterThanOrEqual(4.5); // tab, night button
+    // the curves and the swatch edge
+    expect(ratio(t[`${tone}-line`]!, t[tone]!)).toBeGreaterThanOrEqual(3);
   });
   it('meaningful outlines (fields, empty week dots) are visible', () => {
     for (const bg of backgrounds) expect(ratio(t['line-strong']!, t[bg]!)).toBeGreaterThanOrEqual(3);

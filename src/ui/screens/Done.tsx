@@ -8,9 +8,10 @@ import { WEEK_TARGET_DAYS, type WeekRhythm } from '../../core/stats';
 import { extraQueue, loadDayContext, nextGoalBlock, tomorrowPreview, weekNow, type PlanOption } from '../plan';
 import { navigate } from '../router';
 import { getLastSummary } from '../sessionStore';
+import { CurveAxis, Curves } from '../components/Curves';
 import { Stat } from '../components/Stat';
 import { WeekDots } from '../components/WeekDots';
-import { Disclosure, Link, PrimaryButton, QuietButton } from '../components/ui';
+import { Disclosure, Link, PrimaryButton, QuietButton, Slab } from '../components/ui';
 import { CuePicker } from '../components/CuePicker';
 import { planLine, shouldAskForCue } from '../../core/habit';
 import { getSettings, updateSettings } from '../../db/repo';
@@ -48,18 +49,29 @@ export function Done() {
   };
 
   return (
-    <div className="mx-auto flex min-h-full max-w-measure flex-col px-6">
-      <main className="flex-1 pt-16">
-        <p className="text-sm text-muted break-words">{summary.deckName}</p>
-        {/* Milkman et al. 2021: rewarding the return after a break worked best of 54 nudges. */}
-        <h1 className="headline mt-1">
-          {summary.returned ? 'Schön, dass du wieder da bist.' : nextBlock ? 'Block geschafft.' : 'Gut gemacht.'}
-        </h1>
-        <p className="mt-2 text-muted">
-          {summary.answered} {summary.answered === 1 ? 'Karte' : 'Karten'} in etwa {summary.minutes} Min.
-        </p>
+    <div className="mx-auto flex min-h-full max-w-measure flex-col px-6" data-tone={summary.tone}>
+      <main className="flex-1">
+        <Slab className="pb-5">
+          <p className="break-words pt-12 text-muted">{summary.deckName}</p>
+          {/* Milkman et al. 2021: rewarding the return after a break worked best of 54 nudges. */}
+          <h1 className="headline mt-1">
+            {summary.returned ? 'Schön, dass du wieder da bist.' : nextBlock ? 'Block geschafft.' : 'Gut gemacht.'}
+          </h1>
+          <p className="mt-2 text-muted">
+            {summary.answered} {summary.answered === 1 ? 'Karte' : 'Karten'} in etwa {summary.minutes} Min.
+          </p>
+          {summary.curvesAfter.length > 0 && (
+            <>
+              <div className="-mx-6 mt-6">
+                <Curves before={summary.curvesBefore} curves={summary.curvesAfter} />
+              </div>
+              <CurveAxis end={summary.curveEnd} />
+              {summary.curvesBefore.length > 0 && <p className="text-sm text-muted">Gepunktet: vor dieser Runde</p>}
+            </>
+          )}
+        </Slab>
 
-        <dl className="mt-10 space-y-6">
+        <dl className="mt-6 grid grid-cols-2 grid-rows-[auto_auto_auto] gap-x-6">
           {summary.after !== null && (
             <Stat label={summary.metricLabel} value={pct(summary.after)}>
               {summary.before !== null && pct(summary.before) !== pct(summary.after) && `vorher ${pct(summary.before)}`}
@@ -70,20 +82,19 @@ export function Done() {
               <WeekDots days={week.days} future={week.future} />
             </Stat>
           )}
-          {tomorrow && !nextBlock && (
-            <Stat
-              label="Morgen"
-              value={tomorrow.cards === 0 ? 'Nichts Dringendes' : `Etwa ${tomorrow.cards} ${tomorrow.cards === 1 ? 'Karte' : 'Karten'}`}
-            >
-              {tomorrow.cards === 0 ? 'Zeit für Neues.' : `etwa ${tomorrow.minutes} Min.`}
-            </Stat>
-          )}
         </dl>
+        {tomorrow && !nextBlock && (
+          <p className="mt-6 text-sm text-muted">
+            {tomorrow.cards === 0
+              ? 'Morgen steht nichts Dringendes an, Zeit für Neues.'
+              : `Morgen etwa ${tomorrow.cards} ${tomorrow.cards === 1 ? 'Karte' : 'Karten'}, etwa ${tomorrow.minutes} Min.`}
+          </p>
+        )}
         <AskCue />
         <Slipping ids={summary.leechIds} />
       </main>
 
-      <footer className="sticky bottom-0 bg-paper pb-[var(--edge-bottom)] pt-4">
+      <footer className="sticky bottom-0 -mx-6 bg-paper px-6 pb-[var(--edge-bottom)] pt-4">
         {nextBlock === undefined ? null : nextBlock ? (
           <>
             <p className="mb-3 text-center text-sm text-muted">Kurz durchatmen – dann weiter, wenn du magst.</p>

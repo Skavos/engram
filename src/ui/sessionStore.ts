@@ -1,3 +1,5 @@
+import type { Curve } from '../core/curves';
+import type { Tone } from '../core/tones';
 import type { SessionKind } from '../core/session';
 
 export interface SessionSummary {
@@ -13,6 +15,11 @@ export interface SessionSummary {
   after: number | null;
   /** Cards missed in this session that keep slipping (core/leech). */
   leechIds: string[];
+  tone: Tone;
+  /** Forgetting curves of the cards practised in this session, before and after. */
+  curvesBefore: Curve[];
+  curvesAfter: Curve[];
+  curveEnd: string;
 }
 
 let last: SessionSummary | null = null;

@@ -5,6 +5,8 @@ import { createDeck } from '../../db/repo';
 import type { DeckKind } from '../../core/types';
 import { calendarDaysBetween, dayKey, examMoment } from '../../core/time';
 import { navigate, type Route } from '../router';
+import { toneOf } from '../../core/tones';
+import { CardBox } from '../components/CardBox';
 import { Chip, Field, Header, inputClass, Link, Page, PrimaryButton, QuietButton } from '../components/ui';
 
 export const KIND_LABEL: Record<DeckKind, string> = { theorie: 'Theorie', mint: 'Mathe / Informatik' };
@@ -19,6 +21,7 @@ export function Decks({ route }: { route: Route }) {
   return (
     <Page
       route={route}
+      fill
       footer={
         !adding && (
           <PrimaryButton className="w-full" onClick={() => setAdding(true)}>
@@ -32,23 +35,24 @@ export function Decks({ route }: { route: Route }) {
       {decks && decks.length === 0 && !adding && (
         <p className="mt-8 text-muted">Noch keine Fächer. Leg das erste an – z. B. „Kognitionspsychologie“.</p>
       )}
-      <ul className="mt-4 divide-y divide-line">
-        {decks?.map(({ deck, count }) => (
-          <li key={deck.id}>
-            <Link to={{ name: 'deck', id: deck.id }} className="flex min-h-16 items-center justify-between gap-4 py-3">
-              <span>
-                <span className="block value">{deck.name}</span>
-                {deck.examDate && (
-                  <span className="block text-sm text-muted">Klausur {formatExam(deck.examDate)}</span>
-                )}
-              </span>
-              <span className="text-sm text-muted">
-                {count} {count === 1 ? 'Karte' : 'Karten'}
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <div className="min-h-6 flex-1" />
+      {decks && decks.length > 0 && (
+        <nav className="-mx-6" aria-label="Fächer">
+          <CardBox
+            dividers={decks.map(({ deck, count }) => ({
+              key: deck.id,
+              tone: toneOf(deck),
+              name: deck.name,
+              info: `${count} ${count === 1 ? 'Karte' : 'Karten'}${deck.examDate ? `, Klausur ${formatExam(deck.examDate)}` : ''}`,
+              head: (content, cls) => (
+                <Link to={{ name: 'deck', id: deck.id }} className={cls}>
+                  {content}
+                </Link>
+              ),
+            }))}
+          />
+        </nav>
+      )}
     </Page>
   );
 }

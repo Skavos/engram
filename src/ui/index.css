@@ -17,8 +17,21 @@
   --font-ui: var(--font-ui);
   --container-measure: 65ch;
   /* Smallest text (hints, labels, nav): 13 px instead of 12 – readable on the phone at arm's length */
+  --radius-xl: 10px;
+  --radius-2xl: 10px;
+  --color-tone: var(--tone);
+  --color-tone-line: var(--tone-line);
   --text-xs: 0.8125rem;
   --text-xs--line-height: 1.125rem;
+}
+
+/* Gabarito – drawn for a learning platform; the name means „answer sheet“. Titles only. OFL-1.1 */
+@font-face {
+  font-family: 'Gabarito';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 900;
+  src: url('../../node_modules/@fontsource-variable/gabarito/files/gabarito-latin-wght-normal.woff2') format('woff2-variations');
 }
 
 /* Atkinson Hyperlegible Next (Braille Institute), latin subset only (precached, works offline). OFL-1.1 */
@@ -90,25 +103,110 @@ button {
 }
 
 /*
- * Type roles – one typeface, and differences big enough to be meant (CRAP: contrast, repetition).
- *   headline  the one big line of a screen          30 px semibold ink
- *   value     names and numbers that matter         18 px semibold ink
- *   (default) body and buttons                      16 px
- *   text-sm text-muted   everything that explains   14 px muted
+ * Type roles – differences big enough to be meant (CRAP: contrast, repetition).
+ *   headline  the one big line of a screen          Gabarito 40 px, extra bold
+ *   value     names and numbers that matter         Gabarito 20 px, bold
+ *   (default) body, buttons, everything to read     Atkinson 16 px
+ *   text-sm text-muted   everything that explains   Atkinson 14 px muted
  */
 .headline {
-  font-size: 1.875rem;
-  line-height: 1.2;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-family: var(--font-title);
+  font-size: min(2.5rem, 13.5vw); /* very large system fonts: no word breaks */
+  line-height: 1.05;
+  font-weight: 800;
+  letter-spacing: -0.02em;
   text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 .value {
-  font-size: 1.125rem;
-  line-height: 1.4;
-  font-weight: 600;
+  font-family: var(--font-title);
+  font-size: 1.25rem;
+  line-height: 1.3;
+  font-weight: 700;
   overflow-wrap: anywhere;
   hyphens: auto;
+}
+
+/* Anything lying on a card colour. */
+.on-tone {
+  --ink-muted: var(--on-tone-muted);
+  background: var(--tone);
+}
+
+/*
+ * The card box. A divider = tab + body; the next divider sits inside the body, so the card behind
+ * stays visible beside the tab in front of it.
+ */
+.divider-head {
+  display: block;
+  width: 100%;
+  text-align: left;
+}
+.divider-tab {
+  display: flex;
+  width: fit-content;
+  max-width: 58%;
+  min-height: 2.5rem;
+  align-items: center;
+  padding: 0.25rem 0.875rem 0 0.75rem;
+  margin-left: calc(0.75rem + var(--tab, 0%));
+  border-radius: 10px 10px 0 0;
+  background: var(--tab-color);
+  color: #0d2a30; /* the vivid colour is the same day and night */
+  font-family: var(--font-title);
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.divider-tab > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.divider-edge {
+  border-top: var(--edge, 0) solid var(--tone-swatch);
+  border-radius: 10px 10px 0 0;
+}
+.divider-body {
+  padding-top: 0.5rem;
+}
+[data-tone] {
+  --tab-color: var(--tone-swatch);
+}
+/* Same colour as the card behind (more than six decks): a shade darker, so the edge stays visible. */
+[data-again] {
+  --tone: color-mix(in srgb, var(--tone-swatch) 90%, #0d2a30);
+  --tab-color: var(--tone);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) [data-again] {
+    --tone: var(--surface);
+    --tab-color: var(--tone-swatch);
+  }
+}
+:root[data-theme='dark'] [data-again] {
+  --tone: var(--surface);
+  --tab-color: var(--tone-swatch);
+}
+.slab {
+  border-bottom: var(--edge, 0) solid var(--tone-swatch);
+}
+
+/* Forgetting curves: hairlines in ink by day, in the card colour by night. */
+.curves {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.curves path {
+  fill: none;
+  stroke: var(--tone-line);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.curves .before {
+  opacity: 0.45;
+  stroke-dasharray: 2 4;
 }
 
 /* Card content (markdown + KaTeX) */
