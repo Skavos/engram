@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { useRoute } from './router';
 import { Dashboard } from './screens/Dashboard';
+import { maybeOptimize } from '../optimizer/run';
 
 // Dashboard is in the entry chunk; everything else loads on demand (and is precached by the SW).
 const Sprint = lazy(() => import('./screens/Sprint').then((m) => ({ default: m.Sprint })));
@@ -18,6 +19,17 @@ export function App() {
   useEffect(() => {
     window.scrollTo({ top: 0 });
   }, [route.name]);
+
+  // Once per app start, when the phone is idle: re-fit the memory parameters if due.
+  useEffect(() => {
+    const run = () => void maybeOptimize();
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(run, { timeout: 15_000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const t = globalThis.setTimeout(run, 5_000);
+    return () => globalThis.clearTimeout(t);
+  }, []);
 
   let screen;
   switch (route.name) {

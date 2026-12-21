@@ -95,6 +95,10 @@ const backupSchema = z.object({
     lastActiveAt: optDate,
     lastBackupAt: optDate,
     fsrsWeights: z.array(z.number()).optional(),
+    fsrsSource: z.enum(['anki', 'auto']).optional(),
+    fsrsOptimizedAt: optDate,
+    fsrsOptimizedReviews: z.number().optional(),
+    fsrsOptimizeAdopted: z.boolean().optional(),
   }),
 });
 
@@ -122,6 +126,10 @@ export async function exportBackup(now = new Date()): Promise<string> {
       lastActiveAt: settingsRow?.lastActiveAt,
       lastBackupAt: now,
       fsrsWeights: settingsRow?.fsrsWeights,
+      fsrsSource: settingsRow?.fsrsSource,
+      fsrsOptimizedAt: settingsRow?.fsrsOptimizedAt,
+      fsrsOptimizedReviews: settingsRow?.fsrsOptimizedReviews,
+      fsrsOptimizeAdopted: settingsRow?.fsrsOptimizeAdopted,
     },
   };
   return JSON.stringify(backup, null, 1);

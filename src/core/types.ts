@@ -64,6 +64,14 @@ export interface Settings {
   geminiModel?: string;
   /** Own FSRS parameters (e.g. optimised in Anki); default parameters when absent. */
   fsrsWeights?: number[];
+  /** Where fsrsWeights came from: pasted from Anki or fitted here automatically. */
+  fsrsSource?: 'anki' | 'auto';
+  /** Automatic re-fitting (see core/optimize). */
+  fsrsOptimizedAt?: Date;
+  fsrsOptimizedReviews?: number;
+  fsrsOptimizeTriedAt?: Date;
+  /** Whether the last fit beat the parameters in use (and replaced them). */
+  fsrsOptimizeAdopted?: boolean;
 }
 
 /** Minimal shape the core needs – keeps core functions easy to test. */
