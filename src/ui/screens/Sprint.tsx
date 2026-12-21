@@ -22,8 +22,34 @@ interface Loaded {
   startedAt: number;
 }
 
+/** Keep the screen on while thinking about a card (no dimming mid-answer). */
+function useWakeLock() {
+  useEffect(() => {
+    let lock: WakeLockSentinel | null = null;
+    let alive = true;
+    const acquire = async () => {
+      try {
+        if (alive && document.visibilityState === 'visible' && 'wakeLock' in navigator) {
+          lock = await navigator.wakeLock.request('screen');
+        }
+      } catch {
+        /* not available (battery saver etc.) – fine */
+      }
+    };
+    void acquire();
+    const onVisible = () => void acquire();
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      alive = false;
+      document.removeEventListener('visibilitychange', onVisible);
+      void lock?.release().catch(() => undefined);
+    };
+  }, []);
+}
+
 export function Sprint({ deckId, kind }: { deckId: string; kind: SessionKind }) {
   const [state, setState] = useState<Loaded | null | 'empty'>(null);
+  useWakeLock();
 
   useEffect(() => {
     let alive = true;
@@ -188,7 +214,7 @@ function CardView({
           />
         </div>
 
-        <div className="flex-1 pb-6">
+        <div className="fade-in flex-1 pb-6">
           {isNew(card.fsrs) && <p className="mb-2 text-xs uppercase tracking-wider text-faint">Neu</p>}
           <Markdown text={card.front} />
 

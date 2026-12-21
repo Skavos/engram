@@ -1,11 +1,11 @@
 import type { Weight } from '../../core/types';
 
+/** Weight as a quiet text label (dots looked like the overflow menu). */
 export function WeightDots({ weight }: { weight: Weight }) {
+  if (weight === 1) return null;
   return (
-    <span className="mt-2 inline-flex gap-0.5" aria-label={`Gewicht ${weight}×`}>
-      {[1, 2, 3].map((i) => (
-        <span key={i} className={`h-1.5 w-1.5 rounded-full ${i <= weight ? 'bg-muted' : 'bg-line'}`} />
-      ))}
+    <span className="mt-0.5 shrink-0 text-sm text-faint" aria-label={`Gewicht ${weight}×`}>
+      {weight}×
     </span>
   );
 }

@@ -12,7 +12,7 @@
   --surface-sunk: #efe8da;
   --ink: #2b2620;
   --ink-muted: #675e52;
-  --ink-faint: #8f8578;
+  --ink-faint: #716759; /* ≥ 4.5:1 on all light surfaces */
   --line: #e2d8c6;
   --accent: #35604f;
   --accent-ink: #fbf8f1;
@@ -49,7 +49,7 @@
     --surface-sunk: #181614;
     --ink: #ece5d8;
     --ink-muted: #b3a998;
-    --ink-faint: #8c8374;
+    --ink-faint: #9a907f;
     --line: #38332c;
     --accent: #93c2ab;
     --accent-ink: #15201b;
