@@ -4,14 +4,11 @@ import { db } from '../../db/db';
 import { createCard, deleteCard, setSuspended, updateCard, type CardInput } from '../../db/repo';
 import type { Card, Weight } from '../../core/types';
 import { Markdown } from '../components/Markdown';
+import { WEIGHT_HINT, WEIGHT_LABEL } from '../labels';
 import { Chip, Field, Header, inputClass, Menu, Page, PrimaryButton } from '../components/ui';
 import { navigate, type Route } from '../router';
 
-const WEIGHTS: Array<{ w: Weight; label: string }> = [
-  { w: 1, label: '1× normal' },
-  { w: 2, label: '2× wichtig' },
-  { w: 3, label: '3× zentral' },
-];
+const WEIGHTS: Weight[] = [1, 2, 3];
 
 export function CardEditor({ route, id, deckId }: { route: Route; id?: string; deckId?: string }) {
   const existing = useLiveQuery(async (): Promise<Card | null> => (id ? ((await db.cards.get(id)) ?? null) : null), [id]);
@@ -103,7 +100,7 @@ export function CardEditor({ route, id, deckId }: { route: Route; id?: string; d
           <Field label="Antwort" hint="Höchstens zwei Sätze – eine Idee pro Karte.">
             <textarea rows={3} className={inputClass} value={form.back} onChange={(e) => set({ back: e.target.value })} />
           </Field>
-          <Field label="In eigenen Worten / eigenes Beispiel (optional)">
+          <Field label="Eigene Notiz (optional)" hint="Ein Satz in deinen Worten oder ein eigenes Beispiel – erscheint beim Lernen unter „Erklärung“.">
             <textarea
               rows={2}
               className={inputClass}
@@ -112,14 +109,15 @@ export function CardEditor({ route, id, deckId }: { route: Route; id?: string; d
             />
           </Field>
           <div>
-            <span className="mb-1 block text-sm font-medium text-muted">Gewicht</span>
+            <span className="mb-1 block text-sm font-medium text-muted">Wie wichtig für den Test?</span>
             <div className="flex flex-wrap gap-2">
-              {WEIGHTS.map(({ w, label }) => (
+              {WEIGHTS.map((w) => (
                 <Chip key={w} active={form.weight === w} onClick={() => set({ weight: w })}>
-                  {label}
+                  {WEIGHT_LABEL[w]}
                 </Chip>
               ))}
             </div>
+            <span className="mt-1 block text-xs text-faint">{WEIGHT_HINT}</span>
           </div>
           <div className="grid grid-cols-[1fr_6rem] gap-3">
             <Field label="Quelle (Dokument)">

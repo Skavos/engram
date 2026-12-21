@@ -1,14 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type DraftCard } from '../../db/db';
 import { acceptDraft, discardDraft } from '../../db/repo';
 import type { Weight } from '../../core/types';
 import { Markdown } from '../components/Markdown';
-import { Chip, Header, inputClass, Page, PrimaryButton, QuietButton } from '../components/ui';
+import { Header, inputClass, Notice, Page, PrimaryButton, QuietButton } from '../components/ui';
+import { WEIGHT_HINT, WEIGHT_LABEL } from '../labels';
 import { navigate, type Route } from '../router';
 
 const BATCH = 10;
-type OwnMode = 'worte' | 'beispiel' | null;
 
 export function Review({ route }: { route: Route }) {
   const drafts = useLiveQuery(() => db.drafts.orderBy('importedAt').toArray());
@@ -28,7 +28,7 @@ export function Review({ route }: { route: Route }) {
   if (drafts.length === 0 && (batch === null || done === 0)) {
     return (
       <Page route={route}>
-        <Header title="Prüfen" />
+        <Header title="Karten prüfen" />
         <p className="mt-8 text-muted">Gerade wartet nichts aufs Prüfen.</p>
         <PrimaryButton className="mt-6 w-full" onClick={() => navigate({ name: 'import' })}>
           Karten importieren
@@ -44,11 +44,11 @@ export function Review({ route }: { route: Route }) {
     const left = drafts.length;
     return (
       <Page route={route}>
-        <Header title="Prüfen" />
+        <Header title="Karten prüfen" />
         <div className="pt-10">
           <p className="font-read text-2xl">{done} Karten geprüft.</p>
           <p className="mt-2 text-muted">
-            {left > 0 ? `Noch ${left} im Stapel – gern jetzt oder später.` : 'Alles durchgesehen. Die Karten sind jetzt im Lernpool.'}
+            {left > 0 ? `Noch ${left} im Stapel – gern jetzt oder später.` : 'Alles durchgesehen. Die übernommenen Karten sind jetzt in deinem Lernstapel.'}
           </p>
         </div>
         <div className="mt-10 space-y-2">
@@ -80,7 +80,8 @@ export function Review({ route }: { route: Route }) {
       route={route}
       draft={current}
       deckName={deckName}
-      label={`Karte ${position} von ${batch?.length ?? 0}${drafts.length > (batch?.length ?? 0) ? ` · ${drafts.length} offen` : ''}`}
+      label={`Karte ${position} von ${batch?.length ?? 0}${drafts.length > (batch?.length ?? 0) ? ` (insgesamt ${drafts.length} offen)` : ''}`}
+      showIntro={position === 1}
       onDecided={() => setDone((n) => n + 1)}
     />
   );
@@ -91,24 +92,26 @@ function DraftView({
   draft,
   deckName,
   label,
+  showIntro,
   onDecided,
 }: {
   route: Route;
   draft: DraftCard;
   deckName: string;
   label: string;
+  showIntro: boolean;
   onDecided: () => void;
 }) {
-  const [mode, setMode] = useState<OwnMode>(null);
-  const [own, setOwn] = useState('');
+  const [noteOpen, setNoteOpen] = useState(false);
+  const [note, setNote] = useState('');
+  const noteRef = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (noteOpen) window.setTimeout(() => noteRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+  }, [noteOpen]);
 
   const decide = async (w: Weight | 'discard') => {
     if (w === 'discard') await discardDraft(draft.id);
-    else {
-      const text = own.trim();
-      const explanation = text ? (mode === 'beispiel' ? `*Eigenes Beispiel:* ${text}` : text) : undefined;
-      await acceptDraft(draft, w, explanation);
-    }
+    else await acceptDraft(draft, w, note.trim() || undefined);
     onDecided();
   };
 
@@ -117,34 +120,42 @@ function DraftView({
       route={route}
       nav={false}
       footer={
-        <div className="grid grid-cols-4 gap-2">
-          {([1, 2, 3] as Weight[]).map((w) => (
-            <button
-              key={w}
-              type="button"
-              onClick={() => void decide(w)}
-              className="min-h-14 rounded-2xl border border-line bg-surface text-base font-medium text-ink transition-transform duration-150 ease-out active:scale-[0.98]"
-            >
-              {w}×
-            </button>
-          ))}
-          <button
-            type="button"
-            onClick={() => void decide('discard')}
-            className="min-h-14 rounded-2xl text-sm text-muted transition-transform duration-150 ease-out active:scale-[0.98]"
-          >
-            Verwerfen
-          </button>
+        <div>
+          <p className="text-center text-sm font-medium text-ink">Übernehmen – wie wichtig für deinen Test?</p>
+          <div className="mt-3 grid grid-cols-3 gap-2">
+            {([1, 2, 3] as Weight[]).map((w) => (
+              <button
+                key={w}
+                type="button"
+                onClick={() => void decide(w)}
+                className="min-h-14 rounded-2xl border border-line bg-surface px-2 text-base font-medium leading-tight text-ink transition-transform duration-150 ease-out active:scale-[0.98]"
+              >
+                {WEIGHT_LABEL[w]}
+              </button>
+            ))}
+          </div>
+          <QuietButton className="mt-1 w-full" onClick={() => void decide('discard')}>
+            Nicht übernehmen
+          </QuietButton>
         </div>
       }
     >
-      <Header title="Prüfen" back={{ name: 'home' }} />
+      <Header title="Karten prüfen" back={{ name: 'home' }} />
       <p className="text-sm text-faint">
-        {label} · {deckName}
-        {draft.topic ? ` · ${draft.topic}` : ''}
+        {deckName} · {label}
       </p>
 
+      {showIntro && (
+        <div className="mt-4">
+          <Notice>
+            Lies die Karte. Passt sie, tippst du unten an, wie wichtig sie für deinen Test ist – dann landet sie in
+            deinem Lernstapel. Ist sie falsch, doppelt oder unnötig: „Nicht übernehmen“.
+          </Notice>
+        </div>
+      )}
+
       <div className="fade-in mt-6 space-y-6">
+        {draft.topic && <p className="text-xs uppercase tracking-wider text-faint">{draft.topic}</p>}
         <Markdown text={draft.front} />
         <div className="border-t border-line pt-6">
           <Markdown text={draft.back} />
@@ -158,26 +169,32 @@ function DraftView({
       </div>
 
       <div className="mt-8">
-        <p className="text-sm text-muted">Optional ein eigener Satz:</p>
-        <div className="mt-2 flex flex-wrap gap-2">
-          <Chip active={mode === 'worte'} onClick={() => setMode(mode === 'worte' ? null : 'worte')}>
-            In eigenen Worten
-          </Chip>
-          <Chip active={mode === 'beispiel'} onClick={() => setMode(mode === 'beispiel' ? null : 'beispiel')}>
-            Eigenes Beispiel
-          </Chip>
-        </div>
-        {mode && (
-          <textarea
-            autoFocus
-            rows={2}
-            className={`${inputClass} fade-in mt-3`}
-            placeholder={mode === 'worte' ? 'So würde ich es erklären …' : 'Ein Beispiel aus meinem Alltag …'}
-            value={own}
-            onChange={(e) => setOwn(e.target.value)}
-          />
+        {!noteOpen ? (
+          <QuietButton className="-ml-6" onClick={() => setNoteOpen(true)}>
+            + Eigene Notiz hinzufügen (optional)
+          </QuietButton>
+        ) : (
+          <div className="fade-in">
+            <label htmlFor="own-note" className="text-sm font-medium text-muted">
+              Eigene Notiz (optional)
+            </label>
+            <p className="mt-1 text-sm text-faint">
+              Erklär es dir in einem Satz selbst oder nenn ein Beispiel aus deinem Leben – so bleibt es besser hängen. Du
+              siehst die Notiz beim Lernen unter „Erklärung“.
+            </p>
+            <textarea
+              id="own-note"
+              ref={noteRef}
+              autoFocus
+              rows={2}
+              className={`${inputClass} mt-3`}
+              placeholder="z. B. Wie bei der Wohnungssuche: die erste passable nehmen statt ewig vergleichen."
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
+          </div>
         )}
-        <p className="mt-4 text-xs text-faint">Gewicht wählen: 1× normal · 2× wichtig · 3× zentral für die Klausur.</p>
+        <p className="mt-6 text-xs text-faint">{WEIGHT_HINT}</p>
       </div>
     </Page>
   );
