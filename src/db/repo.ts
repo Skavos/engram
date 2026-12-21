@@ -180,9 +180,9 @@ export async function addDrafts(deckId: string, items: ImportCard[], now = new D
 }
 
 /** Accept a reviewed draft: it becomes an active card only now. */
-export async function acceptDraft(draft: DraftCard, weight: Weight, explanation?: string): Promise<void> {
-  await db.transaction('rw', [db.cards, db.drafts], async () => {
-    await createCard({
+export async function acceptDraft(draft: DraftCard, weight: Weight, explanation?: string): Promise<Card> {
+  return db.transaction('rw', [db.cards, db.drafts], async () => {
+    const card = await createCard({
       deckId: draft.deckId,
       front: draft.front,
       back: draft.back,
@@ -194,6 +194,7 @@ export async function acceptDraft(draft: DraftCard, weight: Weight, explanation?
       weight,
     });
     await db.drafts.delete(draft.id);
+    return card;
   });
 }
 

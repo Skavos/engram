@@ -19,6 +19,7 @@ import {
 } from '../core/goal';
 import { isReentry } from '../core/reentry';
 import { buildDayQueue, buildExtraRound, type QueueMode } from '../core/queue';
+import { layoutSession } from '../core/session';
 import { dueByEndOfTomorrow, meanRetention, weekRhythm } from '../core/stats';
 import type { SessionKind } from '../core/session';
 import type { Card, Deck, ReviewLogEntry, Settings } from '../core/types';
@@ -134,8 +135,22 @@ export function extraQueue(ctx: DayContext, deck: Deck): Card[] {
   });
 }
 
-export function sessionQueue(ctx: DayContext, deck: Deck, kind: SessionKind): { cards: Card[]; mode: QueueMode } {
-  return kind === 'goal' ? goalQueue(ctx, deck) : { cards: extraQueue(ctx, deck), mode: 'normal' };
+export function sessionQueue(
+  ctx: DayContext,
+  deck: Deck,
+  kind: SessionKind,
+  freshIds: readonly string[] = [],
+): { cards: Card[]; mode: QueueMode } {
+  if (kind === 'goal') return goalQueue(ctx, deck);
+  if (kind === 'fresh') return { cards: freshQueue(ctx, deck, freshIds), mode: 'normal' };
+  return { cards: extraQueue(ctx, deck), mode: 'normal' };
+}
+
+/** First learning of just-accepted cards: same topic back to back (§3.6), no warm-up needed. */
+export function freshQueue(ctx: DayContext, deck: Deck, ids: readonly string[]): Card[] {
+  const wanted = new Set(ids);
+  const cards = cardsOf(ctx, deck.id).filter((c) => wanted.has(c.id) && !c.suspended);
+  return layoutSession(cards, ctx.now, { warmup: false });
 }
 
 export interface PlanOption {

@@ -111,7 +111,8 @@ export const MAX_END_REPEATS = 3;
 export const RELEARN_GAP = 5;
 export const MAX_SEEN = 4;
 
-export type SessionKind = 'goal' | 'extra';
+/** goal: block of the daily goal · extra: 10 more cards · fresh: the cards just accepted in „Prüfen“. */
+export type SessionKind = 'goal' | 'extra' | 'fresh';
 
 export interface SessionAnswer {
   cardId: string;

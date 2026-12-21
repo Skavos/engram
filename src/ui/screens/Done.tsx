@@ -19,11 +19,13 @@ export function Done() {
   const [week, setWeek] = useState<{ days: boolean[]; count: number } | null>(null);
   const [nothingLeft, setNothingLeft] = useState(false);
   const [nextBlock, setNextBlock] = useState<PlanOption | null | undefined>(undefined);
+  const draftsLeft = useLiveQuery(() => db.drafts.count()) ?? 0;
 
   useEffect(() => {
     void tomorrowPreview().then(setTomorrow);
     void weekNow().then(setWeek);
-    if (summary) void nextGoalBlock(summary.deckId).then(setNextBlock);
+    if (summary?.kind === 'fresh') setNextBlock(null);
+    else if (summary) void nextGoalBlock(summary.deckId).then(setNextBlock);
   }, [summary]);
 
   useEffect(() => {
@@ -106,7 +108,18 @@ export function Done() {
             </QuietButton>
           </>
         ) : (
-          <FinalButtons nothingLeft={nothingLeft} onMore={() => void moreCards()} />
+          summary.kind === 'fresh' && draftsLeft > 0 ? (
+            <>
+              <PrimaryButton className="w-full" onClick={() => navigate({ name: 'review' }, { replace: true })}>
+                Weiter prüfen ({draftsLeft})
+              </PrimaryButton>
+              <QuietButton className="mt-1 w-full" onClick={() => navigate({ name: 'home' }, { replace: true })}>
+                Später
+              </QuietButton>
+            </>
+          ) : (
+            <FinalButtons nothingLeft={nothingLeft} onMore={() => void moreCards()} />
+          )
         )}
       </div>
     </div>

@@ -14,6 +14,16 @@ export interface SessionSummary {
 }
 
 let last: SessionSummary | null = null;
+/** Cards just accepted in „Prüfen“, for a „fresh“ session right after. */
+let fresh: string[] = [];
+
+export function setFreshCards(ids: string[]): void {
+  fresh = ids.slice();
+}
+
+export function getFreshCards(): string[] {
+  return fresh;
+}
 
 export function setLastSummary(s: SessionSummary): void {
   last = s;

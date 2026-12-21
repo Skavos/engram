@@ -7,6 +7,9 @@ import { CardAnswer, CardPrompt } from '../components/CardFace';
 import { Disclosure, Field, Header, inputClass, Menu, Page, PrimaryButton, QuietButton, SecondaryButton } from '../components/ui';
 import { WEIGHT_LABEL } from '../labels';
 import { navigate, type Route } from '../router';
+import { setFreshCards } from '../sessionStore';
+import { estimateMinutes, DEFAULT_CARDS_PER_MINUTE } from '../../core/goal';
+import type { Card } from '../../core/types';
 
 const BATCH = 10;
 export function Review({ route }: { route: Route }) {
@@ -14,12 +17,16 @@ export function Review({ route }: { route: Route }) {
   const decks = useLiveQuery(() => db.decks.toArray());
   const [batch, setBatch] = useState<string[] | null>(null);
   const [done, setDone] = useState(0);
+  const [accepted, setAccepted] = useState<Card[]>([]);
+
+  const startBatch = (list: DraftCard[]) => {
+    setBatch(list.slice(0, BATCH).map((d) => d.id));
+    setDone(0);
+    setAccepted([]);
+  };
 
   useEffect(() => {
-    if (drafts && batch === null && drafts.length > 0) {
-      setBatch(drafts.slice(0, BATCH).map((d) => d.id));
-      setDone(0);
-    }
+    if (drafts && batch === null && drafts.length > 0) startBatch(drafts);
   }, [drafts, batch]);
 
   if (!drafts || !decks) return <Page route={route}>{null}</Page>;
@@ -41,30 +48,54 @@ export function Review({ route }: { route: Route }) {
 
   if (!current) {
     const left = drafts.length;
+    // Learn what was just accepted while it is fresh – one deck at a time (the biggest share).
+    const byDeck = new Map<string, Card[]>();
+    for (const c of accepted) byDeck.set(c.deckId, [...(byDeck.get(c.deckId) ?? []), c]);
+    const learn = [...byDeck.values()].sort((a, b) => b.length - a.length)[0] ?? [];
+    const learnNow = () => {
+      setFreshCards(learn.map((c) => c.id));
+      navigate({ name: 'sprint', deckId: learn[0]!.deckId, kind: 'fresh' });
+    };
+    const next = () => startBatch(drafts);
     return (
-      <Page route={route}>
-        <Header title="Karten prüfen" />
-        <div className="pt-10">
-          <p className="font-read text-2xl">{done} Karten geprüft.</p>
-          <p className="mt-2 text-muted">
-            {left > 0 ? `Noch ${left} im Stapel – gern jetzt oder später.` : 'Alles durchgesehen. Die übernommenen Karten sind jetzt in deinem Lernstapel.'}
+      <Page
+        route={route}
+        nav={false}
+        footer={
+          <div className="space-y-2">
+            {learn.length > 0 ? (
+              <PrimaryButton big className="w-full" onClick={learnNow}>
+                Jetzt lernen (≈ {estimateMinutes(learn.length * 2, DEFAULT_CARDS_PER_MINUTE)} Min.)
+              </PrimaryButton>
+            ) : left > 0 ? (
+              <PrimaryButton big className="w-full" onClick={next}>
+                Nächste {Math.min(BATCH, left)} prüfen
+              </PrimaryButton>
+            ) : null}
+            {learn.length > 0 && left > 0 && (
+              <SecondaryButton className="w-full" onClick={next}>
+                Erst die nächsten {Math.min(BATCH, left)} prüfen
+              </SecondaryButton>
+            )}
+            <QuietButton className="w-full" onClick={() => navigate({ name: 'home' })}>
+              Später
+            </QuietButton>
+          </div>
+        }
+      >
+        <div className="pt-16">
+          <p className="font-read text-3xl">
+            {accepted.length === 0
+              ? 'Nichts übernommen.'
+              : `${accepted.length} ${accepted.length === 1 ? 'Karte' : 'Karten'} übernommen.`}
           </p>
-        </div>
-        <div className="mt-10 space-y-2">
-          {left > 0 && (
-            <PrimaryButton
-              className="w-full"
-              onClick={() => {
-                setBatch(drafts.slice(0, BATCH).map((d) => d.id));
-                setDone(0);
-              }}
-            >
-              Nächste {Math.min(BATCH, left)}
-            </PrimaryButton>
-          )}
-          <QuietButton className="w-full" onClick={() => navigate({ name: 'home' })}>
-            {left > 0 ? 'Später weiter' : 'Zur Startseite'}
-          </QuietButton>
+          <p className="mt-2 text-muted">
+            {learn.length > 0
+              ? 'Am besten gleich einmal lernen, solange sie frisch sind.'
+              : left > 0
+                ? `Noch ${left} im Stapel.`
+                : 'Alles durchgesehen.'}
+          </p>
         </div>
       </Page>
     );
@@ -79,7 +110,10 @@ export function Review({ route }: { route: Route }) {
       draft={current}
       position={position}
       total={batch?.length ?? 0}
-      onDecided={() => setDone((n) => n + 1)}
+      onDecided={(card) => {
+        setDone((n) => n + 1);
+        if (card) setAccepted((a) => [...a, card]);
+      }}
     />
   );
 }
@@ -95,7 +129,7 @@ function DraftView({
   draft: DraftCard;
   position: number;
   total: number;
-  onDecided: () => void;
+  onDecided: (accepted?: Card) => void;
 }) {
   const [noteOpen, setNoteOpen] = useState(false);
   const [note, setNote] = useState('');
@@ -106,9 +140,10 @@ function DraftView({
   }, [noteOpen]);
 
   const decide = async (w: Weight | 'discard') => {
-    if (w === 'discard') await discardDraft(draft.id);
-    else await acceptDraft(draft, w, note.trim() || undefined);
-    onDecided();
+    if (w === 'discard') {
+      await discardDraft(draft.id);
+      onDecided();
+    } else onDecided(await acceptDraft(draft, w, note.trim() || undefined));
   };
 
   return (
@@ -143,15 +178,22 @@ function DraftView({
           style={{ width: `${Math.round(((position - 1) / Math.max(1, total)) * 100)}%` }}
         />
       </div>
+      {/* No back arrow: leaving is rare here (⋯ or the phone's back gesture) – it was hit by mistake. */}
       <Header
         title="Karten prüfen"
-        back={{ name: 'home' }}
         menu={
           <>
             <span className="text-sm tabular-nums text-faint" aria-label={`Karte ${position} von ${total}`}>
               {position}/{total}
             </span>
-            {!editing && <Menu items={[{ label: 'Karte bearbeiten', onSelect: () => setEditing(true) }]} />}
+            {!editing && (
+              <Menu
+                items={[
+                  { label: 'Karte bearbeiten', onSelect: () => setEditing(true) },
+                  { label: 'Prüfen beenden', onSelect: () => navigate({ name: 'home' }) },
+                ]}
+              />
+            )}
           </>
         }
       />

@@ -16,7 +16,7 @@ import { isLeech } from '../../core/leech';
 import { recordReview, setSuspended, uid } from '../../db/repo';
 import { deckMetric, goalBudget, loadDayContext, sessionQueue } from '../plan';
 import { navigate } from '../router';
-import { setLastSummary } from '../sessionStore';
+import { getFreshCards, setLastSummary } from '../sessionStore';
 import { Markdown } from '../components/Markdown';
 import { CardAnswer, CardPrompt, successesOf } from '../components/CardFace';
 import { Disclosure, Menu, PrimaryButton, QuietButton, SecondaryButton } from '../components/ui';
@@ -95,7 +95,7 @@ export function Sprint({ deckId, kind }: { deckId: string; kind: SessionKind }) 
       const ctx = await loadDayContext();
       const deck = ctx.decks.find((d) => d.id === deckId);
       if (!deck) return alive && setState('empty');
-      const { cards } = sessionQueue(ctx, deck, kind);
+      const { cards } = sessionQueue(ctx, deck, kind, kind === 'fresh' ? getFreshCards() : []);
       if (cards.length === 0) return alive && setState('empty');
       const deckCards = ctx.cards.filter((c) => c.deckId === deck.id);
       if (!alive) return;
