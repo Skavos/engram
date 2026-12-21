@@ -4,7 +4,8 @@
 - **Repo:** https://github.com/Skavos/engram
 - **Live-URL:** https://skavos.github.io/engram/ → in `vite.config.ts` `base: '/engram/'`, ebenso `scope` und `start_url` im PWA-Manifest
 
-> Diese Datei ist verbindlich. `docs/RECHERCHE.md` (die ausführliche Recherche) ist nur Hintergrund.
+> Diese Datei ist verbindlich. `docs/RECHERCHE.md` (die ausführliche Recherche) und `docs/UX-LEITFADEN.md`
+> (UX-, Verhaltens- und Lernpsychologie mit Prüfplan) sind nur Hintergrund.
 > Wenn eine Anforderung gegen Abschnitt 6 („Verbote“) verstößt: **stoppen und den Konflikt melden**, nicht still umsetzen.
 > Abweichungen vom Rest dieser Datei sind erlaubt, wenn sie lernpsychologisch besser sind – siehe Abschnitt 10.
 
