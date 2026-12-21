@@ -22,11 +22,21 @@ describe('Tagesziel (§3.4)', () => {
 });
 
 describe('Wochenrhythmus', () => {
-  it('counts active days of the last 7, without streak logic', () => {
-    const active = new Set([0, 1, 3, 6, 9].map((d) => dayKey(addDays(T0, -d))));
-    const r = weekRhythm(active, T0);
-    expect(r.count).toBe(4);
-    expect(r.days).toEqual([true, false, false, true, false, true, true]);
+  it('counts active days of the calendar week (Mon–Sun), without streak logic', () => {
+    const thursday = addDays(T0, 3); // T0 is a Monday
+    const active = new Set([0, 1, 3, 4, 6, 9].map((d) => dayKey(addDays(thursday, -d))));
+    const r = weekRhythm(active, thursday);
+    // Thu, Wed, Mon of this week; Sun/Fri/Mon of last week do not count
+    expect(r.count).toBe(3);
+    expect(r.days).toEqual([true, false, true, true, false, false, false]);
+    expect(r.future).toEqual([false, false, false, false, true, true, true]);
+  });
+
+  it('starts fresh every Monday (fresh-start effect)', () => {
+    const lastWeek = new Set([1, 2, 3].map((d) => dayKey(addDays(T0, -d))));
+    const r = weekRhythm(lastWeek, T0);
+    expect(r.count).toBe(0);
+    expect(r.future.filter(Boolean)).toHaveLength(6);
   });
 });
 
@@ -41,8 +51,10 @@ describe('Tagwechsel um 4 Uhr', () => {
     expect(learningDayKey(morning)).not.toBe(learningDayKey(evening));
     expect(learningDaysBetween(evening, lateNight)).toBe(0);
     expect(learningDaysBetween(evening, morning)).toBe(1);
+    // Tuesday 02:00 still belongs to Monday's learning day
     const r = weekRhythm(new Set([learningDayKey(lateNight)]), new Date(2027, 0, 5, 2, 0));
-    expect(r.days.at(-1)).toBe(true);
+    expect(r.days[0]).toBe(true);
+    expect(r.future[1]).toBe(true);
   });
 });
 

@@ -76,6 +76,10 @@ export interface Settings {
   fsrsOptimizeAdopted?: boolean;
   /** Show „Mühsam gewusst“ / „Sofort gewusst“ besides the two main grades (Erweitert; default off). */
   fineGrades?: boolean;
+  /** Wenn-dann-Plan: the moment of the day the sprint belongs to (core/habit). */
+  studyCue?: string;
+  /** The plan was offered once (asked only once, see core/habit). */
+  studyCueAsked?: boolean;
 }
 
 /** Minimal shape the core needs – keeps core functions easy to test. */

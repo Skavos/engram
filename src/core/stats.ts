@@ -5,10 +5,39 @@ import type { SchedCard } from './types';
 /** §5: weekly rhythm “5 of 7” instead of a streak. */
 export const WEEK_TARGET_DAYS = 5;
 
-export function weekRhythm(activeDays: ReadonlySet<string>, now: Date): { days: boolean[]; count: number } {
+export interface WeekRhythm {
+  /** Monday … Sunday of the current week (learning days). */
+  days: boolean[];
+  /** Days of this week still ahead (shown open, not as missed). */
+  future: boolean[];
+  count: number;
+}
+
+/** Monday 04:00 of the learning week `d` belongs to. */
+export function learningWeekStart(d: Date): Date {
+  const day = learningDayStart(d);
+  const offset = (day.getDay() + 6) % 7; // Monday = 0
+  return addDays(day, -offset);
+}
+
+/**
+ * The calendar week (Mon–Sun), not a rolling window: every Monday is a fresh start
+ * (Dai, Milkman & Riis 2014) – a weak week does not hang over the next seven days – and
+ * within the week the count climbs towards 5 (goal gradient).
+ */
+export function weekRhythm(activeDays: ReadonlySet<string>, now: Date): WeekRhythm {
+  const monday = learningWeekStart(now);
+  const today = learningDayKey(now);
   const days: boolean[] = [];
-  for (let i = 6; i >= 0; i--) days.push(activeDays.has(learningDayKey(addDays(now, -i))));
-  return { days, count: days.filter(Boolean).length };
+  const future: boolean[] = [];
+  let past = true;
+  for (let i = 0; i < 7; i++) {
+    const key = learningDayKey(addDays(monday, i));
+    days.push(activeDays.has(key));
+    future.push(!past);
+    if (key === today) past = false;
+  }
+  return { days, future, count: days.filter(Boolean).length };
 }
 
 /** Weighted mean R at `at` over active cards. New cards count as 0 if `includeNew`. */

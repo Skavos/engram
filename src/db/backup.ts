@@ -101,6 +101,8 @@ const backupSchema = z.object({
     fsrsOptimizedReviews: z.number().optional(),
     fsrsOptimizeAdopted: z.boolean().optional(),
     fineGrades: z.boolean().optional(),
+    studyCue: z.string().optional(),
+    studyCueAsked: z.boolean().optional(),
   }),
 });
 
@@ -133,6 +135,8 @@ export async function exportBackup(now = new Date()): Promise<string> {
       fsrsOptimizedReviews: settingsRow?.fsrsOptimizedReviews,
       fsrsOptimizeAdopted: settingsRow?.fsrsOptimizeAdopted,
       fineGrades: settingsRow?.fineGrades,
+      studyCue: settingsRow?.studyCue,
+      studyCueAsked: settingsRow?.studyCueAsked,
     },
   };
   return JSON.stringify(backup, null, 1);
