@@ -7,6 +7,7 @@ import { cardsPerMinute, dailyGoal, DAILY_MINUTES_MAX, DAILY_MINUTES_MIN } from 
 import { dayKey } from '../../core/time';
 import { Header, Notice, Page, SecondaryButton } from '../components/ui';
 import { isPersisted, requestPersistence } from '../storage';
+import { GeminiSettings } from '../components/GeminiSettings';
 import type { Route } from '../router';
 import { examForecasts, loadDayContext, type ExamForecast, type ForecastBase } from '../plan';
 
@@ -142,6 +143,8 @@ export function Settings({ route }: { route: Route }) {
           </div>
         )}
       </section>
+
+      <GeminiSettings settings={settings} />
 
       <section className="mt-6 rounded-3xl bg-surface p-6">
         <h2 className="font-medium">Speicher</h2>
