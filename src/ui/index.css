@@ -17,6 +17,9 @@
   --font-ui: var(--font-ui);
   --font-read: var(--font-read);
   --container-measure: 65ch;
+  /* Smallest text (hints, labels, nav): 13 px instead of 12 – readable on the phone at arm's length */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.125rem;
 }
 
 /* Literata, latin subset only (precached, works offline). OFL-1.1 */
@@ -55,6 +58,14 @@ html,
 body,
 #root {
   height: 100%;
+}
+
+/* Edge to edge, but nothing under the status bar or the camera cut-out (env() is 0 where the
+   system already keeps the page clear of them). */
+#root {
+  padding-top: env(safe-area-inset-top);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
 }
 
 body {

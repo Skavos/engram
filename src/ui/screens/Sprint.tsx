@@ -37,6 +37,8 @@ interface Loaded {
   budgetMs: number | null;
   /** Learning time so far (visible time per card, capped). */
   activeMs: number;
+  /** Cards this session is expected to take – the progress line moves per answered card. */
+  planned: number;
   /** Progress never steps back (a missed card coming back adds to the queue). */
   progress: number;
 }
@@ -59,6 +61,20 @@ function useVisibleClock(): () => number {
     return () => document.removeEventListener('visibilitychange', onChange);
   }, []);
   return useCallback(() => acc.current + (since.current !== null ? performance.now() - since.current : 0), []);
+}
+
+/**
+ * The progress line counts cards, never the clock (a running clock would push). A goal block ends
+ * by time, so the expected number of cards is estimated from the own pace.
+ */
+function plannedCards(queued: number, budgetMs: number | null, cpm: number): number {
+  if (budgetMs === null) return Math.max(1, queued);
+  return Math.max(1, Math.min(queued, Math.round((budgetMs / 60_000) * cpm)));
+}
+
+/** One step per answer; it waits just short of the end until the session really is done. */
+function progressAfter(prev: number, answered: number, planned: number): number {
+  return Math.max(prev, Math.min(0.95, answered / planned));
 }
 
 /** Keep the screen on while thinking about a card (no dimming mid-answer). */
@@ -109,6 +125,7 @@ export function Sprint({ deckId, kind }: { deckId: string; kind: SessionKind }) 
         fineGrades: !!ctx.settings.fineGrades,
         budgetMs: kind === 'goal' ? goalBudget(ctx) : null,
         activeMs: 0,
+        planned: plannedCards(cards.length, kind === 'goal' ? goalBudget(ctx) : null, ctx.cpm),
         progress: 0,
       });
     })();
@@ -167,9 +184,7 @@ export function Sprint({ deckId, kind }: { deckId: string; kind: SessionKind }) 
         let session = recordAnswer(s.session, card.id, grade);
         // Time is up: end after this card (one final repeat of a missed card at most).
         if (s.budgetMs !== null && activeMs >= s.budgetMs) session = wrapUp(session);
-        const byCards = session.position / Math.max(1, session.queue.length);
-        const byTime = s.budgetMs !== null ? activeMs / s.budgetMs : 0;
-        const next = { ...s, session, activeMs, progress: Math.min(1, Math.max(s.progress, byCards, byTime)) };
+        const next = { ...s, session, activeMs, progress: progressAfter(s.progress, session.answers.length, s.planned) };
         if (isFinished(session)) finish(next, session);
         else setState(next);
       }}
@@ -254,15 +269,23 @@ function CardView({
 
   return (
     <div className="flex min-h-full flex-col">
-      {/* §5: no nav, no timer – only a very thin, pale progress line */}
-      <div className="fixed inset-x-0 top-0 z-10 h-0.5 bg-transparent">
-        <div
-          className="h-full bg-[var(--progress)] transition-[width] duration-200 ease-out"
-          style={{ width: `${Math.round(progress * 100)}%` }}
-        />
-      </div>
       <div className="mx-auto flex w-full max-w-measure flex-1 flex-col px-6">
-        <div className="flex justify-end pt-2">
+        {/* §5: no nav, no timer – only a thin, pale progress line. It sits in the layout (not at
+            the screen edge), so no camera cut-out or status bar can cover it. */}
+        <div className="flex items-center gap-3 pt-2">
+          <div
+            className="h-1 flex-1 overflow-hidden rounded-full bg-sunk"
+            role="progressbar"
+            aria-label="Fortschritt"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(progress * 100)}
+          >
+            <div
+              className="h-full rounded-full bg-[var(--progress)] transition-[width] duration-200 ease-out"
+              style={{ width: `${Math.round(progress * 100)}%` }}
+            />
+          </div>
           <Menu
             items={[
               { label: 'Karte bearbeiten', onSelect: onEdit },
@@ -314,7 +337,7 @@ function CardView({
                   <input
                     value={keywords}
                     onChange={(e) => setKeywords(e.target.value)}
-                    placeholder="2–5 Stichworte (optional)"
+                    placeholder="2–5 Stichworte"
                     aria-label="2–5 Stichworte"
                     className="min-h-12 min-w-0 flex-1 rounded-xl border border-line-strong bg-surface px-4 text-base text-ink placeholder:text-faint focus:border-accent focus:outline-none"
                   />

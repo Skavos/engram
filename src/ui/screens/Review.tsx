@@ -4,7 +4,7 @@ import { db, type DraftCard } from '../../db/db';
 import { acceptDraft, discardDraft, updateDraft } from '../../db/repo';
 import type { Weight } from '../../core/types';
 import { CardAnswer, CardPrompt } from '../components/CardFace';
-import { Disclosure, Field, Header, inputClass, Menu, Page, PrimaryButton, QuietButton, SecondaryButton } from '../components/ui';
+import { Disclosure, Field, Header, inputClass, Menu, Page, PrimaryButton, QuietButton, SecondaryButton, TextArea } from '../components/ui';
 import { WEIGHT_LABEL } from '../labels';
 import { navigate, type Route } from '../router';
 import { setFreshCards } from '../sessionStore';
@@ -91,7 +91,7 @@ export function Review({ route }: { route: Route }) {
           </p>
           <p className="mt-2 text-muted">
             {learn.length > 0
-              ? 'Am besten gleich einmal lernen, solange sie frisch sind.'
+              ? 'Am besten gleich einmal lernen, solange alles frisch ist.'
               : left > 0
                 ? `Noch ${left} im Stapel.`
                 : 'Alles durchgesehen.'}
@@ -172,12 +172,6 @@ function DraftView({
         )
       }
     >
-      <div className="fixed inset-x-0 top-0 z-10 h-0.5" aria-hidden="true">
-        <div
-          className="h-full bg-[var(--progress)] transition-[width] duration-200 ease-out"
-          style={{ width: `${Math.round(((position - 1) / Math.max(1, total)) * 100)}%` }}
-        />
-      </div>
       {/* No back arrow: leaving is rare here (⋯ or the phone's back gesture) – it was hit by mistake. */}
       <Header
         title="Karten prüfen"
@@ -246,9 +240,8 @@ function DraftEditor({ draft }: { draft: DraftCard }) {
   return (
     <div className="fade-in mt-6 space-y-5">
       <Field label="Frage">
-        <textarea
-          rows={3}
-          className={inputClass}
+        <TextArea
+          rows={2}
           value={front}
           onChange={(e) => {
             setFront(e.target.value);
@@ -258,9 +251,8 @@ function DraftEditor({ draft }: { draft: DraftCard }) {
       </Field>
       {draft.cardType === 'steps' && (
         <Field label="Lösungsweg" hint="Ein Schritt pro Zeile">
-          <textarea
-            rows={5}
-            className={inputClass}
+          <TextArea
+            rows={4}
             value={steps}
             onChange={(e) => {
               setSteps(e.target.value);
@@ -271,9 +263,8 @@ function DraftEditor({ draft }: { draft: DraftCard }) {
         </Field>
       )}
       <Field label={draft.cardType === 'steps' ? 'Kernidee' : 'Antwort'}>
-        <textarea
-          rows={4}
-          className={inputClass}
+        <TextArea
+          rows={2}
           value={back}
           onChange={(e) => {
             setBack(e.target.value);

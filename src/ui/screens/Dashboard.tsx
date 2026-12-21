@@ -58,7 +58,7 @@ export function Dashboard({ route }: { route: Route }) {
 
   return (
     <Page route={route}>
-      <div className="flex min-h-[calc(100dvh-8rem)] flex-col">
+      <div className="flex min-h-[calc(100dvh-8rem-env(safe-area-inset-top))] flex-col">
         <div className="pt-12">
           <h1 className="font-read text-3xl leading-tight">
             {plan.goalReached && plan.hasCards ? 'Heute geschafft ✓' : 'Bereit für heute?'}

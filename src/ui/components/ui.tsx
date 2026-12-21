@@ -1,4 +1,12 @@
-import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ButtonHTMLAttributes,
+  type ReactNode,
+  type TextareaHTMLAttributes,
+} from 'react';
 import { href, type Route } from '../router';
 
 type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { children: ReactNode };
@@ -356,3 +364,15 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
 
 export const inputClass =
   'w-full rounded-xl border border-line-strong bg-surface px-4 py-3 text-base text-ink placeholder:text-faint focus:border-accent focus:outline-none';
+
+/** A text field that grows with its content – long answers are never cut off. */
+export function TextArea({ className = '', value, ...p }: TextareaHTMLAttributes<HTMLTextAreaElement> & { value: string }) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight + 2}px`; // + borders
+  }, [value]);
+  return <textarea ref={ref} value={value} {...p} className={`${inputClass} resize-none overflow-hidden ${className}`} />;
+}

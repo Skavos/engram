@@ -191,7 +191,7 @@ export function Settings({ route }: { route: Route }) {
                   { value: 'fine', label: 'Mit Abstufung' },
                 ]}
               />
-              <p className="mt-1 text-xs text-faint">Abstufung: zusätzlich „Mühsam“ und „Sofort gewusst“.</p>
+              <p className="mt-1 text-xs text-faint">Mit Abstufung kommen „Mühsam gewusst“ und „Sofort gewusst“ dazu.</p>
             </div>
             <div className="mt-6" />
             <MemoryParams settings={settings} />

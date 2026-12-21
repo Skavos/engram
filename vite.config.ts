@@ -51,8 +51,8 @@ export default defineConfig({
         lang: 'de',
         start_url: base,
         scope: base,
-        // Full screen: no status/navigation bar over the progress line, and no white bars in dark
-        // mode. Without viewport-fit=cover the page stays clear of the camera cut-out.
+        // Full screen: no status/navigation bar, no white system bars in dark mode. The page pads
+        // itself by env(safe-area-inset-*) (index.css), so the camera cut-out covers nothing.
         display: 'fullscreen',
         orientation: 'portrait',
         background_color: '#f7f3ea',

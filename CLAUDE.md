@@ -163,5 +163,7 @@ Kurz prüfen und im Commit/PR-Text abhaken: Abschnitt 5 eingehalten? Etwas aus A
   - Karten, die haken: ≥ 4 Lapses seit der letzten Bearbeitung bzw. „Passt so“. Eine leise Zeile auf dem Abschluss-Screen, ein Hinweis im Editor, ein Filter im Fach; nie rot, nie als Zähler auf dem Dashboard.
   - Quelle (5): Beim Lernen ausgeblendet (nur „Erklärung ›“, falls vorhanden); in Prüfen und im Editor bleibt sie sichtbar.
   - Dashboard (5): Darunter ruhig mit Klausur „Dann abrufbar ≈ N %“ (vorsichtige Prognose mit 5 Lerntagen pro Woche), sonst „Sicher gelernt: N Karten“ (Stabilität ≥ 21 Tage und jetzt R ≥ 0,8).
-  - Installierte App im Vollbild (`display: fullscreen`, ohne `viewport-fit=cover`): Keine Statusleiste über der Fortschrittslinie, keine hellen Systemleisten im Dunkelmodus. Backup per Teilen-Menü (z. B. Google Drive) mit einem Tipp vom Dashboard.
+  - Installierte App im Vollbild (`display: fullscreen`, `viewport-fit=cover`, die Seite hält per `env(safe-area-inset-*)` Abstand zu Kamera-Aussparung und Rändern): keine hellen Systemleisten im Dunkelmodus. Backup per Teilen-Menü (z. B. Google Drive) mit einem Tipp vom Dashboard.
+  - Fortschrittslinie im Sprint (5): sitzt in der Kopfzeile neben ⋯ (nicht am Bildschirmrand) und zählt beantwortete Karten, nicht Sekunden – Zeitdruck stört das Abrufen. Geplant = Blockminuten × eigenes Tempo; vor dem echten Blockende höchstens 95 %.
+  - Schrift: nichts unter 13 px; Textfelder wachsen mit dem Inhalt.
   - Kontraste: Text ≥ 4,5:1, bedeutungstragende Umrisse (`--line-strong`) ≥ 3:1 in Hell und Dunkel, geprüft per Test.

@@ -7,7 +7,7 @@ import type { Card, CardType, Weight } from '../../core/types';
 import { CardAnswer, CardPrompt } from '../components/CardFace';
 import { Markdown } from '../components/Markdown';
 import { WEIGHT_LABEL } from '../labels';
-import { Chip, Disclosure, Field, Header, inputClass, Menu, Page, PrimaryButton, QuietButton, Segmented } from '../components/ui';
+import { Chip, Disclosure, Field, Header, inputClass, Menu, Page, PrimaryButton, QuietButton, Segmented, TextArea } from '../components/ui';
 import { navigate, type Route } from '../router';
 
 const WEIGHTS: Weight[] = [1, 2, 3];
@@ -136,13 +136,12 @@ export function CardEditor({ route, id, deckId }: { route: Route; id?: string; d
             </div>
           )}
           <Field label={type === 'method' ? 'Aufgabe' : type === 'steps' ? 'Aufgabe' : 'Frage'} hint="**fett** = Kernbegriff · $…$ = Formel">
-            <textarea rows={3} className={inputClass} value={form.front} onChange={(e) => set({ front: e.target.value })} />
+            <TextArea rows={2} value={form.front} onChange={(e) => set({ front: e.target.value })} />
           </Field>
           {type === 'steps' && (
             <Field label="Lösungsweg" hint="Ein Schritt pro Zeile, mindestens zwei.">
-              <textarea
-                rows={5}
-                className={inputClass}
+              <TextArea
+                rows={4}
                 value={(form.steps ?? []).join('\n')}
                 onChange={(e) => set({ steps: e.target.value.split('\n') })}
               />
@@ -158,13 +157,12 @@ export function CardEditor({ route, id, deckId }: { route: Route; id?: string; d
                   : 'Höchstens zwei Sätze.'
             }
           >
-            <textarea rows={3} className={inputClass} value={form.back} onChange={(e) => set({ back: e.target.value })} />
+            <TextArea rows={2} value={form.back} onChange={(e) => set({ back: e.target.value })} />
           </Field>
           <Field label="Eigene Notiz (optional)">
-            <textarea
+            <TextArea
               rows={2}
               placeholder="In eigenen Worten oder ein Beispiel"
-              className={inputClass}
               value={form.explanation ?? ''}
               onChange={(e) => set({ explanation: e.target.value })}
             />
