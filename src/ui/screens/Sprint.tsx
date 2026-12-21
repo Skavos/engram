@@ -249,7 +249,8 @@ function CardView({
     return () => window.removeEventListener('keydown', onKey);
   }, [revealed, reveal, rate]);
 
-  const hasDetails = !!card.explanation || !!card.source;
+  // While learning only the explanation matters; the source stays in the editor and in „Prüfen“.
+  const hasDetails = !!card.explanation;
 
   return (
     <div className="flex min-h-full flex-col">
@@ -289,18 +290,12 @@ function CardView({
                   )}
                   {hasDetails && (
                     <Disclosure className="mt-2" open={details} onToggle={() => setDetails((d) => !d)}>
-                      Erklärung &amp; Quelle
+                      Erklärung
                     </Disclosure>
                   )}
                   {details && (
                     <div className="fade-in mt-4 space-y-2 text-muted">
                       {card.explanation && <Markdown text={card.explanation} className="!text-base" />}
-                      {card.source && (
-                        <p className="text-sm text-faint">
-                          Quelle: {card.source.doc}
-                          {card.source.page ? `, S. ${card.source.page}` : ''}
-                        </p>
-                      )}
                     </div>
                   )}
                 </div>
