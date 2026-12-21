@@ -74,5 +74,7 @@ export default defineConfig({
   test: {
     include: ['src/**/__tests__/**/*.test.ts'],
     environment: 'node',
+    // the contrast test reads tokens.css as text
+    css: { include: [/tokens\.css/] },
   },
 });

@@ -3,9 +3,9 @@
  * No React in here.
  */
 import { Rating, State } from '../core/scheduler';
-import { addDays, calendarDaysBetween } from '../core/time';
+import { addDays, calendarDaysBetween, learningDayKey } from '../core/time';
 import { examTarget, isFinalSprint } from '../core/priority';
-import { forecastExamRecall, type Forecast } from '../core/forecast';
+import { forecastExamRecall, type Forecast, type ForecastInput } from '../core/forecast';
 import {
   activeTime,
   blockBudget,
@@ -20,7 +20,7 @@ import {
 import { isReentry } from '../core/reentry';
 import { buildDayQueue, buildExtraRound, type QueueMode } from '../core/queue';
 import { layoutSession } from '../core/session';
-import { dueByEndOfTomorrow, meanRetention, weekRhythm } from '../core/stats';
+import { dueByEndOfTomorrow, meanRetention, securedCount, WEEK_TARGET_DAYS, weekRhythm } from '../core/stats';
 import type { SessionKind } from '../core/session';
 import type { Card, Deck, ReviewLogEntry, Settings } from '../core/types';
 import { db } from '../db/db';
@@ -169,6 +169,8 @@ export interface DashboardPlan {
   /** Decks that have something to do, best first. */
   options: PlanOption[];
   nextExam: { deck: Deck; days: number } | null;
+  /** Cards firmly in long-term memory (core/stats). */
+  secured: number;
   week: { days: boolean[]; count: number };
   backupHint: boolean;
   pendingDrafts: number;
@@ -225,6 +227,7 @@ export async function loadDashboard(now = new Date()): Promise<DashboardPlan> {
     reentry: ctx.reentry && !goalReached,
     options,
     nextExam: first ? { deck: first.deck, days: Math.max(0, calendarDaysBetween(now, first.exam)) } : null,
+    secured: securedCount(ctx.cards, now),
     week: weekRhythm(activeDays, now),
     backupHint,
     pendingDrafts,
@@ -267,6 +270,37 @@ export async function nextGoalBlock(preferDeckId: string, now = new Date()): Pro
   return null;
 }
 
+let forecastCache: { key: string; value: number | null } | null = null;
+
+/**
+ * Predicted recall on the next exam day with the planned daily minutes (dashboard).
+ * A simulation – cached until reviews, cards or the daily minutes change.
+ */
+export async function nextExamForecast(deckId: string, now = new Date()): Promise<number | null> {
+  const ctx = await loadDayContext(now);
+  const key = `${deckId}:${learningDayKey(now)}:${ctx.cards.length}:${ctx.logsToday.length}:${ctx.settings.dailyMinutes}`;
+  if (forecastCache?.key === key) return forecastCache.value;
+  const deck = ctx.decks.find((d) => d.id === deckId);
+  const input = deck ? forecastInput(ctx, deck, ctx.settings.dailyMinutes) : null;
+  // The simulation runs off the main thread.
+  const value = input ? await inForecastWorker(input, ctx.settings.fsrsWeights) : null;
+  forecastCache = { key, value };
+  return value;
+}
+
+function inForecastWorker(input: ForecastInput, weights: number[] | undefined): Promise<number | null> {
+  return new Promise((resolve) => {
+    const w = new Worker(new URL('./forecast.worker.ts', import.meta.url), { type: 'module' });
+    const done = (v: number | null) => {
+      w.terminate();
+      resolve(v);
+    };
+    w.onmessage = (e: MessageEvent<number | null>) => done(e.data);
+    w.onerror = () => done(null);
+    w.postMessage({ input, weights });
+  });
+}
+
 export interface ExamForecast extends Forecast {
   deck: Deck;
   days: number;
@@ -280,23 +314,32 @@ export interface ForecastBase {
  * Phase 2: predicted exam recall per deck with an exam date, for a given number of
  * minutes per day. The daily goal is split across decks by their share of active cards.
  */
-export function examForecasts(base: ForecastBase, dailyMinutes: number): ExamForecast[] {
-  const { ctx } = base;
+/** Simulation input for one deck: its share of the daily minutes, today's remainder included. */
+export function forecastInput(ctx: DayContext, deck: Deck, dailyMinutes: number): ForecastInput | null {
+  const exam = deckExam(deck, ctx.now);
+  if (!exam) return null;
   const goal = dailyGoal(dailyMinutes, ctx.cpm);
   const activeTotal = ctx.cards.filter((c) => !c.suspended).length || 1;
+  const cards = cardsOf(ctx, deck.id);
+  const share = cards.filter((c) => !c.suspended).length / activeTotal;
+  if (share === 0) return null;
+  // Conservative: on average 5 of 7 days are learning days (Wochenrhythmus), not every day.
+  const perDay = Math.max(1, Math.round(((goal * WEEK_TARGET_DAYS) / 7) * share));
+  // what is left of today's goal, in cards (the goal itself is time)
+  const todayRemaining = Math.max(0, Math.round((ctx.timeLeftMs / 60_000) * ctx.cpm * share));
+  return { cards, now: ctx.now, exam, perDay, todayRemaining };
+}
+
+export function examForecasts(base: ForecastBase, dailyMinutes: number): ExamForecast[] {
+  const { ctx } = base;
   const out: ExamForecast[] = [];
   for (const deck of ctx.decks) {
-    const exam = deckExam(deck, ctx.now);
-    if (!exam) continue;
-    const cards = cardsOf(ctx, deck.id);
-    const share = cards.filter((c) => !c.suspended).length / activeTotal;
-    if (share === 0) continue;
-    const perDay = Math.max(1, Math.round(goal * share));
-    const todayRemaining = Math.max(0, Math.round((goal - ctx.doneToday) * share));
+    const input = forecastInput(ctx, deck, dailyMinutes);
+    if (!input) continue;
     out.push({
       deck,
-      days: Math.max(0, calendarDaysBetween(ctx.now, exam)),
-      ...forecastExamRecall({ cards, now: ctx.now, exam, perDay, todayRemaining }),
+      days: Math.max(0, calendarDaysBetween(ctx.now, input.exam)),
+      ...forecastExamRecall(input),
     });
   }
   return out.sort((a, b) => a.days - b.days);

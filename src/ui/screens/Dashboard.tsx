@@ -4,7 +4,7 @@ import { db } from '../../db/db';
 import { NOTHING_LEFT_TEXT } from '../../core/queue';
 import { REENTRY_HINT } from '../../core/reentry';
 import { WEEK_TARGET_DAYS } from '../../core/stats';
-import { inFinalSprint, loadDashboard, type DashboardPlan } from '../plan';
+import { inFinalSprint, loadDashboard, nextExamForecast, type DashboardPlan } from '../plan';
 import { navigate, type Route } from '../router';
 import { Chip, Link, Notice, Page, PrimaryButton, SecondaryButton } from '../components/ui';
 import { WeekDots } from '../components/WeekDots';
@@ -24,6 +24,19 @@ export function Dashboard({ route }: { route: Route }) {
   });
   const [plan, setPlan] = useState<DashboardPlan | null>(null);
   const [pick, setPick] = useState<string | null>(null);
+  const [forecast, setForecast] = useState<number | null>(null);
+  const examDeckId = plan?.nextExam?.deck.id;
+
+  // The exam forecast is a simulation: computed after the screen is up, never in the way.
+  useEffect(() => {
+    if (!examDeckId) return setForecast(null);
+    let alive = true;
+    const t = window.setTimeout(() => void nextExamForecast(examDeckId).then((v) => alive && setForecast(v)), 400);
+    return () => {
+      alive = false;
+      window.clearTimeout(t);
+    };
+  }, [examDeckId, version]);
 
   useEffect(() => {
     let alive = true;
@@ -121,13 +134,27 @@ export function Dashboard({ route }: { route: Route }) {
 
           <section className="flex items-end justify-between gap-4 px-2 text-sm text-muted">
             <div>
-              {plan.nextExam && (
+              {plan.nextExam ? (
                 <>
                   <p className="text-faint">Nächste Klausur</p>
                   <p className="text-ink">
                     {plan.nextExam.deck.name} · {examText(plan.nextExam.days)}
                   </p>
+                  {forecast !== null && (
+                    <p className="fade-in mt-0.5 text-faint">
+                      Dann abrufbar <span className="font-read text-ink">≈ {Math.round(forecast * 100)} %</span>
+                    </p>
+                  )}
                 </>
+              ) : (
+                plan.secured > 0 && (
+                  <>
+                    <p className="text-faint">Sicher gelernt</p>
+                    <p className="font-read text-ink">
+                      {plan.secured} {plan.secured === 1 ? 'Karte' : 'Karten'}
+                    </p>
+                  </>
+                )
               )}
             </div>
             <div className="text-right">

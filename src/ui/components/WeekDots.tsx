@@ -5,7 +5,7 @@ export function WeekDots({ days }: { days: boolean[] }) {
       {days.map((on, i) => (
         <span
           key={i}
-          className={`h-2 w-2 rounded-full ${on ? 'bg-accent' : 'border border-line'}`}
+          className={`h-2 w-2 rounded-full ${on ? 'bg-accent' : 'border border-line-strong'}`}
         />
       ))}
     </span>

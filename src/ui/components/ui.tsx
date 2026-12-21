@@ -355,4 +355,4 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
 }
 
 export const inputClass =
-  'w-full rounded-xl border border-line bg-surface px-4 py-3 text-base text-ink placeholder:text-faint focus:border-accent focus:outline-none';
+  'w-full rounded-xl border border-line-strong bg-surface px-4 py-3 text-base text-ink placeholder:text-faint focus:border-accent focus:outline-none';

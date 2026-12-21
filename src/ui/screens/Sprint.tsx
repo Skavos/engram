@@ -316,7 +316,7 @@ function CardView({
                     onChange={(e) => setKeywords(e.target.value)}
                     placeholder="2–5 Stichworte (optional)"
                     aria-label="2–5 Stichworte"
-                    className="min-h-12 min-w-0 flex-1 rounded-xl border border-line bg-surface px-4 text-base text-ink placeholder:text-faint focus:border-accent focus:outline-none"
+                    className="min-h-12 min-w-0 flex-1 rounded-xl border border-line-strong bg-surface px-4 text-base text-ink placeholder:text-faint focus:border-accent focus:outline-none"
                   />
                   <QuietButton className="shrink-0 px-3" onClick={() => setNudgeOpen(false)}>
                     Überspringen

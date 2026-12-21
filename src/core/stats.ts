@@ -33,3 +33,23 @@ export function dueByEndOfTomorrow(cards: readonly Pick<SchedCard, 'fsrs' | 'sus
   const until = learningDayStart(addDays(now, 2)).getTime();
   return cards.filter((c) => !c.suspended && !isNew(c.fsrs) && c.fsrs.due.getTime() < until).length;
 }
+
+/** Stability from which a card counts as „sicher gelernt“ (Anki's „mature“: ≥ 21 days). */
+export const SECURE_STABILITY_DAYS = 21;
+
+/** … and that are still recalled with at least this probability right now. */
+export const SECURE_MIN_R = 0.8;
+
+/**
+ * Cards that sit firmly in long-term memory *and* are recalled now. Grows with learning; after a
+ * long pause it honestly drops (R falls), but it does not flicker with every slightly late card.
+ */
+export function securedCount(cards: readonly Pick<SchedCard, 'fsrs' | 'suspended'>[], now: Date): number {
+  return cards.filter(
+    (c) =>
+      !c.suspended &&
+      !isNew(c.fsrs) &&
+      c.fsrs.stability >= SECURE_STABILITY_DAYS &&
+      retrievability(c.fsrs, now) >= SECURE_MIN_R,
+  ).length;
+}

@@ -87,7 +87,7 @@ export function Settings({ route }: { route: Route }) {
         </p>
         {forecasts && forecasts.length > 0 && (
           <div className="mt-4 space-y-2 border-t border-line pt-4" aria-live="polite">
-            <p className="text-sm text-faint">So viel weißt du am Klausurtag (Schätzung)</p>
+            <p className="text-sm text-faint">Am Klausurtag abrufbar – bei 5 Lerntagen pro Woche</p>
             {forecasts.map((f) => (
               <div key={f.deck.id} className="flex items-baseline justify-between gap-4">
                 <span className="text-sm">
