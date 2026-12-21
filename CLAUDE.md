@@ -95,6 +95,8 @@ Gib NUR das JSON aus.
 - **Wochenrhythmus 5 von 7** statt Tages-Streak. Verpasste Tage werden nicht rot markiert.
 - Optik: warme Papierfarben, Light + Dark (System folgen), 8-pt-Raster, max. 2 Schriften, Lesebreite ≤ 65ch, Übergänge 150–250 ms ease-out, `prefers-reduced-motion` respektieren.
 - Sprache der UI: Deutsch, freundlich, nie schuldzuweisend.
+- **Eine Funktion = eine Optik:** Hauptaktion = gefüllter Button (einer pro Screen); gleichwertige Alternativen = umrandeter Button; Ausweg = Text-Button; Wert wählen = Chip; Ansicht umschalten = Segment-Schalter; etwas Neues anlegen = gestrichelter „+“-Button; Aufklappen = Pfeil ›. Serifenschrift nur für Lerninhalt, Fachnamen und Kennzahlen.
+- **Wenig Text:** Hinweise max. eine Zeile; Anleitungen nur beim ersten Mal; Seltenes (Quelle, Thema, Prompt-Text) zugeklappt.
 
 ## 6. Verbote
 1. Rote „X überfällig“-Zahlen oder Schuld-Texte
