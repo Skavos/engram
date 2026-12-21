@@ -4,19 +4,22 @@ import { isLeech } from '../../core/leech';
 import { db } from '../../db/db';
 import { plainPreview } from '../markdown';
 import { NOTHING_LEFT_TEXT } from '../../core/queue';
-import { WEEK_TARGET_DAYS } from '../../core/stats';
+import { WEEK_TARGET_DAYS, type WeekRhythm } from '../../core/stats';
 import { extraQueue, loadDayContext, nextGoalBlock, tomorrowPreview, weekNow, type PlanOption } from '../plan';
 import { navigate } from '../router';
 import { getLastSummary } from '../sessionStore';
 import { WeekDots } from '../components/WeekDots';
 import { Disclosure, Link, PrimaryButton, QuietButton } from '../components/ui';
+import { CuePicker } from '../components/CuePicker';
+import { planLine, shouldAskForCue } from '../../core/habit';
+import { getSettings, updateSettings } from '../../db/repo';
 
 const pct = (v: number | null) => (v === null ? '–' : `${Math.round(v * 100)} %`);
 
 export function Done() {
   const summary = getLastSummary();
   const [tomorrow, setTomorrow] = useState<{ cards: number; minutes: number } | null>(null);
-  const [week, setWeek] = useState<{ days: boolean[]; count: number } | null>(null);
+  const [week, setWeek] = useState<WeekRhythm | null>(null);
   const [nothingLeft, setNothingLeft] = useState(false);
   const [nextBlock, setNextBlock] = useState<PlanOption | null | undefined>(undefined);
   const draftsLeft = useLiveQuery(() => db.drafts.count()) ?? 0;
@@ -45,9 +48,12 @@ export function Done() {
 
   return (
     <div className="mx-auto flex min-h-full max-w-measure flex-col px-6">
-      <div className="flex-1 pt-16">
-        <p className="text-sm text-faint">{summary.deckName}</p>
-        <h1 className="mt-1 font-read text-3xl">{nextBlock ? 'Block geschafft.' : 'Gut gemacht.'}</h1>
+      <main className="flex-1 pt-16">
+        <p className="text-sm text-faint break-words">{summary.deckName}</p>
+        {/* Milkman et al. 2021: rewarding the return after a break worked best of 54 nudges. */}
+        <h1 className="mt-1 font-read text-3xl">
+          {summary.returned ? 'Schön, dass du wieder da bist.' : nextBlock ? 'Block geschafft.' : 'Gut gemacht.'}
+        </h1>
         <p className="mt-2 text-muted">
           {summary.answered} {summary.answered === 1 ? 'Karte' : 'Karten'} in etwa {summary.minutes} Min.
         </p>
@@ -73,7 +79,7 @@ export function Done() {
                 <span className="text-lg">
                   {week.count} von {WEEK_TARGET_DAYS} Tagen
                 </span>
-                <WeekDots days={week.days} />
+                <WeekDots days={week.days} future={week.future} />
               </dd>
             </div>
           )}
@@ -88,10 +94,11 @@ export function Done() {
             </div>
           )}
         </dl>
+        <AskCue />
         <Slipping ids={summary.leechIds} />
-      </div>
+      </main>
 
-      <div className="sticky bottom-0 bg-paper pb-[var(--edge-bottom)] pt-4">
+      <footer className="sticky bottom-0 bg-paper pb-[var(--edge-bottom)] pt-4">
         {nextBlock === undefined ? null : nextBlock ? (
           <>
             <p className="mb-3 text-center text-sm text-muted">Kurz durchatmen – dann weiter, wenn du magst.</p>
@@ -121,7 +128,7 @@ export function Done() {
             <FinalButtons nothingLeft={nothingLeft} onMore={() => void moreCards()} />
           )
         )}
-      </div>
+      </footer>
     </div>
   );
 }
@@ -174,5 +181,46 @@ function Slipping({ ids }: { ids: string[] }) {
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * Wenn-dann-Plan, offered once – right after a session, when learning just felt good.
+ * Shown once, then only in the settings.
+ */
+function AskCue() {
+  const [state, setState] = useState<'hidden' | 'ask' | string>('hidden');
+  useEffect(() => {
+    let alive = true;
+    void getSettings().then((s) => {
+      if (!alive || !shouldAskForCue(s)) return;
+      setState('ask');
+      void updateSettings({ studyCueAsked: true });
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+  if (state === 'hidden') return null;
+  return (
+    <section className="fade-in mt-10" aria-labelledby="cue-title">
+      <h2 id="cue-title" className="text-sm text-faint">
+        Wann passt dein Sprint am besten?
+      </h2>
+      {state === 'ask' ? (
+        <div className="mt-3">
+          <CuePicker
+            onPick={(cue) => {
+              if (!cue) return;
+              void updateSettings({ studyCue: cue });
+              setState(cue);
+            }}
+          />
+          <p className="mt-2 text-xs text-faint">Ein fester Moment macht Lernen zur Gewohnheit.</p>
+        </div>
+      ) : (
+        <p className="fade-in mt-1 text-lg">{planLine(state)} ✓</p>
+      )}
+    </section>
   );
 }

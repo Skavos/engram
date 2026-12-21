@@ -11,6 +11,7 @@ const DeckDetail = lazy(() => import('./screens/DeckDetail').then((m) => ({ defa
 const CardEditor = lazy(() => import('./screens/CardEditor').then((m) => ({ default: m.CardEditor })));
 const Import = lazy(() => import('./screens/Import').then((m) => ({ default: m.Import })));
 const Review = lazy(() => import('./screens/Review').then((m) => ({ default: m.Review })));
+const Pretest = lazy(() => import('./screens/Pretest').then((m) => ({ default: m.Pretest })));
 const Settings = lazy(() => import('./screens/Settings').then((m) => ({ default: m.Settings })));
 
 export function App() {
@@ -59,6 +60,9 @@ export function App() {
       break;
     case 'review':
       screen = <Review route={route} />;
+      break;
+    case 'pretest':
+      screen = <Pretest route={route} deckId={route.deckId} />;
       break;
     case 'settings':
       screen = <Settings route={route} />;

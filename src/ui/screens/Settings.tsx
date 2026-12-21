@@ -10,6 +10,8 @@ import { getTheme, setTheme, type ThemeChoice } from '../theme';
 import { isPersisted, requestPersistence } from '../storage';
 import { GeminiSettings } from '../components/GeminiSettings';
 import { MemoryParams } from '../components/MemoryParams';
+import { Balance } from '../components/Balance';
+import { CuePicker } from '../components/CuePicker';
 import type { Route } from '../router';
 import { examForecasts, loadDayContext, type ExamForecast, type ForecastBase } from '../plan';
 
@@ -105,6 +107,17 @@ export function Settings({ route }: { route: Route }) {
       </section>
 
       <section className="mt-6 rounded-2xl border border-line bg-surface p-6">
+        <h2 className="font-medium">Dein Lernmoment</h2>
+        <p className="mt-1 text-sm text-muted">Wann machst du meist deinen Sprint?</p>
+        <div className="mt-3">
+          <CuePicker
+            value={settings.studyCue}
+            onPick={(cue) => void updateSettings({ studyCue: cue, studyCueAsked: true })}
+          />
+        </div>
+      </section>
+
+      <section className="mt-6 rounded-2xl border border-line bg-surface p-6">
         <h2 className="font-medium">Darstellung</h2>
         <Segmented
           className="mt-3"
@@ -193,6 +206,8 @@ export function Settings({ route }: { route: Route }) {
               />
               <p className="mt-1 text-xs text-faint">Mit Abstufung kommen „Mühsam gewusst“ und „Sofort gewusst“ dazu.</p>
             </div>
+            <div className="mt-6" />
+            <Balance dailyMinutes={settings.dailyMinutes} />
             <div className="mt-6" />
             <MemoryParams settings={settings} />
           </div>

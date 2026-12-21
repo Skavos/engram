@@ -13,6 +13,7 @@ import {
 import { cardTime, shownMinutes } from '../../core/goal';
 import type { Card, Deck } from '../../core/types';
 import { isLeech } from '../../core/leech';
+import { isSurprisingMiss } from '../../core/feedback';
 import { recordReview, setSuspended, uid } from '../../db/repo';
 import { deckMetric, goalBudget, loadDayContext, sessionQueue } from '../plan';
 import { navigate } from '../router';
@@ -41,6 +42,8 @@ interface Loaded {
   planned: number;
   /** Progress never steps back (a missed card coming back adds to the queue). */
   progress: number;
+  /** Gentle re-entry after a pause – the end screen welcomes the return. */
+  reentry: boolean;
 }
 
 /** Time a card is actually on screen – a tab or app switch in between does not count. */
@@ -112,7 +115,7 @@ export function Sprint({ deckId, kind }: { deckId: string; kind: SessionKind }) 
       const ctx = await loadDayContext();
       const deck = ctx.decks.find((d) => d.id === deckId);
       if (!deck) return alive && setState('empty');
-      const { cards } = sessionQueue(ctx, deck, kind, kind === 'fresh' ? getFreshCards() : []);
+      const { cards, mode } = sessionQueue(ctx, deck, kind, kind === 'fresh' ? getFreshCards() : []);
       if (cards.length === 0) return alive && setState('empty');
       const deckCards = ctx.cards.filter((c) => c.deckId === deck.id);
       if (!alive) return;
@@ -127,6 +130,7 @@ export function Sprint({ deckId, kind }: { deckId: string; kind: SessionKind }) 
         activeMs: 0,
         planned: plannedCards(cards.length, kind === 'goal' ? goalBudget(ctx) : null, ctx.cpm),
         progress: 0,
+        reentry: mode === 'reentry',
       });
     })();
     return () => {
@@ -142,6 +146,7 @@ export function Sprint({ deckId, kind }: { deckId: string; kind: SessionKind }) 
       kind: session.kind,
       answered: session.answers.length,
       minutes: shownMinutes(s.activeMs),
+      returned: s.reentry,
       metricLabel: s.before.label,
       before: s.before.value,
       after: after.value,
@@ -225,6 +230,8 @@ function CardView({
   const [nudge] = useState(() => Math.random() < NUDGE_PROBABILITY);
   const [nudgeOpen, setNudgeOpen] = useState(true);
   const [keywords, setKeywords] = useState('');
+  /** A surprising miss: the card stays a moment longer (answer + explanation), time measured at the tap. */
+  const [afterMiss, setAfterMiss] = useState<number | null>(null);
 
   useEffect(() => {
     const t = window.setTimeout(() => setReady(true), REVEAL_DELAY_MS);
@@ -235,12 +242,12 @@ function CardView({
     if (ready) setRevealed(true);
   }, [ready]);
 
-  const rate = useCallback(
-    async (grade: Grade) => {
+  const submit = useCallback(
+    async (grade: Grade, durationMs: number) => {
       if (busy.current) return;
       busy.current = true;
       try {
-        await onRate(grade, visibleMs());
+        await onRate(grade, durationMs);
       } finally {
         busy.current = false;
       }
@@ -248,28 +255,52 @@ function CardView({
     [onRate],
   );
 
+  const rate = useCallback(
+    (grade: Grade) => {
+      if (afterMiss !== null) return;
+      // Hypercorrection: a miss on a card that seemed safe – look at the answer once more.
+      if (isSurprisingMiss(card.fsrs, grade, new Date())) {
+        setAfterMiss(visibleMs());
+        setDetails(true);
+        return;
+      }
+      void submit(grade, visibleMs());
+    },
+    [afterMiss, card.fsrs, submit],
+  );
+
+  const goOn = useCallback(() => {
+    if (afterMiss !== null) void submit(GRADES.again, afterMiss);
+  }, [afterMiss, submit]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLInputElement) return;
       if (!revealed && (e.key === ' ' || e.key === 'Enter')) {
         e.preventDefault();
         reveal();
+      } else if (afterMiss !== null) {
+        if (e.key === ' ' || e.key === 'Enter') {
+          e.preventDefault();
+          goOn();
+        }
       } else if (revealed) {
         const map: Record<string, Grade> = { '1': GRADES.again, '2': GRADES.hard, '3': GRADES.good, '4': GRADES.easy };
         const g = map[e.key];
-        if (g) void rate(g);
+        if (g) rate(g);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [revealed, reveal, rate]);
+  }, [revealed, reveal, rate, afterMiss, goOn]);
 
   // While learning only the explanation matters; the source stays in the editor and in „Prüfen“.
   const hasDetails = !!card.explanation;
 
   return (
     <div className="flex min-h-full flex-col">
-      <div className="mx-auto flex w-full max-w-measure flex-1 flex-col px-6">
+      <main className="mx-auto flex w-full max-w-measure flex-1 flex-col px-6">
+        <h1 className="sr-only">Karte</h1>
         {/* §5: no nav, no timer – only a thin, pale progress line. It sits in the layout (not at
             the screen edge), so no camera cut-out or status bar can cover it. */}
         <div className="flex items-center gap-3 pt-2">
@@ -326,9 +357,9 @@ function CardView({
             </div>
           </div>
         </div>
-      </div>
+      </main>
 
-      <div className="sticky bottom-0 bg-paper/95 pb-[var(--edge-bottom)] backdrop-blur">
+      <footer className="sticky bottom-0 bg-paper/95 pb-[var(--edge-bottom)] backdrop-blur">
         <div className="mx-auto w-full max-w-measure px-6 pt-3">
           {!revealed ? (
             <>
@@ -356,31 +387,40 @@ function CardView({
                 Lösung zeigen
               </PrimaryButton>
             </>
+          ) : afterMiss !== null ? (
+            <div className="fade-in">
+              <p className="mb-3 text-center text-sm text-muted">
+                Überraschend? Gerade solche Fehler merkt man sich danach gut.
+              </p>
+              <PrimaryButton big className="w-full" onClick={goOn}>
+                Weiter
+              </PrimaryButton>
+            </div>
           ) : (
             <div className="fade-in">
               {/* Two grades by default; the finer shades of „Gewusst“ only if switched on (Erweitert). */}
               {fineGrades && (
                 <div className="mb-1 flex justify-center gap-2" role="group" aria-label="Gewusst – genauer">
-                  <QuietButton className="text-sm" onClick={() => void rate(GRADES.hard)}>
+                  <QuietButton className="text-sm" onClick={() => rate(GRADES.hard)}>
                     Mühsam gewusst
                   </QuietButton>
-                  <QuietButton className="text-sm" onClick={() => void rate(GRADES.easy)}>
+                  <QuietButton className="text-sm" onClick={() => rate(GRADES.easy)}>
                     Sofort gewusst
                   </QuietButton>
                 </div>
               )}
               <div className="grid grid-cols-2 gap-x-3">
-                <SecondaryButton big onClick={() => void rate(GRADES.again)}>
+                <SecondaryButton big onClick={() => rate(GRADES.again)}>
                   Noch nicht
                 </SecondaryButton>
-                <PrimaryButton big onClick={() => void rate(GRADES.good)}>
+                <PrimaryButton big onClick={() => rate(GRADES.good)}>
                   Gewusst
                 </PrimaryButton>
               </div>
             </div>
           )}
         </div>
-      </div>
+      </footer>
     </div>
   );
 }

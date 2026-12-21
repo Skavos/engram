@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
 import { NOTHING_LEFT_TEXT } from '../../core/queue';
 import { REENTRY_HINT } from '../../core/reentry';
+import { planLine } from '../../core/habit';
 import { WEEK_TARGET_DAYS } from '../../core/stats';
 import { inFinalSprint, loadDashboard, nextExamForecast, type DashboardPlan } from '../plan';
 import { navigate, type Route } from '../router';
@@ -20,7 +21,7 @@ export function Dashboard({ route }: { route: Route }) {
   // Re-run whenever data changes (live) – but the plan itself is computed in plan.ts.
   const version = useLiveQuery(async () => {
     const [c, l, d, s] = await Promise.all([db.cards.count(), db.reviewLogs.count(), db.drafts.count(), db.settings.get('settings')]);
-    return `${c}:${l}:${d}:${s?.dailyMinutes}:${s?.lastBackupAt?.getTime()}`;
+    return `${c}:${l}:${d}:${s?.dailyMinutes}:${s?.lastBackupAt?.getTime()}:${s?.studyCue}`;
   });
   const [plan, setPlan] = useState<DashboardPlan | null>(null);
   const [pick, setPick] = useState<string | null>(null);
@@ -63,7 +64,12 @@ export function Dashboard({ route }: { route: Route }) {
           <h1 className="font-read text-3xl leading-tight">
             {plan.goalReached && plan.hasCards ? 'Heute geschafft ✓' : 'Bereit für heute?'}
           </h1>
-          {plan.reentry && <p className="mt-2 text-muted">{REENTRY_HINT}</p>}
+          {plan.reentry ? (
+            <p className="mt-2 text-muted">{REENTRY_HINT}</p>
+          ) : (
+            plan.studyCue &&
+            !plan.goalReached && <p className="mt-2 text-muted">{planLine(plan.studyCue)}</p>
+          )}
         </div>
 
         <div className="flex flex-1 flex-col justify-end gap-4 pb-4 pt-12">
@@ -103,7 +109,7 @@ export function Dashboard({ route }: { route: Route }) {
                     ))}
                   </div>
                 ) : (
-                  <p className="font-read text-xl">{chosen.deck.name}</p>
+                  <p className="font-read text-xl break-words hyphens-auto">{chosen.deck.name}</p>
                 )}
                 <p className="text-sm text-muted">
                   {chosen.kind === 'goal'
@@ -160,7 +166,7 @@ export function Dashboard({ route }: { route: Route }) {
             <div className="text-right">
               <p className="text-faint">Diese Woche</p>
               <div className="mt-1 flex items-center justify-end gap-2">
-                <WeekDots days={plan.week.days} />
+                <WeekDots days={plan.week.days} future={plan.week.future} />
                 <span className="text-ink">
                   {plan.week.count}/{WEEK_TARGET_DAYS}
                 </span>
