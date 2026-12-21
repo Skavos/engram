@@ -1,11 +1,15 @@
 import { useEffect, useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { isLeech } from '../../core/leech';
+import { db } from '../../db/db';
+import { plainPreview } from '../markdown';
 import { NOTHING_LEFT_TEXT } from '../../core/queue';
 import { WEEK_TARGET_DAYS } from '../../core/stats';
 import { extraQueue, loadDayContext, nextGoalBlock, tomorrowPreview, weekNow, type PlanOption } from '../plan';
 import { navigate } from '../router';
 import { getLastSummary } from '../sessionStore';
 import { WeekDots } from '../components/WeekDots';
-import { PrimaryButton, QuietButton } from '../components/ui';
+import { Disclosure, Link, PrimaryButton, QuietButton } from '../components/ui';
 
 const pct = (v: number | null) => (v === null ? '–' : `${Math.round(v * 100)} %`);
 
@@ -82,9 +86,10 @@ export function Done() {
             </div>
           )}
         </dl>
+        <Slipping ids={summary.leechIds} />
       </div>
 
-      <div className="sticky bottom-0 bg-paper pb-[max(16px,env(safe-area-inset-bottom))] pt-4">
+      <div className="sticky bottom-0 bg-paper pb-[var(--edge-bottom)] pt-4">
         {nextBlock === undefined ? null : nextBlock ? (
           <>
             <p className="mb-3 text-center text-sm text-muted">Kurz durchatmen – dann weiter, wenn du magst.</p>
@@ -125,5 +130,36 @@ function FinalButtons({ nothingLeft, onMore }: { nothingLeft: boolean; onMore: (
           </QuietButton>
         )}
     </>
+  );
+}
+
+/**
+ * Cards missed in this session that keep slipping: one quiet line, the list on tap.
+ * Live – a card edited (or kept with „Passt so“) in the meantime drops out.
+ */
+function Slipping({ ids }: { ids: string[] }) {
+  const [open, setOpen] = useState(false);
+  const cards = useLiveQuery(async () => (await db.cards.bulkGet(ids)).filter((c) => !!c && isLeech(c)), [ids.join()]);
+  if (!cards || cards.length === 0) return null;
+  return (
+    <div className="mt-8">
+      <Disclosure open={open} onToggle={() => setOpen((o) => !o)}>
+        {cards.length === 1 ? '1 Karte hakt immer wieder' : `${cards.length} Karten haken immer wieder`}
+      </Disclosure>
+      {open && (
+        <div className="fade-in">
+          <p className="mt-2 text-sm text-faint">Umformulieren hilft meist mehr als wiederholen.</p>
+          <ul className="mt-2 divide-y divide-line">
+            {cards.map((c) => (
+              <li key={c!.id}>
+                <Link to={{ name: 'cardEdit', id: c!.id }} className="flex min-h-12 items-center py-3">
+                  {plainPreview(c!.front, 90)}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
   );
 }

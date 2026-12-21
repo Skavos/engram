@@ -4,10 +4,11 @@ import { db } from '../../db/db';
 import { deleteDeck, updateDeck } from '../../db/repo';
 import { plainPreview } from '../markdown';
 import { navigate, type Route } from '../router';
-import { Field, Header, inputClass, Link, Menu, Page, PrimaryButton, QuietButton } from '../components/ui';
+import { Chip, Field, Header, inputClass, Link, Menu, Page, PrimaryButton, QuietButton } from '../components/ui';
 import { WeightDots } from '../components/WeightDots';
 import { formatExam } from './Decks';
 import { dayKey } from '../../core/time';
+import { isLeech } from '../../core/leech';
 
 export function DeckDetail({ route, id }: { route: Route; id: string }) {
   const deck = useLiveQuery(() => db.decks.get(id), [id]);
@@ -16,12 +17,16 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
   const [examEdit, setExamEdit] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [filter, setFilter] = useState('');
+  const [onlySlipping, setOnlySlipping] = useState(false);
 
   if (deck === undefined) return <Page route={route}>{null}</Page>;
   if (deck === null) return null;
 
+  const slipping = (cards ?? []).filter(isLeech).length;
   const shown = (cards ?? []).filter(
-    (c) => !filter.trim() || `${c.front} ${c.back} ${c.topic ?? ''}`.toLowerCase().includes(filter.toLowerCase()),
+    (c) =>
+      (!onlySlipping || isLeech(c)) &&
+      (!filter.trim() || `${c.front} ${c.back} ${c.topic ?? ''}`.toLowerCase().includes(filter.toLowerCase())),
   );
 
   return (
@@ -130,6 +135,14 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
         />
       )}
 
+      {(slipping > 0 || onlySlipping) && (
+        <div className="mt-4">
+          <Chip active={onlySlipping} onClick={() => setOnlySlipping((v) => !v)}>
+            Hakt immer wieder ({slipping})
+          </Chip>
+        </div>
+      )}
+
       <ul className="mt-2 divide-y divide-line">
         {shown.map((c) => (
           <li key={c.id}>
@@ -137,7 +150,7 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
               <span className="flex-1">
                 <span className={`block ${c.suspended ? 'text-faint' : ''}`}>{plainPreview(c.front, 90)}</span>
                 <span className="block text-xs text-faint">
-                  {[c.topic, c.suspended ? 'ausgesetzt' : null].filter(Boolean).join(' · ')}
+                  {[c.topic, c.suspended ? 'ausgesetzt' : isLeech(c) ? 'hakt' : null].filter(Boolean).join(' · ')}
                 </span>
               </span>
               <WeightDots weight={c.weight} />

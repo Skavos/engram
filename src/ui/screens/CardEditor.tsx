@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
-import { createCard, deleteCard, setSuspended, updateCard, type CardInput } from '../../db/repo';
+import { createCard, deleteCard, keepCard, setSuspended, updateCard, type CardInput } from '../../db/repo';
+import { isLeech } from '../../core/leech';
 import type { Card, CardType, Weight } from '../../core/types';
 import { CardAnswer, CardPrompt } from '../components/CardFace';
 import { Markdown } from '../components/Markdown';
 import { WEIGHT_LABEL } from '../labels';
-import { Chip, Disclosure, Field, Header, inputClass, Menu, Page, PrimaryButton, Segmented } from '../components/ui';
+import { Chip, Disclosure, Field, Header, inputClass, Menu, Page, PrimaryButton, QuietButton, Segmented } from '../components/ui';
 import { navigate, type Route } from '../router';
 
 const WEIGHTS: Weight[] = [1, 2, 3];
@@ -89,6 +90,14 @@ export function CardEditor({ route, id, deckId }: { route: Route; id?: string; d
         }
       />
       {existing?.suspended && <p className="mb-2 text-sm text-muted">Diese Karte ist ausgesetzt.</p>}
+      {id && existing && isLeech(existing) && (
+        <div className="mb-2 flex items-center justify-between gap-2 rounded-2xl bg-sunk py-1 pl-4 pr-1 text-sm text-muted">
+          <span>Hakt immer wieder – kürzer fragen, aufteilen oder ein Beispiel dazu?</span>
+          <QuietButton className="shrink-0 px-3" onClick={() => void keepCard(id)}>
+            Passt so
+          </QuietButton>
+        </div>
+      )}
 
       <Segmented
         className="mt-2"

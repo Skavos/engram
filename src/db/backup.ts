@@ -57,6 +57,7 @@ const backupSchema = z.object({
       fsrs: fsrsCard,
       suspended: z.boolean(),
       createdAt: date,
+      lapseBaseline: z.number().optional(),
     }),
   ),
   reviewLogs: z.array(

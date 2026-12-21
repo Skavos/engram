@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
 import { getSettings, recentDurations, updateSettings } from '../../db/repo';
-import { exportBackup, restoreBackup } from '../../db/backup';
+import { restoreBackup } from '../../db/backup';
+import { saveBackup } from '../backupFile';
 import { cardsPerMinute, dailyGoal, DAILY_MINUTES_MAX, DAILY_MINUTES_MIN } from '../../core/goal';
-import { dayKey } from '../../core/time';
-import { Disclosure, Header, Notice, Page, SecondaryButton, Segmented } from '../components/ui';
+import { Disclosure, Header, Notice, Page, QuietButton, SecondaryButton, Segmented } from '../components/ui';
 import { getTheme, setTheme, type ThemeChoice } from '../theme';
 import { isPersisted, requestPersistence } from '../storage';
 import { GeminiSettings } from '../components/GeminiSettings';
@@ -45,19 +45,10 @@ export function Settings({ route }: { route: Route }) {
 
   if (!settings || minutes === null || cpm === null) return <Page route={route}>{null}</Page>;
 
-  const doExport = async () => {
-    const json = await exportBackup();
-    const blob = new Blob([json], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `engram-backup-${dayKey(new Date())}.json`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 5000);
-    await updateSettings({ lastBackupAt: new Date() });
-    setMessage('Backup gespeichert. Leg die Datei am besten an einen zweiten Ort (z. B. Cloud-Ordner).');
+  const doExport = async (download?: boolean) => {
+    const r = await saveBackup({ download });
+    if (r === 'shared') setMessage('Backup gesichert ✓');
+    if (r === 'downloaded') setMessage('Backup in „Downloads“ gespeichert. Am besten noch an einen zweiten Ort legen.');
   };
 
   const doImport = async (file: File) => {
@@ -134,14 +125,17 @@ export function Settings({ route }: { route: Route }) {
       <section className="mt-6 rounded-2xl border border-line bg-surface p-6">
         <h2 className="font-medium">Backup</h2>
         <p className="mt-1 text-sm text-muted">
-          Alles liegt nur auf diesem Gerät. Sichere es ab und zu als Datei.
+          Alles liegt nur auf diesem Gerät. Sichere es ab und zu, am besten in Google Drive.
         </p>
         <p className="mt-2 text-sm text-faint">
           Letztes Backup: {settings.lastBackupAt ? dateFmt.format(settings.lastBackupAt) : 'noch keins'}
         </p>
         <div className="mt-4 grid gap-2">
-          <SecondaryButton onClick={() => void doExport()}>Backup exportieren</SecondaryButton>
+          <SecondaryButton onClick={() => void doExport()}>Backup sichern</SecondaryButton>
           <SecondaryButton onClick={() => fileRef.current?.click()}>Backup einspielen</SecondaryButton>
+          {typeof navigator.canShare === 'function' && (
+            <QuietButton onClick={() => void doExport(true)}>Nur aufs Handy laden</QuietButton>
+          )}
           <input
             ref={fileRef}
             type="file"

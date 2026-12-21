@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { GRADES, isNew, type Grade } from '../../core/scheduler';
 import { createSession, currentCardId, isFinished, recordAnswer, skipCurrent, type SessionKind, type SessionState } from '../../core/session';
 import type { Card, Deck } from '../../core/types';
+import { isLeech } from '../../core/leech';
 import { recordReview, setSuspended, uid } from '../../db/repo';
 import { deckMetric, loadDayContext, sessionQueue } from '../plan';
 import { navigate } from '../router';
@@ -86,6 +87,12 @@ export function Sprint({ deckId, kind }: { deckId: string; kind: SessionKind }) 
       metricLabel: s.before.label,
       before: s.before.value,
       after: after.value,
+      leechIds: [
+        ...new Set(session.answers.filter((a) => a.grade === GRADES.again).map((a) => a.cardId)),
+      ].filter((cid) => {
+        const c = s.cards.get(cid);
+        return !!c && isLeech(c);
+      }),
     });
     navigate({ name: 'done' }, { replace: true });
   }, []);
@@ -254,7 +261,7 @@ function CardView({
         </div>
       </div>
 
-      <div className="sticky bottom-0 bg-paper/95 pb-[max(16px,env(safe-area-inset-bottom))] backdrop-blur">
+      <div className="sticky bottom-0 bg-paper/95 pb-[var(--edge-bottom)] backdrop-blur">
         <div className="mx-auto w-full max-w-measure px-6 pt-3">
           {!revealed ? (
             <>

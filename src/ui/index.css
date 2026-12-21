@@ -34,6 +34,22 @@
   src: url('../../node_modules/@fontsource-variable/literata/files/literata-latin-wght-italic.woff2') format('woff2-variations');
 }
 
+/*
+ * Distance of the thumb-zone bars from the bottom edge. Installed, the app runs full screen
+ * (no status or navigation bar); a little more room there keeps taps clear of the system's
+ * edge swipe.
+ */
+:root {
+  --edge-bottom: max(16px, env(safe-area-inset-bottom));
+  --edge-nav: env(safe-area-inset-bottom);
+}
+@media (display-mode: fullscreen) {
+  :root {
+    --edge-bottom: max(24px, env(safe-area-inset-bottom));
+    --edge-nav: max(8px, env(safe-area-inset-bottom));
+  }
+}
+
 html,
 body,
 #root {

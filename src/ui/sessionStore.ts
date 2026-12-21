@@ -9,6 +9,8 @@ export interface SessionSummary {
   metricLabel: string;
   before: number | null;
   after: number | null;
+  /** Cards missed in this session that keep slipping (core/leech). */
+  leechIds: string[];
 }
 
 let last: SessionSummary | null = null;

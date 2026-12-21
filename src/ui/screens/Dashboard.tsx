@@ -8,6 +8,7 @@ import { inFinalSprint, loadDashboard, type DashboardPlan } from '../plan';
 import { navigate, type Route } from '../router';
 import { Chip, Link, Notice, Page, PrimaryButton, SecondaryButton } from '../components/ui';
 import { WeekDots } from '../components/WeekDots';
+import { saveBackup } from '../backupFile';
 
 function examText(days: number): string {
   if (days === 0) return 'heute';
@@ -56,9 +57,13 @@ export function Dashboard({ route }: { route: Route }) {
           {plan.backupHint && (
             <Notice>
               Dein letztes Backup ist schon eine Weile her.{' '}
-              <Link to={{ name: 'settings' }} className="text-ink underline underline-offset-4">
+              <button
+                type="button"
+                onClick={() => void saveBackup()}
+                className="text-ink underline underline-offset-4"
+              >
                 Jetzt sichern
-              </Link>
+              </button>
             </Notice>
           )}
           {plan.pendingDrafts > 0 && (

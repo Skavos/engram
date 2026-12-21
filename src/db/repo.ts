@@ -1,6 +1,7 @@
 import { newFsrsCard, rate, type Grade } from '../core/scheduler';
 import { learningDayKey, learningDayStart } from '../core/time';
 import { DEFAULT_DAILY_MINUTES } from '../core/goal';
+import { contentChanged } from '../core/leech';
 import type { Card, CardSource, CardType, Deck, DeckKind, ReviewLogEntry, Settings, Weight } from '../core/types';
 import type { ImportCard } from './importSchema';
 import { db, type DraftCard } from './db';
@@ -87,8 +88,12 @@ export async function createCard(input: CardInput, now = new Date()): Promise<Ca
 
 export async function updateCard(id: string, input: CardInput): Promise<void> {
   const c = clean(input);
+  const before = await db.cards.get(id);
+  // A reworded card starts fresh – old lapses belonged to the old wording.
+  const fresh = before && contentChanged(before, c) ? { lapseBaseline: before.fsrs.lapses } : {};
   // explicit undefined so cleared optional fields are removed
   await db.cards.update(id, {
+    ...fresh,
     deckId: c.deckId,
     front: c.front,
     back: c.back,
@@ -99,6 +104,12 @@ export async function updateCard(id: string, input: CardInput): Promise<void> {
     cardType: c.cardType,
     steps: c.steps,
   });
+}
+
+/** „Passt so“: keep the card as it is; it is marked again only after new lapses. */
+export async function keepCard(id: string): Promise<void> {
+  const c = await db.cards.get(id);
+  if (c) await db.cards.update(id, { lapseBaseline: c.fsrs.lapses });
 }
 
 export async function setSuspended(id: string, suspended: boolean): Promise<void> {

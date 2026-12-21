@@ -213,7 +213,7 @@ export function Page({
       <main className="mx-auto w-full max-w-measure flex-1 px-6 pb-6">{children}</main>
       {(footer || showNav) && (
         <div
-          className={`${typing ? 'relative' : 'sticky bottom-0'} z-10 border-t border-line/60 bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur`}
+          className={`${typing ? 'relative' : 'sticky bottom-0'} z-10 border-t border-line/60 bg-paper/95 pb-[var(--edge-nav)] backdrop-blur`}
         >
           {footer && <div className="mx-auto w-full max-w-measure px-6 pt-4 pb-2">{footer}</div>}
           {showNav && (

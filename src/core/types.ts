@@ -43,6 +43,8 @@ export interface Card {
   fsrs: FsrsCard;
   suspended: boolean;
   createdAt: Date;
+  /** fsrs.lapses when the card was last edited or confirmed („Passt so“) – see core/leech. */
+  lapseBaseline?: number;
 }
 
 /** ts-fsrs ReviewLog + Zuordnung zu Karte/Session. */
