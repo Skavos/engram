@@ -13,7 +13,6 @@ import {
 import { cardTime, shownMinutes } from '../../core/goal';
 import type { Card, Deck } from '../../core/types';
 import { isLeech } from '../../core/leech';
-import { isSurprisingMiss } from '../../core/feedback';
 import { recordReview, setSuspended, uid } from '../../db/repo';
 import { deckMetric, goalBudget, loadDayContext, sessionQueue } from '../plan';
 import { navigate } from '../router';
@@ -230,8 +229,6 @@ function CardView({
   const [nudge] = useState(() => Math.random() < NUDGE_PROBABILITY);
   const [nudgeOpen, setNudgeOpen] = useState(true);
   const [keywords, setKeywords] = useState('');
-  /** A surprising miss: the card stays a moment longer (answer + explanation), time measured at the tap. */
-  const [afterMiss, setAfterMiss] = useState<number | null>(null);
 
   useEffect(() => {
     const t = window.setTimeout(() => setReady(true), REVEAL_DELAY_MS);
@@ -242,12 +239,12 @@ function CardView({
     if (ready) setRevealed(true);
   }, [ready]);
 
-  const submit = useCallback(
-    async (grade: Grade, durationMs: number) => {
+  const rate = useCallback(
+    async (grade: Grade) => {
       if (busy.current) return;
       busy.current = true;
       try {
-        await onRate(grade, durationMs);
+        await onRate(grade, visibleMs());
       } finally {
         busy.current = false;
       }
@@ -255,44 +252,21 @@ function CardView({
     [onRate],
   );
 
-  const rate = useCallback(
-    (grade: Grade) => {
-      if (afterMiss !== null) return;
-      // Hypercorrection: a miss on a card that seemed safe – look at the answer once more.
-      if (isSurprisingMiss(card.fsrs, grade, new Date())) {
-        setAfterMiss(visibleMs());
-        setDetails(true);
-        return;
-      }
-      void submit(grade, visibleMs());
-    },
-    [afterMiss, card.fsrs, submit],
-  );
-
-  const goOn = useCallback(() => {
-    if (afterMiss !== null) void submit(GRADES.again, afterMiss);
-  }, [afterMiss, submit]);
-
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLInputElement) return;
       if (!revealed && (e.key === ' ' || e.key === 'Enter')) {
         e.preventDefault();
         reveal();
-      } else if (afterMiss !== null) {
-        if (e.key === ' ' || e.key === 'Enter') {
-          e.preventDefault();
-          goOn();
-        }
       } else if (revealed) {
         const map: Record<string, Grade> = { '1': GRADES.again, '2': GRADES.hard, '3': GRADES.good, '4': GRADES.easy };
         const g = map[e.key];
-        if (g) rate(g);
+        if (g) void rate(g);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [revealed, reveal, rate, afterMiss, goOn]);
+  }, [revealed, reveal, rate]);
 
   // While learning only the explanation matters; the source stays in the editor and in „Prüfen“.
   const hasDetails = !!card.explanation;
@@ -387,33 +361,24 @@ function CardView({
                 Lösung zeigen
               </PrimaryButton>
             </>
-          ) : afterMiss !== null ? (
-            <div className="fade-in">
-              <p className="mb-3 text-center text-sm text-muted">
-                Überraschend? Gerade solche Fehler merkt man sich danach gut.
-              </p>
-              <PrimaryButton big className="w-full" onClick={goOn}>
-                Weiter
-              </PrimaryButton>
-            </div>
           ) : (
             <div className="fade-in">
               {/* Two grades by default; the finer shades of „Gewusst“ only if switched on (Erweitert). */}
               {fineGrades && (
                 <div className="mb-1 flex justify-center gap-2" role="group" aria-label="Gewusst – genauer">
-                  <QuietButton className="text-sm" onClick={() => rate(GRADES.hard)}>
+                  <QuietButton className="text-sm" onClick={() => void rate(GRADES.hard)}>
                     Mühsam gewusst
                   </QuietButton>
-                  <QuietButton className="text-sm" onClick={() => rate(GRADES.easy)}>
+                  <QuietButton className="text-sm" onClick={() => void rate(GRADES.easy)}>
                     Sofort gewusst
                   </QuietButton>
                 </div>
               )}
               <div className="grid grid-cols-2 gap-x-3">
-                <SecondaryButton big onClick={() => rate(GRADES.again)}>
+                <SecondaryButton big onClick={() => void rate(GRADES.again)}>
                   Noch nicht
                 </SecondaryButton>
-                <PrimaryButton big onClick={() => rate(GRADES.good)}>
+                <PrimaryButton big onClick={() => void rate(GRADES.good)}>
                   Gewusst
                 </PrimaryButton>
               </div>

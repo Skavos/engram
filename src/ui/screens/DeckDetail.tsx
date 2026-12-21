@@ -9,7 +9,6 @@ import { WeightDots } from '../components/WeightDots';
 import { formatExam } from './Decks';
 import { dayKey } from '../../core/time';
 import { isLeech } from '../../core/leech';
-import { isNew } from '../../core/scheduler';
 
 export function DeckDetail({ route, id }: { route: Route; id: string }) {
   const deck = useLiveQuery(() => db.decks.get(id), [id]);
@@ -24,7 +23,6 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
   if (deck === null) return null;
 
   const slipping = (cards ?? []).filter(isLeech).length;
-  const newCount = (cards ?? []).filter((c) => !c.suspended && isNew(c.fsrs)).length;
   const shown = (cards ?? []).filter(
     (c) =>
       (!onlySlipping || isLeech(c)) &&
@@ -60,9 +58,6 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
                 label: deck.examDate ? 'Klausurdatum ändern' : 'Klausurdatum festlegen',
                 onSelect: () => setExamEdit(deck.examDate ?? ''),
               },
-              ...(newCount > 0
-                ? [{ label: 'Neue Karten vorab raten', onSelect: () => navigate({ name: 'pretest', deckId: id }) }]
-                : []),
               {
                 label: 'Fach löschen',
                 onSelect: () => {
@@ -77,7 +72,6 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
       />
       <p className="text-sm text-faint">
         {cards?.length ?? 0} {cards?.length === 1 ? 'Karte' : 'Karten'}
-        {newCount > 0 && ` · ${newCount} neu`}
         {deck.examDate && examEdit === null && (
           <span className="text-muted"> · Klausur {formatExam(deck.examDate)}</span>
         )}

@@ -115,7 +115,7 @@ Engram setzt genau auf die beiden mit hohem Nutzen.
 | **Minimum Information Principle** (Woźniak, SuperMemo „20 Regeln“) | Eine Idee pro Karte | Kleine Einheiten sind zuverlässiger abrufbar und planbar | Prompt-Regel „eine Idee pro Karte“; Prüf-Schritt verwirft Schwammiges |
 | **Feedback nach dem Test** (Butler & Roediger 2008) | Abruf + korrigierendes Feedback > Abruf allein | Fehler werden überschrieben | Antwort immer zeigen, auch bei „Noch nicht“ |
 | **Hyperkorrektur** (Butterfield & Metcalfe 2001) | Mit Überzeugung gemachte Fehler werden nach Feedback besonders gut korrigiert | Überraschung erhöht Aufmerksamkeit | Fehler sind wertvoll; keine Scham-Signale |
-| **Pretesting** (Richland, Kornell & Kao 2009) | Sich *vor* dem Lernen an Fragen versuchen hilft, selbst wenn man falsch liegt | Aktiviert Vorwissen, schärft Aufmerksamkeit | Kandidat: neue Karten vor der Vorlesung einmal „raten“ |
+| **Pretesting** (Richland, Kornell & Kao 2009) | Sich *vor* dem Lernen an Fragen versuchen hilft, selbst wenn man falsch liegt | Aktiviert Vorwissen, schärft Aufmerksamkeit | Für Engram ungeeignet: das Material kommt erst nach der Vorlesung |
 | **Schlaf & Konsolidierung** (Diekelmann & Born 2010) | Schlaf festigt Gelerntes | Reaktivierung im Schlaf | Abendliche Sprints sind sinnvoll; Lerntag beginnt um 4:00 |
 | **Pausen** (Biwer et al. 2023) | Feste kurze Pausen (Pomodoro-artig) senken Ermüdung gegenüber selbst gewählten | Weniger Entscheidungen, weniger Überziehen | Sprint-Blöcke à ≈ 5 Min. mit „Block geschafft“ |
 | **Handy in Reichweite** (Ward et al. 2017) | Nur die Anwesenheit des Handys senke Kapazität – **Replikationen gemischt** (z. B. Hartmann et al. 2020) | Unsicher | Kein Argument fürs Design; Benachrichtigungen im Sprint trotzdem meiden |
@@ -156,13 +156,16 @@ Mit dem Nutzer abgestimmt; Prüfergebnisse in [`UX-PRUEFUNG.md`](UX-PRUEFUNG.md)
 |---|---|---|
 | 1. Wenn-dann-Plan | Nach der ersten Session einmal „Wann passt dein Sprint am besten?“ (Nach dem Frühstück · In der Bahn · Nach der Vorlesung · Abends · eigener Moment). Danach steht auf der Startseite ruhig „In der Bahn → ein Sprint“. Änderbar unter Einstellungen → Dein Lernmoment. Nie wieder gefragt. | Gollwitzer & Sheeran 2006; Fogg (Auslöser) |
 | 2. Kalibrierung sichtbar | Einstellungen → Erweitert → **Lernbilanz** (letzte 4 Wochen): „Tatsächlich gewusst 88 % · Ziel 90 %“ (ab 30 Wiederholungen), Lerntage pro Woche, Minuten pro Lerntag vs. Ziel, Anteil hakender Karten – je eine ruhige Zeile, keine Wertung. | SDT (Kompetenz), Flüssigkeits-Illusion, §7-Kennzahlen |
-| 3. Pretesting | Fach → ⋯ → „Neue Karten vorab raten“: Thema wählen (erstes noch ungelerntes vorausgewählt), bis zu 10 neue Karten raten, optional eigene Vermutung tippen, Lösung ansehen. Keine Bewertung, kein Eintrag in FSRS – die Karten bleiben neu. | Richland, Kornell & Kao 2009; Generation Effect |
 | 4. Wochenanfang als Neustart | Wochenrhythmus zählt die **Kalenderwoche** (Mo–So, Lerntage ab 4:00) statt der letzten 7 Tage: jeden Montag frisch, innerhalb der Woche steigt die Zahl auf 5 zu. Kommende Tage sind nur blass umrandet, nicht „verpasst“. Ohne Extra-Text – der strukturelle Neustart wirkt, Wortspiele kaum. | Dai, Milkman & Riis 2014; Zielgradient |
-| 6. Fehler als Info | „Noch nicht“ auf einer Karte mit R ≥ 0,85 (sollte sitzen): die Karte bleibt kurz stehen, Erklärung aufgeklappt, eine Zeile „Überraschend? Gerade solche Fehler merkt man sich danach gut.“, dann „Weiter“. Nur bei solchen Überraschungen, sonst kein Extra-Tipp. | Hyperkorrektur (Butterfield & Metcalfe 2001), Feedback (Butler & Roediger 2008) |
 | Rückkehr belohnen | Erste Session nach ≥ 3 Tagen Pause endet mit „Schön, dass du wieder da bist.“ | Milkman et al. 2021 |
 
 ### Bewusst nicht umgesetzt
 
+- **3. Pretesting:** Das Material kommt erst nach der Vorlesung in die App, vorher gibt es nichts zu raten.
+  Kurz eingebaut, auf Wunsch des Nutzers wieder entfernt.
+- **6. Pause nach überraschenden Fehlern:** „Noch nicht“ wird erst gedrückt, wenn die Antwort schon
+  gelesen ist – das Feedback ist also bereits da, ein weiterer Halt kostet nur einen Tipp. Ebenfalls
+  wieder entfernt; die Erklärung bleibt wie bisher per „Erklärung ›“ erreichbar.
 - **5. Tägliche Erinnerung:** Eine PWA ohne Server kann keine Benachrichtigung zu einer festen Uhrzeit
   zuverlässig auslösen (Notification Triggers sind eingestellt; Periodic Background Sync feuert, wann der
   Browser will – womöglich nachts). Eine Erinnerung zur falschen Zeit ist genau das Dauerfeuer, das man

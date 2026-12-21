@@ -140,7 +140,7 @@ const NAV: Array<{ label: string; route: Route; match: string[]; icon: ReactNode
   {
     label: 'Fächer',
     route: { name: 'decks' },
-    match: ['decks', 'deck', 'cardNew', 'cardEdit', 'pretest'],
+    match: ['decks', 'deck', 'cardNew', 'cardEdit'],
     icon: icon(
       <>
         <rect x="4" y="8" width="16" height="12" rx="2.5" />
