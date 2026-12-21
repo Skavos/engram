@@ -5,15 +5,38 @@ import { addDrafts, getSettings } from '../../db/repo';
 import { importPrompt, parseImport } from '../../db/importSchema';
 import { fileToBase64, GeminiError, generateCards, MAX_FILE_BYTES, type Material } from '../../ai/gemini';
 import { navigate, type Route } from '../router';
-import { AddButton, Chip, Disclosure, Header, inputClass, Link, Notice, Page, PrimaryButton, QuietButton, Segmented, SecondaryButton } from '../components/ui';
+import { AddButton, Chip, Disclosure, Header, inputClass, Notice, Page, PrimaryButton, QuietButton, Segmented, SecondaryButton } from '../components/ui';
 import { NewDeckForm } from './Decks';
 
 type Mode = 'gemini' | 'chat';
 
+const DECK_KEY = 'engram.importDeck';
+/** Android may reload the app while you are in the chat – remember the chosen deck. */
+function lastDeck(): string | undefined {
+  try {
+    return localStorage.getItem(DECK_KEY) ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+function rememberDeck(id: string) {
+  try {
+    localStorage.setItem(DECK_KEY, id);
+  } catch {
+    /* private mode */
+  }
+}
+
 export function Import({ route, deckId }: { route: Route; deckId?: string }) {
   const decks = useLiveQuery(() => db.decks.orderBy('name').toArray());
   const settings = useLiveQuery(() => getSettings());
-  const [picked, setPicked] = useState<string | undefined>(deckId);
+  const [picked, setPickedState] = useState<string | undefined>(() => deckId ?? lastDeck());
+  const setPicked = (id: string) => {
+    setPickedState(id);
+    rememberDeck(id);
+  };
+  const [manual, setManual] = useState(false);
+  const rawRef = useRef<HTMLTextAreaElement>(null);
   const [adding, setAdding] = useState(false);
   const [copied, setCopied] = useState(false);
   const [showPrompt, setShowPrompt] = useState(false);
@@ -34,7 +57,7 @@ export function Import({ route, deckId }: { route: Route; deckId?: string }) {
 
   const hasKey = !!settings.geminiApiKey && !!settings.geminiModel;
   const activeMode: Mode = mode ?? (hasKey ? 'gemini' : 'chat');
-  const target = picked ?? (decks.length === 1 ? decks[0]!.id : undefined);
+  const target = decks.some((d) => d.id === picked) ? picked : decks.length === 1 ? decks[0]!.id : undefined;
   const deck = decks.find((d) => d.id === target);
   const prompt = importPrompt(deck?.kind);
 
@@ -65,6 +88,24 @@ export function Import({ route, deckId }: { route: Route; deckId?: string }) {
     setMaterial('');
     setFile(null);
     navigate({ name: 'review' });
+  };
+
+  /** The chat answer is usually already on the clipboard – one tap instead of long-press → paste. */
+  const pasteAnswer = async () => {
+    if (!target) return setErrors(['Wähle zuerst das Fach, in das die Karten sollen.']);
+    let text = '';
+    try {
+      text = await navigator.clipboard.readText();
+    } catch {
+      setManual(true);
+      window.setTimeout(() => rawRef.current?.focus(), 50);
+      return;
+    }
+    if (!text.trim()) return setErrors(['Die Zwischenablage ist leer. Kopiere zuerst die Antwort im Chat.']);
+    setRaw(text);
+    const r = parseImport(text);
+    if (!r.ok) setManual(true);
+    await toDrafts(text, false);
   };
 
   const submitChat = async () => {
@@ -120,9 +161,15 @@ export function Import({ route, deckId }: { route: Route; deckId?: string }) {
         </PrimaryButton>
       )
     ) : (
-      <PrimaryButton className="w-full" disabled={!raw.trim()} onClick={() => void submitChat()}>
-        Weiter zum Prüfen
-      </PrimaryButton>
+      manual && raw.trim() ? (
+        <PrimaryButton className="w-full" onClick={() => void submitChat()}>
+          Weiter zum Prüfen
+        </PrimaryButton>
+      ) : (
+        <PrimaryButton className="w-full" onClick={() => void pasteAnswer()}>
+          Antwort einfügen
+        </PrimaryButton>
+      )
     );
 
   return (
@@ -208,23 +255,22 @@ export function Import({ route, deckId }: { route: Route; deckId?: string }) {
           </section>
 
           <section className="mt-8">
-            <h2 className="text-sm font-medium text-muted">3 · Ergebnis einfügen</h2>
-            <textarea
-              rows={8}
-              className={`${inputClass} mt-2 font-mono text-sm`}
-              placeholder='[{"front": "…", "back": "…", "source": {"doc": "…", "page": 1}, "topic": "…"}]'
-              value={raw}
-              onChange={(e) => setRaw(e.target.value)}
-              spellCheck={false}
-              aria-label="JSON aus dem Chat"
-            />
-            {!hasKey && (
-              <p className="mt-3 text-xs text-faint">
-                Ohne Kopieren geht es mit einem Gemini-Key –{' '}
-                <Link to={{ name: 'settings' }} className="underline">
-                  Einstellungen
-                </Link>
-              </p>
+            <h2 className="text-sm font-medium text-muted">3 · Antwort einfügen</h2>
+            <p className="mt-1 text-sm text-faint">Die Antwort im Chat kopieren, dann unten tippen.</p>
+            <Disclosure className="mt-1" open={manual} onToggle={() => setManual((m) => !m)}>
+              Von Hand einfügen
+            </Disclosure>
+            {manual && (
+              <textarea
+                ref={rawRef}
+                rows={8}
+                className={`${inputClass} fade-in mt-1 font-mono text-sm`}
+                placeholder='[{"front": "…", "back": "…", "source": {"doc": "…", "page": 1}, "topic": "…"}]'
+                value={raw}
+                onChange={(e) => setRaw(e.target.value)}
+                spellCheck={false}
+                aria-label="JSON aus dem Chat"
+              />
             )}
           </section>
         </>
@@ -233,12 +279,18 @@ export function Import({ route, deckId }: { route: Route; deckId?: string }) {
       {errors.length > 0 && (
         <div ref={errorRef} className="mt-4" role="status">
           <Notice>
-            <p className="font-medium text-ink">Fast geschafft – ein paar Dinge passen noch nicht:</p>
-            <ul className="mt-1 list-disc space-y-1 pl-5">
-              {errors.slice(0, 8).map((e) => (
-                <li key={e}>{e}</li>
-              ))}
-            </ul>
+            {errors.length === 1 ? (
+              <p>{errors[0]}</p>
+            ) : (
+              <>
+                <p className="font-medium text-ink">Fast geschafft – ein paar Dinge passen noch nicht:</p>
+                <ul className="mt-1 list-disc space-y-1 pl-5">
+                  {errors.slice(0, 8).map((e) => (
+                    <li key={e}>{e}</li>
+                  ))}
+                </ul>
+              </>
+            )}
             {errors.length > 8 && <p className="mt-1">… und {errors.length - 8} weitere.</p>}
           </Notice>
         </div>
