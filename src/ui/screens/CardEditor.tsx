@@ -5,8 +5,8 @@ import { createCard, deleteCard, setSuspended, updateCard, type CardInput } from
 import type { Card, CardType, Weight } from '../../core/types';
 import { CardAnswer, CardPrompt } from '../components/CardFace';
 import { Markdown } from '../components/Markdown';
-import { WEIGHT_HINT, WEIGHT_LABEL } from '../labels';
-import { Chip, Field, Header, inputClass, Menu, Page, PrimaryButton } from '../components/ui';
+import { WEIGHT_LABEL } from '../labels';
+import { Chip, Disclosure, Field, Header, inputClass, Menu, Page, PrimaryButton, Segmented } from '../components/ui';
 import { navigate, type Route } from '../router';
 
 const WEIGHTS: Weight[] = [1, 2, 3];
@@ -22,10 +22,14 @@ export function CardEditor({ route, id, deckId }: { route: Route; id?: string; d
   const decks = useLiveQuery(() => db.decks.orderBy('name').toArray());
   const [form, setForm] = useState<CardInput | null>(null);
   const [preview, setPreview] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
 
   useEffect(() => {
     if (form) return;
-    if (id && existing) setForm(toInput(existing));
+    if (id && existing) {
+      setForm(toInput(existing));
+      setMoreOpen(!!(existing.source?.doc || existing.topic));
+    }
     if (!id && deckId) setForm({ deckId, front: '', back: '', weight: 1 });
   }, [id, deckId, existing, form]);
 
@@ -86,14 +90,16 @@ export function CardEditor({ route, id, deckId }: { route: Route; id?: string; d
       />
       {existing?.suspended && <p className="mb-2 text-sm text-muted">Diese Karte ist ausgesetzt.</p>}
 
-      <div className="mt-2 flex gap-2">
-        <Chip active={!preview} onClick={() => setPreview(false)}>
-          Bearbeiten
-        </Chip>
-        <Chip active={preview} onClick={() => setPreview(true)} disabled={!valid}>
-          Vorschau
-        </Chip>
-      </div>
+      <Segmented
+        className="mt-2"
+        label="Ansicht"
+        value={preview ? 'preview' : 'edit'}
+        onChange={(v) => setPreview(v === 'preview')}
+        options={[
+          { value: 'edit', label: 'Bearbeiten' },
+          { value: 'preview', label: 'Vorschau', disabled: !valid },
+        ]}
+      />
 
       {preview ? (
         <div className="mt-6 space-y-6">
@@ -115,20 +121,16 @@ export function CardEditor({ route, id, deckId }: { route: Route; id?: string; d
                   </Chip>
                 ))}
               </div>
-              <span className="mt-1 block text-xs text-faint">
-                {type === 'method'
-                  ? 'Vorne eine kurze Aufgabe, hinten das passende Verfahren und warum.'
-                  : type === 'steps'
-                    ? 'Vorne die Aufgabe, darunter der Lösungsweg. Beim Lernen werden die letzten Schritte verdeckt – je sicherer du wirst, desto mehr.'
-                    : 'Eine Frage, eine Antwort.'}
-              </span>
+              {type === 'steps' && (
+                <span className="mt-1 block text-xs text-faint">Beim Lernen werden die letzten Schritte verdeckt.</span>
+              )}
             </div>
           )}
-          <Field label={type === 'method' ? 'Aufgabe' : type === 'steps' ? 'Aufgabe' : 'Frage'} hint="Markdown und LaTeX ($…$, $$…$$). **fett** hebt den Kernbegriff hervor.">
+          <Field label={type === 'method' ? 'Aufgabe' : type === 'steps' ? 'Aufgabe' : 'Frage'} hint="**fett** = Kernbegriff · $…$ = Formel">
             <textarea rows={3} className={inputClass} value={form.front} onChange={(e) => set({ front: e.target.value })} />
           </Field>
           {type === 'steps' && (
-            <Field label="Lösungsweg" hint="Ein Schritt pro Zeile (LaTeX mit $…$). Mindestens 2 Schritte.">
+            <Field label="Lösungsweg" hint="Ein Schritt pro Zeile, mindestens zwei.">
               <textarea
                 rows={5}
                 className={inputClass}
@@ -141,17 +143,18 @@ export function CardEditor({ route, id, deckId }: { route: Route; id?: string; d
             label={type === 'method' ? 'Passendes Verfahren' : type === 'steps' ? 'Kernidee' : 'Antwort'}
             hint={
               type === 'method'
-                ? 'Verfahren + ein Satz, woran man es erkennt.'
+                ? 'Verfahren + woran man es erkennt.'
                 : type === 'steps'
-                  ? 'Ein Satz: Was ist der Trick an diesem Lösungsweg?'
-                  : 'Höchstens zwei Sätze – eine Idee pro Karte.'
+                  ? 'Der Trick in einem Satz.'
+                  : 'Höchstens zwei Sätze.'
             }
           >
             <textarea rows={3} className={inputClass} value={form.back} onChange={(e) => set({ back: e.target.value })} />
           </Field>
-          <Field label="Eigene Notiz (optional)" hint="Ein Satz in deinen Worten oder ein eigenes Beispiel – erscheint beim Lernen unter „Erklärung“.">
+          <Field label="Eigene Notiz (optional)">
             <textarea
               rows={2}
+              placeholder="In eigenen Worten oder ein Beispiel"
               className={inputClass}
               value={form.explanation ?? ''}
               onChange={(e) => set({ explanation: e.target.value })}
@@ -166,8 +169,14 @@ export function CardEditor({ route, id, deckId }: { route: Route; id?: string; d
                 </Chip>
               ))}
             </div>
-            <span className="mt-1 block text-xs text-faint">{WEIGHT_HINT}</span>
           </div>
+          <div>
+            <Disclosure open={moreOpen} onToggle={() => setMoreOpen((o) => !o)}>
+              {decks && decks.length > 1 ? 'Quelle, Thema, Fach' : 'Quelle und Thema'}
+            </Disclosure>
+          </div>
+          {moreOpen && (
+            <div className="fade-in space-y-5">
           <div className="grid grid-cols-[1fr_6rem] gap-3">
             <Field label="Quelle (Dokument)">
               <input
@@ -201,6 +210,8 @@ export function CardEditor({ route, id, deckId }: { route: Route; id?: string; d
                 ))}
               </select>
             </Field>
+          )}
+            </div>
           )}
         </div>
       )}

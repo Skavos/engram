@@ -4,17 +4,38 @@ import { db, type DraftCard } from '../../db/db';
 import { acceptDraft, discardDraft } from '../../db/repo';
 import type { Weight } from '../../core/types';
 import { CardAnswer, CardPrompt } from '../components/CardFace';
-import { Header, inputClass, Notice, Page, PrimaryButton, QuietButton } from '../components/ui';
-import { WEIGHT_HINT, WEIGHT_LABEL } from '../labels';
+import { Disclosure, Header, inputClass, Notice, Page, PrimaryButton, QuietButton, SecondaryButton } from '../components/ui';
+import { WEIGHT_LABEL } from '../labels';
 import { navigate, type Route } from '../router';
 
 const BATCH = 10;
+const INTRO_KEY = 'engram.reviewIntroSeen';
+
+/** The how-to line is for the first two batches only – after that it is noise. */
+function introWanted(): boolean {
+  try {
+    return Number(localStorage.getItem(INTRO_KEY) ?? 0) < 2;
+  } catch {
+    return false;
+  }
+}
+function markIntroSeen() {
+  try {
+    localStorage.setItem(INTRO_KEY, String(Number(localStorage.getItem(INTRO_KEY) ?? 0) + 1));
+  } catch {
+    /* private mode */
+  }
+}
 
 export function Review({ route }: { route: Route }) {
   const drafts = useLiveQuery(() => db.drafts.orderBy('importedAt').toArray());
   const decks = useLiveQuery(() => db.decks.toArray());
   const [batch, setBatch] = useState<string[] | null>(null);
   const [done, setDone] = useState(0);
+  const [intro] = useState(introWanted);
+  useEffect(() => {
+    if (intro && batch) markIntroSeen();
+  }, [intro, batch]);
 
   useEffect(() => {
     if (drafts && batch === null && drafts.length > 0) {
@@ -81,7 +102,7 @@ export function Review({ route }: { route: Route }) {
       draft={current}
       deckName={deckName}
       label={`Karte ${position} von ${batch?.length ?? 0}${drafts.length > (batch?.length ?? 0) ? ` (insgesamt ${drafts.length} offen)` : ''}`}
-      showIntro={position === 1}
+      showIntro={intro && position === 1}
       onDecided={() => setDone((n) => n + 1)}
     />
   );
@@ -124,14 +145,9 @@ function DraftView({
           <p className="text-center text-sm font-medium text-ink">Übernehmen – wie wichtig für deinen Test?</p>
           <div className="mt-3 grid grid-cols-3 gap-2">
             {([1, 2, 3] as Weight[]).map((w) => (
-              <button
-                key={w}
-                type="button"
-                onClick={() => void decide(w)}
-                className="min-h-14 rounded-2xl border border-line bg-surface px-2 text-base font-medium leading-tight text-ink transition-transform duration-150 ease-out active:scale-[0.98]"
-              >
+              <SecondaryButton key={w} big className="!px-2 leading-tight" onClick={() => void decide(w)}>
                 {WEIGHT_LABEL[w]}
-              </button>
+              </SecondaryButton>
             ))}
           </div>
           <QuietButton className="mt-1 w-full" onClick={() => void decide('discard')}>
@@ -147,10 +163,7 @@ function DraftView({
 
       {showIntro && (
         <div className="mt-4">
-          <Notice>
-            Lies die Karte. Passt sie, tippst du unten an, wie wichtig sie für deinen Test ist – dann landet sie in
-            deinem Lernstapel. Ist sie falsch, doppelt oder unnötig: „Nicht übernehmen“.
-          </Notice>
+          <Notice>Passt die Karte? Dann unten wählen, wie wichtig sie ist. Wichtige Karten kommen öfter dran.</Notice>
         </div>
       )}
 
@@ -168,33 +181,26 @@ function DraftView({
         )}
       </div>
 
-      <div className="mt-8">
-        {!noteOpen ? (
-          <QuietButton className="-ml-6" onClick={() => setNoteOpen(true)}>
-            + Eigene Notiz hinzufügen (optional)
-          </QuietButton>
-        ) : (
-          <div className="fade-in">
-            <label htmlFor="own-note" className="text-sm font-medium text-muted">
-              Eigene Notiz (optional)
-            </label>
-            <p className="mt-1 text-sm text-faint">
-              Erklär es dir in einem Satz selbst oder nenn ein Beispiel aus deinem Leben – so bleibt es besser hängen. Du
-              siehst die Notiz beim Lernen unter „Erklärung“.
-            </p>
+      <div className="mt-6">
+        <Disclosure open={noteOpen} onToggle={() => setNoteOpen((o) => !o)}>
+          Eigene Notiz
+        </Disclosure>
+        {noteOpen && (
+          <div className="fade-in mt-2">
             <textarea
               id="own-note"
               ref={noteRef}
               autoFocus
               rows={2}
-              className={`${inputClass} mt-3`}
-              placeholder="z. B. Wie bei der Wohnungssuche: die erste passable nehmen statt ewig vergleichen."
+              aria-label="Eigene Notiz"
+              className={inputClass}
+              placeholder="In eigenen Worten oder ein Beispiel aus deinem Leben"
               value={note}
               onChange={(e) => setNote(e.target.value)}
             />
+            <p className="mt-1 text-xs text-faint">Erscheint beim Lernen unter „Erklärung“.</p>
           </div>
         )}
-        <p className="mt-6 text-xs text-faint">{WEIGHT_HINT}</p>
       </div>
     </Page>
   );

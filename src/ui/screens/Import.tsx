@@ -5,7 +5,7 @@ import { addDrafts, getSettings } from '../../db/repo';
 import { importPrompt, parseImport } from '../../db/importSchema';
 import { fileToBase64, GeminiError, generateCards, MAX_FILE_BYTES, type Material } from '../../ai/gemini';
 import { navigate, type Route } from '../router';
-import { Chip, Header, inputClass, Link, Notice, Page, PrimaryButton, QuietButton, SecondaryButton } from '../components/ui';
+import { AddButton, Chip, Disclosure, Header, inputClass, Link, Notice, Page, PrimaryButton, QuietButton, Segmented, SecondaryButton } from '../components/ui';
 import { NewDeckForm } from './Decks';
 
 type Mode = 'gemini' | 'chat';
@@ -16,6 +16,7 @@ export function Import({ route, deckId }: { route: Route; deckId?: string }) {
   const [picked, setPicked] = useState<string | undefined>(deckId);
   const [adding, setAdding] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [showPrompt, setShowPrompt] = useState(false);
   const [raw, setRaw] = useState('');
   const [errors, setErrors] = useState<string[]>([]);
   const [mode, setMode] = useState<Mode | null>(null);
@@ -136,20 +137,22 @@ export function Import({ route, deckId }: { route: Route; deckId?: string }) {
               {d.name}
             </Chip>
           ))}
-          {!adding && <Chip onClick={() => setAdding(true)}>+ Neues Fach</Chip>}
+          {!adding && <AddButton onClick={() => setAdding(true)}>Neues Fach</AddButton>}
         </div>
         {adding && <NewDeckForm onDone={() => setAdding(false)} onCreated={(id) => setPicked(id)} />}
       </section>
 
       {hasKey && (
-        <div className="mt-8 flex gap-2" role="group" aria-label="Weg wählen">
-          <Chip active={activeMode === 'gemini'} onClick={() => setMode('gemini')}>
-            Direkt mit Gemini
-          </Chip>
-          <Chip active={activeMode === 'chat'} onClick={() => setMode('chat')}>
-            Über den Chat
-          </Chip>
-        </div>
+        <Segmented
+          className="mt-8"
+          label="Weg"
+          value={activeMode}
+          onChange={setMode}
+          options={[
+            { value: 'gemini', label: 'Direkt mit Gemini' },
+            { value: 'chat', label: 'Über den Chat' },
+          ]}
+        />
       )}
 
       {activeMode === 'gemini' ? (
@@ -184,23 +187,24 @@ export function Import({ route, deckId }: { route: Route; deckId?: string }) {
               </span>
             )}
           </div>
-          <p className="mt-3 text-xs text-faint">
-            Text und Datei gehen direkt an Google ({settings.geminiModel}). Die Karten landen danach in „Prüfen“.
-          </p>
+          <p className="mt-3 text-xs text-faint">Geht an Google ({settings.geminiModel}). Danach prüfst du die Karten.</p>
         </section>
       ) : (
         <>
           <section className="mt-8">
             <h2 className="text-sm font-medium text-muted">2 · Prompt kopieren</h2>
-            <p className="mt-1 text-sm text-faint">
-              In Claude oder Gemini einfügen, dein Skript, deine Folien oder den Text der Webseite anhängen und abschicken.
-            </p>
-            <pre className="mt-3 max-h-40 overflow-auto whitespace-pre-wrap rounded-2xl bg-sunk p-4 text-xs leading-relaxed text-muted">
-              {prompt}
-            </pre>
+            <p className="mt-1 text-sm text-faint">In Claude oder Gemini einfügen, Material anhängen, abschicken.</p>
             <SecondaryButton className="mt-3 w-full" onClick={() => void copy()}>
               {copied ? 'Kopiert ✓' : 'Prompt kopieren'}
             </SecondaryButton>
+            <Disclosure className="mt-1" open={showPrompt} onToggle={() => setShowPrompt((o) => !o)}>
+              Prompt ansehen
+            </Disclosure>
+            {showPrompt && (
+              <pre className="fade-in mt-1 max-h-60 overflow-auto whitespace-pre-wrap rounded-2xl bg-sunk p-4 text-xs leading-relaxed text-muted">
+                {prompt}
+              </pre>
+            )}
           </section>
 
           <section className="mt-8">
@@ -216,11 +220,10 @@ export function Import({ route, deckId }: { route: Route; deckId?: string }) {
             />
             {!hasKey && (
               <p className="mt-3 text-xs text-faint">
-                Tipp: Mit einem eigenen Gemini-Key geht es auch ohne Kopieren –{' '}
+                Ohne Kopieren geht es mit einem Gemini-Key –{' '}
                 <Link to={{ name: 'settings' }} className="underline">
                   Einstellungen
                 </Link>
-                .
               </p>
             )}
           </section>
@@ -240,9 +243,6 @@ export function Import({ route, deckId }: { route: Route; deckId?: string }) {
           </Notice>
         </div>
       )}
-      <p className="mt-4 text-xs text-faint">
-        Neue Karten landen zuerst in „Prüfen“ – aktiv werden sie erst, wenn du sie durchgesehen hast.
-      </p>
     </Page>
   );
 }

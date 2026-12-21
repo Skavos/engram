@@ -38,11 +38,9 @@ export function GeminiSettings({ settings }: { settings: Settings }) {
 
   return (
     <section className="mt-6 rounded-3xl bg-surface p-6">
-      <h2 className="font-medium">Karten mit Gemini erstellen (optional)</h2>
+      <h2 className="font-medium">Karten mit Gemini (optional)</h2>
       <p className="mt-1 text-sm text-muted">
-        Mit deinem eigenen Gemini-API-Key erstellt Engram Karten direkt aus Text oder PDF – ohne Umweg über den Chat. Die
-        Karten landen trotzdem erst in „Prüfen“. Der Key bleibt nur auf diesem Gerät, kommt nicht ins Backup und geht nur
-        an Google.
+        Karten direkt aus Text oder PDF, ohne Umweg über den Chat. Der Key bleibt auf diesem Gerät.
       </p>
       {hasKey ? (
         <div className="mt-4 space-y-3">

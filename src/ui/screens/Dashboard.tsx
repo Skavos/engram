@@ -6,7 +6,7 @@ import { REENTRY_HINT } from '../../core/reentry';
 import { WEEK_TARGET_DAYS } from '../../core/stats';
 import { inFinalSprint, loadDashboard, type DashboardPlan } from '../plan';
 import { navigate, type Route } from '../router';
-import { Link, Notice, Page, PrimaryButton, SecondaryButton } from '../components/ui';
+import { Chip, Link, Notice, Page, PrimaryButton, SecondaryButton } from '../components/ui';
 import { WeekDots } from '../components/WeekDots';
 
 function examText(days: number): string {
@@ -78,7 +78,17 @@ export function Dashboard({ route }: { route: Route }) {
             ) : chosen ? (
               <>
                 <p className="text-sm text-muted">{chosen.kind === 'goal' ? 'Nächster Sprint' : 'Wenn du magst'}</p>
-                <p className="mt-1 font-read text-xl">{chosen.deck.name}</p>
+                {plan.options.length > 1 ? (
+                  <div className="mt-3 mb-2 flex flex-wrap gap-2" role="group" aria-label="Fach wählen">
+                    {plan.options.map((o) => (
+                      <Chip key={o.deck.id} active={o.deck.id === chosen.deck.id} onClick={() => setPick(o.deck.id)}>
+                        {o.deck.name}
+                      </Chip>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="mt-1 font-read text-xl">{chosen.deck.name}</p>
+                )}
                 <p className="text-sm text-muted">
                   {chosen.kind === 'goal'
                     ? `≈ ${chosen.minutes} Min. · ${chosen.count} ${chosen.count === 1 ? 'Karte' : 'Karten'}`
@@ -89,8 +99,7 @@ export function Dashboard({ route }: { route: Route }) {
                 )}
                 {inFinalSprint(chosen.deck, new Date()) && (
                   <p className="mt-3 text-sm text-muted">
-                    Endspurt vor der Klausur: Unsichere Karten kommen heute öfter dran – mit kleinen Pausen dazwischen
-                    wirkt es am besten.
+                    Endspurt: Unsichere Karten kommen heute öfter dran. Kleine Pausen dazwischen helfen.
                   </p>
                 )}
                 <PrimaryButton
@@ -99,23 +108,6 @@ export function Dashboard({ route }: { route: Route }) {
                 >
                   {chosen.kind === 'goal' ? 'Sprint starten' : `Extra-Runde (${chosen.count} Karten)`}
                 </PrimaryButton>
-                {plan.options.length > 1 && (
-                  <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Fach wählen">
-                    {plan.options.map((o) => (
-                      <button
-                        key={o.deck.id}
-                        type="button"
-                        onClick={() => setPick(o.deck.id)}
-                        aria-pressed={o.deck.id === chosen.deck.id}
-                        className={`min-h-12 rounded-full px-4 text-sm transition-colors duration-150 ${
-                          o.deck.id === chosen.deck.id ? 'bg-accent-soft text-ink' : 'text-faint'
-                        }`}
-                      >
-                        {o.deck.name}
-                      </button>
-                    ))}
-                  </div>
-                )}
               </>
             ) : (
               <>

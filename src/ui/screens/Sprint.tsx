@@ -8,7 +8,7 @@ import { navigate } from '../router';
 import { setLastSummary } from '../sessionStore';
 import { Markdown } from '../components/Markdown';
 import { CardAnswer, CardPrompt, successesOf } from '../components/CardFace';
-import { Menu, PrimaryButton, QuietButton } from '../components/ui';
+import { Disclosure, Menu, PrimaryButton, QuietButton, SecondaryButton } from '../components/ui';
 
 /** §5: „Lösung zeigen“ becomes fully active after ~1.5 s. */
 const REVEAL_DELAY_MS = 1500;
@@ -231,10 +231,10 @@ function CardView({
                   {keywords.trim() && (
                     <p className="mt-4 text-sm text-faint">Deine Stichworte: {keywords.trim()}</p>
                   )}
-                  {hasDetails && !details && (
-                    <QuietButton className="-ml-6 mt-2" onClick={() => setDetails(true)}>
+                  {hasDetails && (
+                    <Disclosure className="mt-2" open={details} onToggle={() => setDetails((d) => !d)}>
                       Erklärung &amp; Quelle
-                    </QuietButton>
+                    </Disclosure>
                   )}
                   {details && (
                     <div className="fade-in mt-4 space-y-2 text-muted">
@@ -273,6 +273,7 @@ function CardView({
                 </div>
               )}
               <PrimaryButton
+                big
                 className="w-full"
                 onClick={reveal}
                 aria-disabled={!ready}
@@ -283,25 +284,15 @@ function CardView({
             </>
           ) : (
             <div className="fade-in">
-              <div className="mb-2 flex justify-center gap-2">
+              <div className="grid grid-cols-2 gap-x-3">
                 <RateChip onClick={() => void rate(GRADES.hard)}>Mühsam</RateChip>
                 <RateChip onClick={() => void rate(GRADES.easy)}>Sofort da</RateChip>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  onClick={() => void rate(GRADES.again)}
-                  className="min-h-14 rounded-2xl border border-line bg-surface text-base font-medium text-ink transition-transform duration-150 ease-out active:scale-[0.98]"
-                >
+                <SecondaryButton big onClick={() => void rate(GRADES.again)}>
                   Noch nicht
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void rate(GRADES.good)}
-                  className="min-h-14 rounded-2xl bg-accent text-base font-medium text-accent-ink transition-transform duration-150 ease-out active:scale-[0.98]"
-                >
+                </SecondaryButton>
+                <PrimaryButton big onClick={() => void rate(GRADES.good)}>
                   Gewusst
-                </button>
+                </PrimaryButton>
               </div>
             </div>
           )}
@@ -316,7 +307,7 @@ function RateChip({ onClick, children }: { onClick: () => void; children: string
     <button
       type="button"
       onClick={onClick}
-      className="min-h-12 rounded-full px-4 text-sm text-muted transition-colors duration-150 hover:text-ink"
+      className="min-h-12 w-full rounded-full text-sm text-muted transition-colors duration-150 hover:text-ink"
     >
       {children}
     </button>

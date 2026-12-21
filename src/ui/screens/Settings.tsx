@@ -88,8 +88,7 @@ export function Settings({ route }: { route: Route }) {
           className="mt-4 h-12 w-full accent-[var(--accent)]"
         />
         <p className="text-sm text-muted">
-          Tagesziel ≈ {dailyGoal(minutes, cpm)} Karten (bei ≈ {cpm.toFixed(1).replace('.', ',')} Karten pro Minute). Mehr
-          geht immer – als Extra-Runde.
+          ≈ {dailyGoal(minutes, cpm)} Karten am Tag. Mehr geht immer.
         </p>
         {forecasts && forecasts.length > 0 && (
           <div className="mt-4 space-y-2 border-t border-line pt-4" aria-live="polite">
@@ -107,8 +106,7 @@ export function Settings({ route }: { route: Route }) {
               </div>
             ))}
             <p className="text-xs text-faint">
-              Geschätzter Anteil der Karten, die du am Klausurtag abrufen kannst (gewichtet). Noch nicht gelernte Karten
-              zählen als 0.
+              Geschätzter Anteil der Karten, die du am Klausurtag weißt.
             </p>
           </div>
         )}
@@ -117,7 +115,7 @@ export function Settings({ route }: { route: Route }) {
       <section className="mt-6 rounded-3xl bg-surface p-6">
         <h2 className="font-medium">Backup</h2>
         <p className="mt-1 text-sm text-muted">
-          Engram speichert alles nur auf diesem Gerät. Ein Backup sichert Fächer, Karten und Verlauf als Datei.
+          Alles liegt nur auf diesem Gerät. Sichere es ab und zu als Datei.
         </p>
         <p className="mt-2 text-sm text-faint">
           Letztes Backup: {settings.lastBackupAt ? dateFmt.format(settings.lastBackupAt) : 'noch keins'}
@@ -152,8 +150,8 @@ export function Settings({ route }: { route: Route }) {
           {persisted === null
             ? 'Dieser Browser meldet keinen Speicher-Status.'
             : persisted
-              ? 'Dauerhaft gespeichert ✓ – der Browser löscht deine Daten nicht von sich aus.'
-              : 'Noch nicht dauerhaft: Bei Platzmangel dürfte der Browser Daten entfernen. Installieren als App hilft meist.'}
+              ? 'Dauerhaft gespeichert ✓'
+              : 'Noch nicht dauerhaft – bei Platzmangel könnte der Browser Daten löschen.'}
         </p>
         {persisted === false && (
           <SecondaryButton className="mt-4 w-full" onClick={() => void requestPersistence().then(setPersisted)}>
