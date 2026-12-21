@@ -45,3 +45,27 @@ describe('Tagwechsel um 4 Uhr', () => {
     expect(r.days.at(-1)).toBe(true);
   });
 });
+
+import { activeTime, blockBudget, cardsForBudget, CARD_TIME_CAP_MS, goalTimeLeft, SPRINT_MINUTES } from '../goal';
+
+describe('Lernzeit (echte Minuten)', () => {
+  it('counts visible answer time, capped per card', () => {
+    expect(activeTime([10_000, 20_000], 8)).toBe(30_000);
+    expect(activeTime([10 * 60_000], 8)).toBe(CARD_TIME_CAP_MS);
+    // missing durations (old logs) are estimated from the pace
+    expect(activeTime([undefined], 6)).toBe(10_000);
+  });
+  it('reaches the goal by time, with a little slack', () => {
+    expect(goalTimeLeft(15, 14 * 60_000)).toBe(60_000);
+    expect(goalTimeLeft(15, 15 * 60_000 - 10_000)).toBe(0);
+  });
+  it('serves the goal in ≈ 5-minute blocks; the last one is what is left', () => {
+    expect(blockBudget(12 * 60_000)).toBe(SPRINT_MINUTES * 60_000);
+    expect(blockBudget(2 * 60_000)).toBe(2 * 60_000);
+    expect(blockBudget(40_000)).toBe(60_000);
+  });
+  it('keeps enough cards at hand to fill the time', () => {
+    expect(cardsForBudget(5 * 60_000, 8)).toBe(60);
+    expect(cardsForBudget(60_000, 2)).toBe(10);
+  });
+});

@@ -98,8 +98,8 @@ export function Done() {
               onClick={() => navigate({ name: 'sprint', deckId: nextBlock.deck.id, kind: 'goal' }, { replace: true })}
             >
               {nextBlock.deck.id === summary.deckId
-                ? `Weiter (≈ ${nextBlock.minutes} Min.)`
-                : `Weiter mit ${nextBlock.deck.name} (≈ ${nextBlock.minutes} Min.)`}
+                ? `Weiter (${nextBlock.minutes} Min.)`
+                : `Weiter mit ${nextBlock.deck.name} (${nextBlock.minutes} Min.)`}
             </PrimaryButton>
             <QuietButton className="mt-1 w-full" onClick={() => navigate({ name: 'home' }, { replace: true })}>
               Später weiter

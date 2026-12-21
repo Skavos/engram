@@ -1,10 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { GRADES, isNew, type Grade } from '../../core/scheduler';
-import { createSession, currentCardId, isFinished, recordAnswer, skipCurrent, type SessionKind, type SessionState } from '../../core/session';
+import {
+  createSession,
+  currentCardId,
+  isFinished,
+  recordAnswer,
+  skipCurrent,
+  wrapUp,
+  type SessionKind,
+  type SessionState,
+} from '../../core/session';
+import { cardTime, shownMinutes } from '../../core/goal';
 import type { Card, Deck } from '../../core/types';
 import { isLeech } from '../../core/leech';
 import { recordReview, setSuspended, uid } from '../../db/repo';
-import { deckMetric, loadDayContext, sessionQueue } from '../plan';
+import { deckMetric, goalBudget, loadDayContext, sessionQueue } from '../plan';
 import { navigate } from '../router';
 import { setLastSummary } from '../sessionStore';
 import { Markdown } from '../components/Markdown';
@@ -21,7 +31,33 @@ interface Loaded {
   cards: Map<string, Card>;
   session: SessionState;
   before: ReturnType<typeof deckMetric>;
-  startedAt: number;
+  cpm: number;
+  /** Goal blocks end by real minutes; extra rounds by their 10 cards. */
+  budgetMs: number | null;
+  /** Learning time so far (visible time per card, capped). */
+  activeMs: number;
+  /** Progress never steps back (a missed card coming back adds to the queue). */
+  progress: number;
+}
+
+/** Time a card is actually on screen – a tab or app switch in between does not count. */
+function useVisibleClock(): () => number {
+  const acc = useRef(0);
+  const since = useRef<number | null>(document.visibilityState === 'visible' ? performance.now() : null);
+  useEffect(() => {
+    const onChange = () => {
+      const now = performance.now();
+      if (document.visibilityState === 'visible') {
+        if (since.current === null) since.current = now;
+      } else if (since.current !== null) {
+        acc.current += now - since.current;
+        since.current = null;
+      }
+    };
+    document.addEventListener('visibilitychange', onChange);
+    return () => document.removeEventListener('visibilitychange', onChange);
+  }, []);
+  return useCallback(() => acc.current + (since.current !== null ? performance.now() - since.current : 0), []);
 }
 
 /** Keep the screen on while thinking about a card (no dimming mid-answer). */
@@ -68,7 +104,10 @@ export function Sprint({ deckId, kind }: { deckId: string; kind: SessionKind }) 
         cards: new Map(deckCards.map((c) => [c.id, c])),
         session: createSession(uid(), deck.id, kind, cards.map((c) => c.id)),
         before: deckMetric(deck, deckCards, ctx.now),
-        startedAt: Date.now(),
+        cpm: ctx.cpm,
+        budgetMs: kind === 'goal' ? goalBudget(ctx) : null,
+        activeMs: 0,
+        progress: 0,
       });
     })();
     return () => {
@@ -83,7 +122,7 @@ export function Sprint({ deckId, kind }: { deckId: string; kind: SessionKind }) 
       deckName: s.deck.name,
       kind: session.kind,
       answered: session.answers.length,
-      minutes: Math.max(1, Math.round((Date.now() - s.startedAt) / 60_000)),
+      minutes: shownMinutes(s.activeMs),
       metricLabel: s.before.label,
       before: s.before.value,
       after: after.value,
@@ -112,19 +151,24 @@ export function Sprint({ deckId, kind }: { deckId: string; kind: SessionKind }) 
   if (!card) return <div className="min-h-full" />;
 
   const s = state;
-  const progress = s.session.position / Math.max(1, s.session.queue.length);
 
   return (
     <CardView
       key={`${s.session.position}:${card.id}`}
       card={card}
-      progress={progress}
+      progress={s.progress}
       onRate={async (grade, durationMs) => {
-        const updated = await recordReview(card.id, grade, s.session.id, durationMs);
+        const updated = await recordReview(card.id, grade, s.session.id, Math.round(durationMs));
         s.cards.set(updated.id, updated);
-        const session = recordAnswer(s.session, card.id, grade);
-        if (isFinished(session)) finish(s, session);
-        else setState({ ...s, session });
+        const activeMs = s.activeMs + cardTime(durationMs, s.cpm);
+        let session = recordAnswer(s.session, card.id, grade);
+        // Time is up: end after this card (one final repeat of a missed card at most).
+        if (s.budgetMs !== null && activeMs >= s.budgetMs) session = wrapUp(session);
+        const byCards = session.position / Math.max(1, session.queue.length);
+        const byTime = s.budgetMs !== null ? activeMs / s.budgetMs : 0;
+        const next = { ...s, session, activeMs, progress: Math.min(1, Math.max(s.progress, byCards, byTime)) };
+        if (isFinished(session)) finish(next, session);
+        else setState(next);
       }}
       onEdit={() => navigate({ name: 'cardEdit', id: card.id })}
       onSuspend={async () => {
@@ -153,7 +197,7 @@ function CardView({
   onSuspend: () => void;
   onQuit: () => void;
 }) {
-  const shownAt = useRef(Date.now());
+  const visibleMs = useVisibleClock();
   const busy = useRef(false);
   const [ready, setReady] = useState(false);
   const [revealed, setRevealed] = useState(false);
@@ -176,7 +220,7 @@ function CardView({
       if (busy.current) return;
       busy.current = true;
       try {
-        await onRate(grade, Date.now() - shownAt.current);
+        await onRate(grade, visibleMs());
       } finally {
         busy.current = false;
       }

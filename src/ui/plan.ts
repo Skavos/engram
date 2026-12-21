@@ -6,7 +6,17 @@ import { Rating, State } from '../core/scheduler';
 import { addDays, calendarDaysBetween } from '../core/time';
 import { examTarget, isFinalSprint } from '../core/priority';
 import { forecastExamRecall, type Forecast } from '../core/forecast';
-import { cardsPerMinute, dailyGoal, estimateMinutes, newCardsPerDay, sprintSize } from '../core/goal';
+import {
+  activeTime,
+  blockBudget,
+  cardsForBudget,
+  cardsPerMinute,
+  dailyGoal,
+  estimateMinutes,
+  goalTimeLeft,
+  newCardsPerDay,
+  shownMinutes,
+} from '../core/goal';
 import { isReentry } from '../core/reentry';
 import { buildDayQueue, buildExtraRound, type QueueMode } from '../core/queue';
 import { dueByEndOfTomorrow, meanRetention, weekRhythm } from '../core/stats';
@@ -24,8 +34,13 @@ export interface DayContext {
   cards: Card[];
   logsToday: ReviewLogEntry[];
   cpm: number;
+  /** Cards per day the daily minutes amount to (for new-card quota and exam planning). */
   goal: number;
   doneToday: number;
+  /** Learning time today (visible answer time, capped per card). */
+  activeMsToday: number;
+  /** What is left of today's goal in ms; 0 = goal reached. */
+  timeLeftMs: number;
   newAllowed: number;
   reentry: boolean;
   /** Cards rated Good/Easy today – excluded from extra rounds. */
@@ -52,7 +67,13 @@ export async function loadDayContext(now = new Date()): Promise<DayContext> {
     undefined,
   );
   const lastBeforeToday = firstToday ? undefined : settings.lastActiveAt;
+  const activeMsToday = activeTime(
+    logsToday.map((l) => l.durationMs),
+    cpm,
+  );
   return {
+    activeMsToday,
+    timeLeftMs: goalTimeLeft(settings.dailyMinutes, activeMsToday),
     now,
     settings,
     decks,
@@ -86,11 +107,22 @@ export function goalQueue(ctx: DayContext, deck: Deck): { cards: Card[]; mode: Q
     now: ctx.now,
     exam: deckExam(deck, ctx.now),
     reentry: ctx.reentry,
-    // the goal is served in ≈ 5-minute blocks
-    limit: Math.min(sprintSize(ctx.cpm), Math.max(0, ctx.goal - ctx.doneToday)),
+    // The goal is served in blocks of real minutes; the block ends by time (Sprint),
+    // so keep more cards at hand than the minutes are likely to need.
+    limit: ctx.timeLeftMs === 0 ? 0 : cardsForBudget(goalBudget(ctx), ctx.cpm),
     newAllowed: ctx.newAllowed,
     dailyTarget: ctx.goal,
   });
+}
+
+/** Time budget of the next goal block (≈ 5 min or what is left of today's goal). */
+export function goalBudget(ctx: DayContext): number {
+  return blockBudget(ctx.timeLeftMs);
+}
+
+/** Minutes shown for a goal block: the budget – or less, if fewer cards are waiting. */
+function goalBlockMinutes(ctx: DayContext, count: number): number {
+  return shownMinutes(Math.min(goalBudget(ctx), (count * 60_000) / ctx.cpm));
 }
 
 export function extraQueue(ctx: DayContext, deck: Deck): Card[] {
@@ -142,12 +174,12 @@ export async function loadDashboard(now = new Date()): Promise<DashboardPlan> {
   const goalOptions: PlanOption[] = ctx.decks
     .map((deck) => {
       const count = goalQueue(ctx, deck).cards.length;
-      return { deck, kind: 'goal' as const, count, minutes: estimateMinutes(count, ctx.cpm) };
+      return { deck, kind: 'goal' as const, count, minutes: goalBlockMinutes(ctx, count) };
     })
     .filter((o) => o.count > 0)
     .sort(byPriority);
 
-  const goalReached = ctx.doneToday >= ctx.goal || goalOptions.length === 0;
+  const goalReached = ctx.timeLeftMs === 0 || goalOptions.length === 0;
   const options = goalReached
     ? ctx.decks
         .map((deck) => {
@@ -173,7 +205,7 @@ export async function loadDashboard(now = new Date()): Promise<DashboardPlan> {
 
   return {
     hasCards: ctx.cards.length > 0,
-    goalMinutesLeft: estimateMinutes(Math.max(0, ctx.goal - ctx.doneToday), ctx.cpm),
+    goalMinutesLeft: ctx.timeLeftMs === 0 ? 0 : shownMinutes(ctx.timeLeftMs),
     goalReached,
     reentry: ctx.reentry && !goalReached,
     options,
@@ -211,11 +243,11 @@ export async function weekNow(now = new Date()) {
 /** After a block: is there more of today's goal? Prefers the same deck. */
 export async function nextGoalBlock(preferDeckId: string, now = new Date()): Promise<PlanOption | null> {
   const ctx = await loadDayContext(now);
-  if (ctx.doneToday >= ctx.goal) return null;
+  if (ctx.timeLeftMs === 0) return null;
   const decks = [...ctx.decks].sort((a, b) => (a.id === preferDeckId ? -1 : b.id === preferDeckId ? 1 : 0));
   for (const deck of decks) {
     const count = goalQueue(ctx, deck).cards.length;
-    if (count > 0) return { deck, kind: 'goal', count, minutes: estimateMinutes(count, ctx.cpm) };
+    if (count > 0) return { deck, kind: 'goal', count, minutes: goalBlockMinutes(ctx, count) };
   }
   return null;
 }

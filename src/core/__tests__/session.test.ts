@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Rating, type Grade } from 'ts-fsrs';
-import { createSession, currentCardId, isFinished, layoutSession, MAX_SEEN, recordAnswer, RELEARN_GAP, skipCurrent, type SessionState } from '../session';
+import { createSession, currentCardId, isFinished, layoutSession, MAX_SEEN, recordAnswer, RELEARN_GAP, skipCurrent, wrapUp, type SessionState } from '../session';
 import { retrievability } from '../scheduler';
 import type { SchedCard } from '../types';
 import { newCard, reviewCard, T0 } from './helpers';
@@ -117,5 +117,23 @@ describe('In-session relearning', () => {
     expect(s.answers.filter((x) => x.cardId === 'a').map((x) => x.grade).slice(0, 3)).toEqual([Rating.Again, Rating.Again, Rating.Good]);
     const never = play(createSession('s', 'd', 'goal', q), { a: [Rating.Again] });
     expect(never.answers.filter((x) => x.cardId === 'a').length).toBe(MAX_SEEN);
+  });
+});
+
+describe('wrapUp (Zeit um)', () => {
+  it('ends right after the current answer when nothing was missed', () => {
+    let s = createSession('s', 'd', 'goal', ['a', 'b', 'c']);
+    s = recordAnswer(s, 'a', Rating.Good);
+    s = wrapUp(s);
+    expect(isFinished(s)).toBe(true);
+  });
+  it('still ends on a repeat of a missed card', () => {
+    let s = createSession('s', 'd', 'goal', ['a', 'b', 'c', 'd']);
+    s = recordAnswer(s, 'a', Rating.Again);
+    s = recordAnswer(s, 'b', Rating.Good);
+    s = wrapUp(s);
+    expect(currentCardId(s)).toBe('a');
+    s = recordAnswer(s, 'a', Rating.Good);
+    expect(isFinished(s)).toBe(true);
   });
 });

@@ -195,3 +195,12 @@ export function recordAnswer(s: SessionState, cardId: string, grade: Grade): Ses
   }
   return withFinalRepeat({ ...s, answers, failed, queue, position });
 }
+
+/**
+ * Time is up (a block of real minutes): end after the card just answered – except for one
+ * final repeat of a missed card, so the session still does not end on a mistake (§3.6).
+ */
+export function wrapUp(s: SessionState): SessionState {
+  if (s.position >= s.queue.length) return s;
+  return withFinalRepeat({ ...s, queue: s.queue.slice(0, s.position) });
+}

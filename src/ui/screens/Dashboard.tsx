@@ -93,7 +93,9 @@ export function Dashboard({ route }: { route: Route }) {
                   <p className="font-read text-xl">{chosen.deck.name}</p>
                 )}
                 <p className="text-sm text-muted">
-                  {chosen.count} {chosen.count === 1 ? 'Karte' : 'Karten'} · {chosen.minutes} Min.
+                  {chosen.kind === 'goal'
+                    ? `${chosen.minutes} Min.`
+                    : `${chosen.count} ${chosen.count === 1 ? 'Karte' : 'Karten'} · ≈ ${chosen.minutes} Min.`}
                 </p>
                 {inFinalSprint(chosen.deck, new Date()) && (
                   <p className="mt-3 text-sm text-muted">
