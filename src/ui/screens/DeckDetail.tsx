@@ -73,7 +73,7 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
       </p>
       {examEdit !== null && (
         <form
-          className="fade-in mt-4 space-y-3 rounded-3xl bg-surface p-6"
+          className="fade-in mt-4 space-y-3 rounded-2xl border border-line bg-surface p-6"
           onSubmit={(e) => {
             e.preventDefault();
             void updateDeck(id, { examDate: examEdit || undefined }).then(() => setExamEdit(null));

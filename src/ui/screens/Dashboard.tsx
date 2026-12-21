@@ -71,7 +71,7 @@ export function Dashboard({ route }: { route: Route }) {
             </Notice>
           )}
 
-          <section className="rounded-3xl bg-surface p-6">
+          <section className="rounded-2xl border border-line bg-surface p-6">
             {!plan.hasCards ? (
               <EmptyStart />
             ) : chosen ? (

@@ -18,6 +18,22 @@
   --container-measure: 65ch;
 }
 
+/* Literata, latin subset only (precached, works offline). OFL-1.1 */
+@font-face {
+  font-family: 'Literata';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 900;
+  src: url('../../node_modules/@fontsource-variable/literata/files/literata-latin-wght-normal.woff2') format('woff2-variations');
+}
+@font-face {
+  font-family: 'Literata';
+  font-style: italic;
+  font-display: swap;
+  font-weight: 200 900;
+  src: url('../../node_modules/@fontsource-variable/literata/files/literata-latin-wght-italic.woff2') format('woff2-variations');
+}
+
 html,
 body,
 #root {
@@ -50,7 +66,8 @@ button {
 .card-text {
   font-family: var(--font-read);
   font-size: 1.1875rem;
-  line-height: 1.55;
+  line-height: 1.6;
+  font-optical-sizing: auto;
   overflow-wrap: anywhere;
 }
 .card-text p {
@@ -91,8 +108,12 @@ button {
 .card-text strong {
   font-weight: inherit;
   color: var(--ink);
-  background: linear-gradient(transparent 55%, var(--mark) 55%);
-  padding: 0 1px;
+  background: linear-gradient(transparent 52%, var(--mark) 52%, var(--mark) 92%, transparent 92%);
+  padding: 0 2px;
+  margin: 0 -1px;
+  border-radius: 2px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 .card-text .katex-display {
   margin: var(--s-1) 0;

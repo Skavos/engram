@@ -66,7 +66,7 @@ export function NewDeckForm({ onDone, onCreated }: { onDone: () => void; onCreat
   };
   return (
     <form
-      className="fade-in mt-4 space-y-4 rounded-3xl bg-surface p-6"
+      className="fade-in mt-4 space-y-4 rounded-2xl border border-line bg-surface p-6"
       onSubmit={(e) => {
         e.preventDefault();
         void submit();

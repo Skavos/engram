@@ -5,15 +5,19 @@ import { getSettings, recentDurations, updateSettings } from '../../db/repo';
 import { exportBackup, restoreBackup } from '../../db/backup';
 import { cardsPerMinute, dailyGoal, DAILY_MINUTES_MAX, DAILY_MINUTES_MIN } from '../../core/goal';
 import { dayKey } from '../../core/time';
-import { Header, Notice, Page, SecondaryButton } from '../components/ui';
+import { Disclosure, Header, Notice, Page, SecondaryButton, Segmented } from '../components/ui';
+import { getTheme, setTheme, type ThemeChoice } from '../theme';
 import { isPersisted, requestPersistence } from '../storage';
 import { GeminiSettings } from '../components/GeminiSettings';
+import { MemoryParams } from '../components/MemoryParams';
 import type { Route } from '../router';
 import { examForecasts, loadDayContext, type ExamForecast, type ForecastBase } from '../plan';
 
 const dateFmt = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
 
 export function Settings({ route }: { route: Route }) {
+  const [theme, setThemeState] = useState<ThemeChoice>(getTheme);
+  const [advanced, setAdvanced] = useState(false);
   const settings = useLiveQuery(() => getSettings());
   const [cpm, setCpm] = useState<number | null>(null);
   const [minutes, setMinutes] = useState<number | null>(null);
@@ -69,7 +73,7 @@ export function Settings({ route }: { route: Route }) {
     <Page route={route}>
       <Header title="Einstellungen" />
 
-      <section className="mt-4 rounded-3xl bg-surface p-6">
+      <section className="mt-4 rounded-2xl border border-line bg-surface p-6">
         <label htmlFor="minutes" className="flex items-baseline justify-between">
           <span className="font-medium">Lernzeit pro Tag</span>
           <span className="font-read text-xl">{minutes} Min.</span>
@@ -109,7 +113,25 @@ export function Settings({ route }: { route: Route }) {
         )}
       </section>
 
-      <section className="mt-6 rounded-3xl bg-surface p-6">
+      <section className="mt-6 rounded-2xl border border-line bg-surface p-6">
+        <h2 className="font-medium">Darstellung</h2>
+        <Segmented
+          className="mt-3"
+          label="Darstellung"
+          value={theme}
+          onChange={(t) => {
+            setTheme(t);
+            setThemeState(t);
+          }}
+          options={[
+            { value: 'system', label: 'Automatisch' },
+            { value: 'light', label: 'Hell' },
+            { value: 'dark', label: 'Dunkel' },
+          ]}
+        />
+      </section>
+
+      <section className="mt-6 rounded-2xl border border-line bg-surface p-6">
         <h2 className="font-medium">Backup</h2>
         <p className="mt-1 text-sm text-muted">
           Alles liegt nur auf diesem Gerät. Sichere es ab und zu als Datei.
@@ -141,7 +163,7 @@ export function Settings({ route }: { route: Route }) {
 
       <GeminiSettings settings={settings} />
 
-      <section className="mt-6 rounded-3xl bg-surface p-6">
+      <section className="mt-6 rounded-2xl border border-line bg-surface p-6">
         <h2 className="font-medium">Speicher</h2>
         <p className="mt-1 text-sm text-muted">
           {persisted === null
@@ -154,6 +176,17 @@ export function Settings({ route }: { route: Route }) {
           <SecondaryButton className="mt-4 w-full" onClick={() => void requestPersistence().then(setPersisted)}>
             Dauerhaft speichern anfragen
           </SecondaryButton>
+        )}
+      </section>
+
+      <section className="mt-6 px-2">
+        <Disclosure open={advanced} onToggle={() => setAdvanced((o) => !o)}>
+          Erweitert
+        </Disclosure>
+        {advanced && (
+          <div className="fade-in">
+            <MemoryParams settings={settings} />
+          </div>
         )}
       </section>
 

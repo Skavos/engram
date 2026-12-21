@@ -1,28 +1,28 @@
 /*
  * Design tokens – warm paper, Light + Dark (follows the system).
- * 8-pt grid, max. 2 typefaces (system serif for card text, system sans for UI),
+ * 8-pt grid, max. 2 typefaces (Literata for card text, system sans for UI),
  * transitions 150–250 ms ease-out, reduced motion respected.
  */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
 
-  /* Light – paper */
-  --paper: #f6f1e7;
-  --surface: #fbf8f1;
-  --surface-sunk: #efe8da;
-  --ink: #2b2620;
-  --ink-muted: #675e52;
-  --ink-faint: #716759; /* ≥ 4.5:1 on all light surfaces */
-  --line: #e2d8c6;
-  --accent: #35604f;
-  --accent-ink: #fbf8f1;
-  --accent-soft: #dfe8e0;
-  --mark: #f0e2b6;
-  --progress: #d8cdb9;
+  /* Light – Papier & Tinte: warm paper, blue-black ink, Königsblau accent */
+  --paper: #f7f3ea;
+  --surface: #fdfbf6;
+  --surface-sunk: #efe9dc;
+  --ink: #1f2228;
+  --ink-muted: #565a62;
+  --ink-faint: #66686d; /* ≥ 4.5:1 on all light surfaces */
+  --line: #e2dccf;
+  --accent: #2a4a9e; /* Königsblau – fountain-pen ink */
+  --accent-ink: #fdfbf6;
+  --accent-soft: #e3e8f6;
+  --mark: rgba(244, 201, 62, 0.38); /* Textmarker for the Kernbegriff */
+  --progress: #c3cce8;
 
-  /* Typography */
+  /* Typography: Literata (reading) + system sans (UI) */
   --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
-  --font-read: 'Iowan Old Style', 'Noto Serif', Georgia, 'Times New Roman', serif;
+  --font-read: 'Literata', 'Iowan Old Style', 'Noto Serif', Georgia, serif;
 
   /* 8-pt grid */
   --s-1: 8px;
@@ -42,21 +42,38 @@
   --t-slow: 250ms;
 }
 
+/* Dark – Nachtschreibtisch. Follows the system unless chosen in the settings. */
 @media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #1c1a17;
-    --surface: #24211d;
-    --surface-sunk: #181614;
-    --ink: #ece5d8;
-    --ink-muted: #b3a998;
-    --ink-faint: #9a907f;
-    --line: #38332c;
-    --accent: #93c2ab;
-    --accent-ink: #15201b;
-    --accent-soft: #263630;
-    --mark: rgba(226, 194, 112, 0.2);
-    --progress: #3d3730;
+  :root:not([data-theme='light']) {
+    --paper: #15171b;
+    --surface: #1d2025;
+    --surface-sunk: #111316;
+    --ink: #ece8e0;
+    --ink-muted: #b5b1a9;
+    --ink-faint: #9a968f;
+    --line: #2c3037;
+    --accent: #9db2f5;
+    --accent-ink: #0e1533;
+    --accent-soft: #232c47;
+    --mark: rgba(242, 198, 72, 0.26);
+    --progress: #3a4360;
+    color-scheme: dark;
   }
+}
+:root[data-theme='dark'] {
+  --paper: #15171b;
+  --surface: #1d2025;
+  --surface-sunk: #111316;
+  --ink: #ece8e0;
+  --ink-muted: #b5b1a9;
+  --ink-faint: #9a968f;
+  --line: #2c3037;
+  --accent: #9db2f5;
+  --accent-ink: #0e1533;
+  --accent-soft: #232c47;
+  --mark: rgba(242, 198, 72, 0.26);
+  --progress: #3a4360;
+  color-scheme: dark;
 }
 
 @media (prefers-reduced-motion: reduce) {

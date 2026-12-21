@@ -37,7 +37,7 @@ export function GeminiSettings({ settings }: { settings: Settings }) {
   };
 
   return (
-    <section className="mt-6 rounded-3xl bg-surface p-6">
+    <section className="mt-6 rounded-2xl border border-line bg-surface p-6">
       <h2 className="font-medium">Karten mit Gemini (optional)</h2>
       <p className="mt-1 text-sm text-muted">
         Karten direkt aus Text oder PDF, ohne Umweg über den Chat. Der Key bleibt auf diesem Gerät.
