@@ -1,5 +1,6 @@
 import { createRng } from './rng';
-import { addDays, addMs } from './time';
+import { addDays, addMs, dayKey } from './time';
+import type { Grade } from './scheduler';
 import { rate } from './scheduler';
 import { isFinalSprint, orderByExamPriority, orderFinalSprint, ratingDistribution } from './priority';
 import { eligibleCards } from './queue';
@@ -42,26 +43,36 @@ export function forecastExamRecall(input: ForecastInput): Forecast {
     for (let d = 0; ; d++) {
       const t = addDays(now, d);
       if (t.getTime() >= exam.getTime()) break;
-      const capacity = d === 0 ? input.todayRemaining : perDay;
+      let capacity = d === 0 ? input.todayRemaining : perDay;
       if (capacity <= 0) continue;
-      const ordered = isFinalSprint(t, exam)
-        ? orderFinalSprint(local, t, exam)
-        : orderByExamPriority(eligibleCards(local, t), t, exam, { dailyTarget: perDay });
-      ordered.slice(0, capacity).forEach((c, k) => {
-        const tt = addMs(t, k * 7_500);
-        let u = rng();
-        let grade = ratingDistribution(c.fsrs, tt).at(-1)![0];
-        for (const [g, p] of ratingDistribution(c.fsrs, tt)) {
-          if (u < p) {
-            grade = g;
-            break;
-          }
-          u -= p;
-        }
-        c.fsrs = rate(c.fsrs, grade, tt).card;
-      });
+      // Normal days: one pass over the due cards. Final sprint: a pass every hour
+      // (cards may come back the same day) until the day's amount is used up.
+      for (let pass = 0, tp = t; pass < 16 && capacity > 0; pass++, tp = addMs(tp, 3600_000)) {
+        if (tp.getTime() >= exam.getTime() || dayKey(tp) !== dayKey(t)) break;
+        const final = isFinalSprint(tp, exam);
+        if (!final && pass > 0) break;
+        const ordered = final
+          ? orderFinalSprint(local, tp, exam)
+          : orderByExamPriority(eligibleCards(local, tp), tp, exam, { dailyTarget: perDay });
+        const batch = ordered.slice(0, capacity);
+        capacity -= batch.length;
+        batch.forEach((c, k) => {
+          const tt = addMs(tp, k * 7_500);
+          c.fsrs = rate(c.fsrs, sampleGrade(c, tt, rng), tt).card;
+        });
+      }
     }
     total += meanRetention(local, exam, true) ?? 0;
   }
   return { withPlan: total / seeds.length, withoutReview };
+}
+
+function sampleGrade(c: SchedCard, at: Date, rng: () => number): Grade {
+  const dist = ratingDistribution(c.fsrs, at);
+  let u = rng();
+  for (const [g, p] of dist) {
+    if (u < p) return g;
+    u -= p;
+  }
+  return dist.at(-1)![0];
 }

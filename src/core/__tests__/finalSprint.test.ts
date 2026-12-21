@@ -93,3 +93,16 @@ describe('Live-Prognose (Phase 2)', () => {
     expect(ms).toBeLessThan(3000);
   });
 });
+
+describe('Live-Prognose im Endspurt', () => {
+  it('counts same-day repeats when the exam is tomorrow', () => {
+    const afternoon = new Date(2027, 0, 4, 13, 0);
+    const exam = new Date(2027, 0, 5, 8, 0);
+    const cards: SchedCard[] = Array.from({ length: 20 }, (_, i) => newCard(`n${i}`, { weight: 2, createdAt: addMs(T0, i) }));
+    cards.forEach((c, k) => {
+      c.fsrs = rate(c.fsrs, k % 2 ? Rating.Good : Rating.Again, addMs(afternoon, k * 8_000)).card;
+    });
+    const f = forecastExamRecall({ cards, now: addMs(afternoon, 60_000), exam, perDay: 60, todayRemaining: 60 });
+    expect(f.withPlan).toBeGreaterThan(f.withoutReview);
+  });
+});
