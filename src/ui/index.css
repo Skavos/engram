@@ -143,6 +143,53 @@ button {
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
 }
+/* Images from Anki imports: whole picture visible, never wider than the text column */
+.card-text .card-img {
+  display: block;
+  max-width: 100%;
+  max-height: 60vh;
+  height: auto;
+  margin: var(--s-1) 0;
+  border-radius: var(--radius-sm);
+}
+/* White scans glare on the dark page – dim them a little (not in light mode). */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .card-text .card-img {
+    filter: brightness(0.85);
+  }
+}
+:root[data-theme='dark'] .card-text .card-img {
+  filter: brightness(0.85);
+}
+.card-text .card-img:not([src]) {
+  min-height: 3rem;
+  background: var(--surface-sunk);
+}
+.card-text p:has(> .card-img:only-child) {
+  margin-bottom: var(--s-1);
+}
+/* Tables (e.g. overviews from Anki): scroll sideways instead of squeezing */
+.card-text table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  margin: var(--s-1) 0;
+  font-size: 0.875em;
+  line-height: 1.45;
+}
+.card-text th,
+.card-text td {
+  border: 1px solid var(--line);
+  padding: 6px 10px;
+  text-align: left;
+  vertical-align: top;
+  min-width: 6rem;
+}
+.card-text th {
+  font-weight: 600;
+  background: var(--surface-sunk);
+}
 .card-text .katex-display {
   margin: var(--s-1) 0;
   overflow-x: auto;

@@ -176,3 +176,12 @@ Kurz prüfen und im Commit/PR-Text abhaken: Abschnitt 5 eingehalten? Etwas aus A
     - Keine tägliche Erinnerung: ohne Server nicht zu einer festen Zeit zuverlässig; der Wenn-dann-Plan ersetzt sie.
     - Kein „Vorab raten“ (Material kommt erst nach der Vorlesung) und keine Pause nach überraschenden Fehlern („Noch nicht“ fällt erst nach dem Lesen der Antwort) – ausprobiert und auf Wunsch wieder entfernt.
   - Kein Stichwort-Feld vor dem Aufdecken (5, auf Wunsch): ungenutzt und auf dem Handy mühsam; verdeckter Abruf (innerlich festlegen) wirkt fürs Behalten so gut wie geschriebener (Smith, Roediger & Karpicke 2013). Die 1,5-s-Verzögerung von „Lösung zeigen“ bleibt.
+  - Anki-Import (4, auf Wunsch): Import → „Karten aus Anki übernehmen“ liest `.apkg`/`.colpkg` (neues und altes Format) und den Textexport.
+    - Anki-Karten gehen **ohne Prüf-Schritt** direkt in die Fächer: Es sind eigene, schon gelernte Karten, keine KI-Rohkarten (6.4 bleibt für KI-Karten bestehen).
+    - Lernstand (S, D, Fälligkeit), Verlauf und Aussetzung wie in Anki; fehlt der FSRS-Zustand, wird der Verlauf mit ts-fsrs nachgerechnet. Tag `Klausurfrage` → Gewicht 3, sonst 1. Oberster Stapel = Fach, Unterstapel bzw. kleine Kopfzeile = Thema.
+    - `Card.ankiKey?` (Notiz-GUID#Karte): Ein zweiter Import ergänzt neue Karten und in Anki geänderte Texte; Lernstand und eigene Korrekturen in der App bleiben (`ankiHash?` = Text beim letzten Import). Kam eine Karte zuerst nur als Text, holt das Stapelpaket Lernstand und Bilder nach, solange sie hier noch nicht gelernt wurde.
+    - FSRS-Parameter des meistgenutzten Stapelprofils werden übernommen, außer die App hat schon selbst nachjustiert. Ab 1000 Bewertungen wird gleich nachjustiert.
+    - Lückentext = Frage mit Lücke, Antwort = nur die Lücke. Bildverdeckung = zwei fertige Bilder; beim Aufdecken wird das Bild an Ort und Stelle ersetzt. Kein neuer Kartentyp.
+    - Tabelle `media` (Dexie v2) für Bilder (> 200 KB auf ≤ 1600 px WebP); Backup-Version 2 enthält sie, Version 1 bleibt lesbar.
+    - Abhängigkeiten: `sql.js` (SQLite lesen), `fflate` (ZIP), `fzstd` (Zstandard im neuen Anki-Format) – nur beim Import geladen, WASM nicht vorab gecacht.
+    - Test-Dateien enthalten nur erfundene Inhalte, nie eigene Karten (öffentliches Repo).

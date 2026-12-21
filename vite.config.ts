@@ -66,7 +66,7 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         // The optimiser (≈ 1.7 MB) runs about once a month and is fetched only then.
-        globIgnores: ['**/fsrs-binding*', '**/optimizer.worker*'],
+        globIgnores: ['**/fsrs-binding*', '**/optimizer.worker*', '**/sql-wasm*'],
         navigateFallback: `${base}index.html`,
       },
     }),

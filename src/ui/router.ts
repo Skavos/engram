@@ -10,6 +10,7 @@ export type Route =
   | { name: 'cardNew'; deckId: string }
   | { name: 'cardEdit'; id: string }
   | { name: 'import'; deckId?: string }
+  | { name: 'anki' }
   | { name: 'review' }
   | { name: 'settings' };
 
@@ -32,6 +33,8 @@ export function parseHash(hash: string): Route {
       return { name: 'import', deckId: b };
     case 'review':
       return { name: 'review' };
+    case 'anki':
+      return { name: 'anki' };
     case 'settings':
       return { name: 'settings' };
     default:
@@ -60,6 +63,8 @@ export function href(r: Route): string {
       return r.deckId ? `#/import/${e(r.deckId)}` : '#/import';
     case 'review':
       return '#/review';
+    case 'anki':
+      return '#/anki';
     case 'settings':
       return '#/settings';
   }

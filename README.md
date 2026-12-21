@@ -12,6 +12,22 @@ npm test         # Vitest (src/core/__tests__)
 npm run build    # Typecheck + Produktions-Build nach dist/
 ```
 
-Deploy: Push auf `main` → GitHub Actions (`.github/workflows/deploy.yml`) → GitHub Pages
+## Aus Anki übernehmen
+
+1. Anki am Computer: *Datei → Exportieren …*, Format **Anki-Stapelpaket (.apkg)**, „Alle Stapel“,
+   Häkchen bei **Einschließlich Zeitplanung** und **Einschließlich Medien** (gern auch *Stapelprofile* –
+   darin stecken die FSRS-Parameter).
+2. Datei aufs Handy bringen (z. B. Google Drive) und in der App unter
+   *Import → Karten aus Anki übernehmen* auswählen. Dafür kurz online sein.
+
+Übernommen werden Fächer (oberster Stapel), Themen, Lernstand (Stabilität, Schwierigkeit, Fälligkeit),
+der ganze Verlauf, ausgesetzte Karten, Bilder, Tabellen, Formeln, Lückentexte und Bildverdeckungen.
+Das Schlagwort `Klausurfrage` wird zu „sehr wichtig“. Ein zweiter Import ergänzt neue Karten und
+geänderte Texte; der Lernstand in der App bleibt. Der Textexport (.txt) geht auch, enthält aber
+weder Lernstand noch Bilder. Töne werden nicht übernommen.
+
+## Deploy
+
+Push auf `main` → GitHub Actions (`.github/workflows/deploy.yml`) → GitHub Pages
 unter https://skavos.github.io/engram/. In den Repo-Einstellungen muss unter
 *Pages → Build and deployment → Source* „GitHub Actions“ gewählt sein.

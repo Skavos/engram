@@ -70,6 +70,24 @@ md.renderer.rules.math_inline = (tokens, idx) => tex(tokens[idx]!.content, false
 md.renderer.rules.math_block_inline = (tokens, idx) => tex(tokens[idx]!.content, true);
 md.renderer.rules.math_block = (tokens, idx) => tex(tokens[idx]!.content, true);
 
+/**
+ * Images: only own media (from an Anki import) – the file is looked up in IndexedDB after
+ * rendering (see media.ts). External URLs are not loaded: the app works offline and leaks nothing.
+ */
+md.renderer.rules.image = (tokens, idx) => {
+  const t = tokens[idx]!;
+  const src = String(t.attrGet('src') ?? '');
+  if (!src || /^(https?:|data:|blob:)/i.test(src)) return '';
+  let name = src;
+  try {
+    name = decodeURI(src);
+  } catch {
+    /* keep as is */
+  }
+  const alt = md.utils.escapeHtml(t.content || '');
+  return `<img class="card-img" data-media="${md.utils.escapeHtml(name)}" alt="${alt}" decoding="async">`;
+};
+
 const cache = new Map<string, string>();
 
 export function renderMarkdown(src: string): string {
@@ -84,6 +102,11 @@ export function renderMarkdown(src: string): string {
 
 /** Plain-text preview for lists (strips markdown/LaTeX markers). */
 export function plainPreview(src: string, max = 120): string {
-  const t = src.replace(/\$\$?([^$]*)\$\$?/g, '$1').replace(/[*_`#>]/g, '').replace(/\s+/g, ' ').trim();
+  const t = src
+    .replace(/!\[[^\]]*\]\((?:<[^>]*>|[^)]*)\)/g, ' [Bild] ')
+    .replace(/^\|?\s*-{3,}.*$/gm, '')
+    .replace(/^\|\s*(.*?)\s*\|\s*$/gm, (_a, row: string) => `${row.replace(/\s*(?<!\\)\|\s*/g, ' · ')};`)
+    .replace(/\\\|/g, '|')
+    .replace(/\$\$?([^$]*)\$\$?/g, '$1').replace(/[*_`#>]/g, '').replace(/\s+/g, ' ').trim().replace(/;$/, '');
   return t.length > max ? `${t.slice(0, max - 1)}…` : t;
 }

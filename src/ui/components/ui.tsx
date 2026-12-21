@@ -151,7 +151,7 @@ const NAV: Array<{ label: string; route: Route; match: string[]; icon: ReactNode
   {
     label: 'Import',
     route: { name: 'import' },
-    match: ['import', 'review'],
+    match: ['import', 'review', 'anki'],
     icon: icon(<path d="M12 4v10m0 0l-4-4m4 4l4-4M5 15v2.5A2.5 2.5 0 007.5 20h9a2.5 2.5 0 002.5-2.5V15" />),
   },
   {

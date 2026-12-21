@@ -45,6 +45,10 @@ export interface Card {
   createdAt: Date;
   /** fsrs.lapses when the card was last edited or confirmed („Passt so“) – see core/leech. */
   lapseBaseline?: number;
+  /** `guid#ord` of the Anki card it came from – a second import updates instead of duplicating. */
+  ankiKey?: string;
+  /** Fingerprint of the text as last imported from Anki – own edits here survive a re-import. */
+  ankiHash?: string;
 }
 
 /** ts-fsrs ReviewLog + Zuordnung zu Karte/Session. */

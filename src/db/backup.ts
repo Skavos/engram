@@ -3,7 +3,8 @@ import { configureScheduler } from '../core/scheduler';
 import { db } from './db';
 
 export const BACKUP_FORMAT = 'engram-backup';
-export const BACKUP_VERSION = 1;
+/** v2: media (images) as base64. v1 backups still restore. */
+export const BACKUP_VERSION = 2;
 
 const date = z.union([z.string(), z.number(), z.date()]).transform((v, ctx) => {
   const d = v instanceof Date ? v : new Date(v);
@@ -58,6 +59,8 @@ const backupSchema = z.object({
       suspended: z.boolean(),
       createdAt: date,
       lapseBaseline: z.number().optional(),
+      ankiKey: z.string().optional(),
+      ankiHash: z.string().optional(),
     }),
   ),
   reviewLogs: z.array(
@@ -91,6 +94,9 @@ const backupSchema = z.object({
       importedAt: date,
     }),
   ),
+  media: z
+    .array(z.object({ name: z.string(), type: z.string(), data: z.string() }))
+    .optional(),
   settings: z.object({
     dailyMinutes: z.number(),
     lastActiveAt: optDate,
@@ -110,12 +116,13 @@ export type Backup = z.input<typeof backupSchema>;
 
 /** Complete data export (§7). The Gemini key stays on the device and is not exported. */
 export async function exportBackup(now = new Date()): Promise<string> {
-  const [decks, cards, logs, drafts, settingsRow] = await Promise.all([
+  const [decks, cards, logs, drafts, settingsRow, media] = await Promise.all([
     db.decks.toArray(),
     db.cards.toArray(),
     db.reviewLogs.toArray(),
     db.drafts.toArray(),
     db.settings.get('settings'),
+    db.media.toArray(),
   ]);
   const backup = {
     format: BACKUP_FORMAT,
@@ -125,6 +132,7 @@ export async function exportBackup(now = new Date()): Promise<string> {
     cards,
     reviewLogs: logs.map(({ id: _id, ...rest }) => rest),
     drafts,
+    media: media.map((m) => ({ name: m.name, type: m.type, data: toBase64(m.bytes) })),
     settings: {
       dailyMinutes: settingsRow?.dailyMinutes ?? 15,
       lastActiveAt: settingsRow?.lastActiveAt,
@@ -164,8 +172,13 @@ export async function restoreBackup(json: string): Promise<RestoreResult> {
   const current = await db.settings.get('settings');
   const keepKey = current?.geminiApiKey;
   const keepModel = current?.geminiModel;
-  await db.transaction('rw', [db.decks, db.cards, db.reviewLogs, db.drafts, db.settings], async () => {
+  await db.transaction('rw', [db.decks, db.cards, db.reviewLogs, db.drafts, db.settings, db.media], async () => {
     await Promise.all([db.decks.clear(), db.cards.clear(), db.reviewLogs.clear(), db.drafts.clear()]);
+    // Backups before v2 carry no images: keep the ones on the device.
+    if (b.media) {
+      await db.media.clear();
+      await db.media.bulkPut(b.media.map((m) => ({ name: m.name, type: m.type, bytes: fromBase64(m.data) })));
+    }
     await db.decks.bulkAdd(b.decks);
     await db.cards.bulkAdd(b.cards);
     await db.reviewLogs.bulkAdd(b.reviewLogs);
@@ -174,4 +187,17 @@ export async function restoreBackup(json: string): Promise<RestoreResult> {
   });
   configureScheduler(b.settings.fsrsWeights);
   return { ok: true, cards: b.cards.length, decks: b.decks.length };
+}
+
+function toBase64(bytes: Uint8Array): string {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+function fromBase64(data: string): Uint8Array {
+  const s = atob(data);
+  const out = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+  return out;
 }

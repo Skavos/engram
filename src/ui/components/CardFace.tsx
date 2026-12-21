@@ -14,8 +14,26 @@ export function successesOf(fsrs?: { reps: number; lapses: number }): number {
   return fsrs ? Math.max(0, fsrs.reps - fsrs.lapses) : 0;
 }
 
-/** Question side. */
-export function CardPrompt({ card, successes }: { card: FaceCard; successes: number }) {
+const IMAGE = /!\[[^\]]*\]\((?:<[^>]+>|[^)\s]+)\)/g;
+
+/**
+ * Picture cards (e.g. image occlusion from Anki): the answer is the same picture uncovered.
+ * While learning it replaces the question picture in place instead of appearing below it.
+ */
+export function revealsInPlace(card: FaceCard): boolean {
+  if ((card.cardType ?? 'basic') !== 'basic') return false;
+  const back = card.back.trim();
+  const backImages = back.match(IMAGE) ?? [];
+  return backImages.length === 1 && backImages[0] === back && (card.front.match(IMAGE) ?? []).length > 0;
+}
+
+function withAnswerPicture(card: FaceCard): string {
+  const last = [...card.front.matchAll(IMAGE)].pop()!;
+  return card.front.slice(0, last.index) + card.back.trim() + card.front.slice(last.index! + last[0].length);
+}
+
+/** Question side. `revealed` only matters for picture cards (see revealsInPlace). */
+export function CardPrompt({ card, successes, revealed = false }: { card: FaceCard; successes: number; revealed?: boolean }) {
   if (card.cardType === 'method') {
     return (
       <div>
@@ -47,7 +65,7 @@ export function CardPrompt({ card, successes }: { card: FaceCard; successes: num
       </div>
     );
   }
-  return <Markdown text={card.front} />;
+  return <Markdown text={revealed && revealsInPlace(card) ? withAnswerPicture(card) : card.front} />;
 }
 
 /** Answer side (shown below the question, never flipped). */

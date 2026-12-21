@@ -18,7 +18,7 @@ import { deckMetric, goalBudget, loadDayContext, sessionQueue } from '../plan';
 import { navigate } from '../router';
 import { getFreshCards, setLastSummary } from '../sessionStore';
 import { Markdown } from '../components/Markdown';
-import { CardAnswer, CardPrompt, successesOf } from '../components/CardFace';
+import { CardAnswer, CardPrompt, revealsInPlace, successesOf } from '../components/CardFace';
 import { Disclosure, Menu, PrimaryButton, QuietButton, SecondaryButton } from '../components/ui';
 
 /** §5: „Lösung zeigen“ becomes fully active after ~1.5 s. */
@@ -265,6 +265,7 @@ function CardView({
 
   // While learning only the explanation matters; the source stays in the editor and in „Prüfen“.
   const hasDetails = !!card.explanation;
+  const inPlace = revealsInPlace(card);
 
   return (
     <div className="flex min-h-full flex-col">
@@ -297,7 +298,7 @@ function CardView({
 
         <div className="fade-in flex-1 pb-6">
           {isNew(card.fsrs) && <p className="mb-2 text-xs uppercase tracking-wider text-faint">Neu</p>}
-          <CardPrompt card={card} successes={successesOf(card.fsrs)} />
+          <CardPrompt card={card} successes={successesOf(card.fsrs)} revealed={revealed} />
 
           <div
             className="grid transition-[grid-template-rows] duration-200 ease-out"
@@ -305,9 +306,9 @@ function CardView({
             aria-hidden={!revealed}
           >
             <div className="overflow-hidden">
-              {revealed && (
-                <div className="fade-in mt-6 border-t border-line pt-6">
-                  <CardAnswer card={card} successes={successesOf(card.fsrs)} />
+              {revealed && (!inPlace || hasDetails) && (
+                <div className={`fade-in ${inPlace ? 'mt-2' : 'mt-6 border-t border-line pt-6'}`}>
+                  {!inPlace && <CardAnswer card={card} successes={successesOf(card.fsrs)} />}
                   {hasDetails && (
                     <Disclosure className="mt-2" open={details} onToggle={() => setDetails((d) => !d)}>
                       Erklärung

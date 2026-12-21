@@ -4,7 +4,7 @@ import { db } from '../../db/db';
 import { addDrafts, getSettings } from '../../db/repo';
 import { importPrompt, parseImport } from '../../db/importSchema';
 import { fileToBase64, GeminiError, generateCards, MAX_FILE_BYTES, type Material } from '../../ai/gemini';
-import { navigate, type Route } from '../router';
+import { href, navigate, type Route } from '../router';
 import { AddButton, Chip, Disclosure, Header, inputClass, Notice, Page, PrimaryButton, QuietButton, Segmented, SecondaryButton } from '../components/ui';
 import { NewDeckForm } from './Decks';
 
@@ -295,6 +295,15 @@ export function Import({ route, deckId }: { route: Route; deckId?: string }) {
           </Notice>
         </div>
       )}
+      <a
+        href={href({ name: 'anki' })}
+        className="mt-10 flex min-h-12 items-center justify-between border-t border-line pt-2 text-sm font-medium text-muted transition-colors duration-150 hover:text-ink"
+      >
+        Karten aus Anki übernehmen
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M9 6l6 6-6 6" />
+        </svg>
+      </a>
     </Page>
   );
 }

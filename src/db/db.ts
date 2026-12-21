@@ -14,6 +14,13 @@ export interface DraftCard {
   importedAt: Date;
 }
 
+/** An image a card shows (from an Anki import), referenced in the text as `![](<name>)`. */
+export interface MediaRow {
+  name: string;
+  type: string;
+  bytes: Uint8Array;
+}
+
 export interface SettingsRow extends Settings {
   key: 'settings';
 }
@@ -21,6 +28,7 @@ export interface SettingsRow extends Settings {
 /**
  * Schema history – migrations are additive only (§7: never destructive).
  * v1: initial schema.
+ * v2: media (images from Anki imports).
  */
 export class EngramDB extends Dexie {
   decks!: EntityTable<Deck, 'id'>;
@@ -28,6 +36,7 @@ export class EngramDB extends Dexie {
   reviewLogs!: EntityTable<ReviewLogEntry, 'id'>;
   drafts!: EntityTable<DraftCard, 'id'>;
   settings!: EntityTable<SettingsRow, 'key'>;
+  media!: EntityTable<MediaRow, 'name'>;
 
   constructor(name = 'engram') {
     super(name);
@@ -38,6 +47,7 @@ export class EngramDB extends Dexie {
       drafts: 'id, deckId, importedAt',
       settings: 'key',
     });
+    this.version(2).stores({ media: 'name' });
   }
 }
 
