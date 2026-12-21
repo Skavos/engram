@@ -146,3 +146,6 @@ Kurz prüfen und im Commit/PR-Text abhaken: Abschnitt 5 eingehalten? Etwas aus A
   - R mit echter Zeit über `forgetting_curve` statt `get_retrievability` (3.3)
   - Datenmodell-Ergänzungen: `topic`, `durationMs`, `lastBackupAt`, Tabelle `drafts` (2)
   - Bildschirm bleibt im Sprint an (Wake Lock); neue Karte blendet in 200 ms ein (5)
+  - Kartentypen (Phase 3): `Card.cardType?: 'basic' | 'method' | 'steps'` und `steps?: string[]` (2). Lösungsweg-Karten verdecken nicht nur den letzten Schritt, sondern nach und nach mehr (Backward Fading: verdeckt = min(n−1, 1 + ⌊Erfolge/2⌋)) – lernpsychologisch besser als ein fixer letzter Schritt.
+  - MINT-Fächer bekommen einen Zusatz zur Prompt-Vorlage (Methode erkennen + Lösungsweg); die Vorlage aus 4 selbst bleibt unverändert.
+  - Gemini (Phase 3): `Settings.geminiModel?`; das Modell wird aus der Modell-Liste des eigenen Keys gewählt (neuestes Flash zuerst), Key nur im Header `x-goog-api-key`, nicht im Backup-Export.
