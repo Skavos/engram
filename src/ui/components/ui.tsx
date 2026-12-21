@@ -3,20 +3,27 @@ import { href, type Route } from '../router';
 
 type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { children: ReactNode };
 
+type SizedProps = BtnProps & { big?: boolean };
+
 const base =
-  'inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-6 text-base font-medium transition-[opacity,background-color,transform] duration-200 ease-out active:scale-[0.98] disabled:active:scale-100';
+  'inline-flex items-center justify-center gap-2 rounded-2xl px-6 text-base font-medium transition-[opacity,background-color,transform] duration-200 ease-out active:scale-[0.98] disabled:active:scale-100';
 
 /** The one prominent action of a screen. */
-export function PrimaryButton({ className = '', ...p }: BtnProps) {
-  return <button type="button" {...p} className={`${base} bg-accent text-accent-ink ${className}`} />;
+const h = (big?: boolean) => (big ? 'min-h-14' : 'min-h-12');
+
+/** The one prominent action of a screen. `big` = answer/decision buttons in the thumb zone. */
+export function PrimaryButton({ className = '', big, ...p }: SizedProps) {
+  return <button type="button" {...p} className={`${base} ${h(big)} bg-accent text-accent-ink ${className}`} />;
 }
 
-export function SecondaryButton({ className = '', ...p }: BtnProps) {
-  return <button type="button" {...p} className={`${base} border border-line bg-surface text-ink ${className}`} />;
+/** Equal-ranked alternatives and regular actions. */
+export function SecondaryButton({ className = '', big, ...p }: SizedProps) {
+  return <button type="button" {...p} className={`${base} ${h(big)} border border-line bg-surface text-ink ${className}`} />;
 }
 
-export function QuietButton({ className = '', ...p }: BtnProps) {
-  return <button type="button" {...p} className={`${base} text-muted ${className}`} />;
+/** Way out / less important alternative. */
+export function QuietButton({ className = '', big, ...p }: SizedProps) {
+  return <button type="button" {...p} className={`${base} ${h(big)} text-muted ${className}`} />;
 }
 
 export function Chip({ className = '', active = false, ...p }: BtnProps & { active?: boolean }) {
@@ -104,11 +111,47 @@ export function Header({ title, back, menu }: { title?: string; back?: Route; me
   );
 }
 
-const NAV: Array<{ label: string; route: Route; match: string[] }> = [
-  { label: 'Heute', route: { name: 'home' }, match: ['home', 'done'] },
-  { label: 'Fächer', route: { name: 'decks' }, match: ['decks', 'deck', 'cardNew', 'cardEdit'] },
-  { label: 'Import', route: { name: 'import' }, match: ['import', 'review'] },
-  { label: 'Einstellungen', route: { name: 'settings' }, match: ['settings'] },
+const icon = (d: ReactNode) => (
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {d}
+  </svg>
+);
+
+const NAV: Array<{ label: string; route: Route; match: string[]; icon: ReactNode }> = [
+  {
+    label: 'Heute',
+    route: { name: 'home' },
+    match: ['home', 'done'],
+    icon: icon(
+      <>
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 3v1.5M12 19.5V21M3 12h1.5M19.5 12H21M5.6 5.6l1.1 1.1M17.3 17.3l1.1 1.1M5.6 18.4l1.1-1.1M17.3 6.7l1.1-1.1" />
+      </>,
+    ),
+  },
+  {
+    label: 'Fächer',
+    route: { name: 'decks' },
+    match: ['decks', 'deck', 'cardNew', 'cardEdit'],
+    icon: icon(
+      <>
+        <rect x="4" y="8" width="16" height="12" rx="2.5" />
+        <path d="M7 5h10" />
+      </>,
+    ),
+  },
+  {
+    label: 'Import',
+    route: { name: 'import' },
+    match: ['import', 'review'],
+    icon: icon(<path d="M12 4v10m0 0l-4-4m4 4l4-4M5 15v2.5A2.5 2.5 0 007.5 20h9a2.5 2.5 0 002.5-2.5V15" />),
+  },
+  {
+    label: 'Einstellungen',
+    route: { name: 'settings' },
+    match: ['settings'],
+    icon: icon(<path d="M4 7h9m4 0h3M4 17h3m4 0h9M15 5v4M9 15v4" />),
+  },
 ];
 
 export function Page({
@@ -130,7 +173,7 @@ export function Page({
         <div className="sticky bottom-0 z-10 border-t border-line/60 bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
           {footer && <div className="mx-auto w-full max-w-measure px-6 pt-4 pb-2">{footer}</div>}
           {nav && (
-            <nav className="mx-auto flex w-full max-w-measure justify-around px-2" aria-label="Hauptnavigation">
+            <nav className="mx-auto flex w-full max-w-measure px-2 pb-1" aria-label="Hauptnavigation">
               {NAV.map((n) => {
                 const active = n.match.includes(route.name);
                 return (
@@ -138,10 +181,17 @@ export function Page({
                     key={n.label}
                     href={href(n.route)}
                     aria-current={active ? 'page' : undefined}
-                    className={`flex min-h-12 flex-1 items-center justify-center text-sm transition-colors duration-150 ${
-                      active ? 'font-medium text-ink' : 'text-faint'
+                    className={`flex min-h-16 flex-1 flex-col items-center justify-center gap-1 text-xs transition-colors duration-150 ${
+                      active ? 'font-medium text-ink' : 'text-muted'
                     }`}
                   >
+                    <span
+                      className={`flex h-8 w-14 items-center justify-center rounded-full transition-colors duration-150 ${
+                        active ? 'bg-accent-soft' : ''
+                      }`}
+                    >
+                      {n.icon}
+                    </span>
                     {n.label}
                   </a>
                 );
@@ -151,6 +201,98 @@ export function Page({
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * Everything that opens more content in place looks the same: muted text + chevron.
+ */
+export function Disclosure({
+  open,
+  onToggle,
+  children,
+  className = '',
+}: {
+  open: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      aria-expanded={open}
+      onClick={onToggle}
+      className={`-ml-1 inline-flex min-h-12 items-center gap-1 px-1 text-sm font-medium text-muted transition-colors duration-150 hover:text-ink ${className}`}
+    >
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+        className={`transition-transform duration-200 ease-out ${open ? 'rotate-90' : ''}`}
+      >
+        <path d="M9 6l6 6-6 6" />
+      </svg>
+      {children}
+    </button>
+  );
+}
+
+/** Switches between views of the same thing (not a value of the item – that is a Chip). */
+export function Segmented<T extends string>({
+  options,
+  value,
+  onChange,
+  label,
+  className = '',
+}: {
+  options: Array<{ value: T; label: string; disabled?: boolean }>;
+  value: T;
+  onChange: (v: T) => void;
+  label: string;
+  className?: string;
+}) {
+  return (
+    <div role="tablist" aria-label={label} className={`flex rounded-2xl bg-sunk p-1 ${className}`}>
+      {options.map((o) => {
+        const active = o.value === value;
+        return (
+          <button
+            key={o.value}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            disabled={o.disabled}
+            onClick={() => onChange(o.value)}
+            className={`min-h-11 flex-1 rounded-xl px-3 text-sm transition-colors duration-150 ease-out disabled:opacity-40 ${
+              active ? 'bg-surface font-medium text-ink shadow-sm' : 'text-muted'
+            }`}
+          >
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Creates something new – dashed, so it never reads as a selectable option. */
+export function AddButton({ className = '', children, ...p }: BtnProps) {
+  return (
+    <button
+      type="button"
+      {...p}
+      className={`inline-flex min-h-12 items-center justify-center gap-1 rounded-full border border-dashed border-line px-4 text-sm text-muted transition-colors duration-150 hover:text-ink ${className}`}
+    >
+      <span aria-hidden="true">+</span>
+      {children}
+    </button>
   );
 }
 
