@@ -168,3 +168,11 @@ Kurz prüfen und im Commit/PR-Text abhaken: Abschnitt 5 eingehalten? Etwas aus A
   - Fortschrittslinie im Sprint (5): sitzt in der Kopfzeile neben ⋯ (nicht am Bildschirmrand) und zählt beantwortete Karten, nicht Sekunden – Zeitdruck stört das Abrufen. Geplant = Blockminuten × eigenes Tempo; vor dem echten Blockende höchstens 95 %.
   - Schrift: nichts unter 13 px; Textfelder wachsen mit dem Inhalt.
   - Kontraste: Text ≥ 4,5:1, bedeutungstragende Umrisse (`--line-strong`) ≥ 3:1 in Hell und Dunkel, geprüft per Test.
+  - Umsetzung UX-Leitfaden §6 (Dez. 2026, auf Wunsch; Prüfbericht `docs/UX-PRUEFUNG.md`):
+    - Wenn-dann-Plan: `Settings.studyCue?`, `studyCueAsked?`; einmalige Frage nach der ersten Session, danach eine ruhige Zeile „In der Bahn → ein Sprint“ auf der Startseite; änderbar in den Einstellungen.
+    - Wochenrhythmus (5) zählt die Kalenderwoche Mo–So (Lerntage ab 4:00) statt der letzten 7 Tage – jeder Montag ist ein Neustart (Fresh Start), innerhalb der Woche Zielgradient. Kommende Tage blass, nie „verpasst“.
+    - Lernbilanz unter Einstellungen → Erweitert: tatsächliche Trefferquote vs. Ziel 0,9 (ab 30 Wiederholungen), Lerntage/Woche, Minuten/Lerntag, Anteil hakender Karten. Keine Punkte, kein Ranking.
+    - Vorab raten (Pretesting): Fach → ⋯; bis zu 10 neue Karten eines Themas raten, ohne Bewertung und ohne Eintrag in FSRS.
+    - Hyperkorrektur (3.6): „Noch nicht“ auf einer Karte mit R ≥ 0,85 hält die Karte kurz an (Erklärung offen, „Weiter“), sonst kein Extra-Tipp.
+    - Rückkehr: Abschluss nach Re-Entry „Schön, dass du wieder da bist.“
+    - Keine tägliche Erinnerung: ohne Server nicht zu einer festen Zeit zuverlässig; der Wenn-dann-Plan ersetzt sie.

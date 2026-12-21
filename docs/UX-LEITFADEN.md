@@ -148,20 +148,26 @@ Mythen. Growth-Mindset-Interventionen wirken im Mittel nur sehr schwach (Sisk et
 | Minimum Information, Qualität | Kein Direktimport; Prüfen in 10er-Blöcken, Gewicht 1×/2×/3× |
 | Kontrolle & Freiheit | Extra-Runden jederzeit; „Später weiter“; Karte im Prüfen korrigierbar |
 
-### Kandidaten (nicht beschlossen – erst mit dem Nutzer abstimmen)
+### Umgesetzt aus den Kandidaten (Dezember 2026)
 
-1. **Wenn-dann-Plan beim Einrichten:** einmal fragen „Wann lernst du meist?“ (nach der Vorlesung,
-   in der Bahn, abends) und den Tagesziel-Hinweis daran koppeln. Stärkster belegter Gewohnheits-Hebel.
-2. **Kalibrierung sichtbar machen:** gelegentlich (Einstellungen → Erweitert oder Abschluss) „Tatsächlich
-   gewusst: 88 % · Ziel 90 %“. Zeigt Kompetenz (SDT) und deckt Flüssigkeits-Illusion auf.
-3. **Pretesting für neue Themen:** neue Karten eines Themas einmal *vor* dem Lernen raten lassen
-   (ohne Bewertung in FSRS) – sinnvoll vor einer Vorlesung.
-4. **Wochenanfang als Neustart:** montags eine ruhige Zeile „Neue Woche – 0 von 5“ statt der alten
-   Woche (Fresh Start), nur wenn die letzte Woche unter dem Ziel lag.
-5. **Erinnerung gebündelt, optional:** höchstens eine pro Tag zur gewählten Zeit, nur wenn heute noch
-   nicht gelernt; nie mit Zahlen. (PWA-Benachrichtigungen brauchen Erlaubnis – bewusst entscheiden.)
-6. **Fehler als Info, nicht als Wertung:** bei „Noch nicht“ auf einer zuvor sicheren Karte (hohe
-   Überraschung) Erklärung automatisch aufklappen – nutzt die Hyperkorrektur.
+Mit dem Nutzer abgestimmt; Prüfergebnisse in [`UX-PRUEFUNG.md`](UX-PRUEFUNG.md).
+
+| Kandidat | Umsetzung | Prinzip |
+|---|---|---|
+| 1. Wenn-dann-Plan | Nach der ersten Session einmal „Wann passt dein Sprint am besten?“ (Nach dem Frühstück · In der Bahn · Nach der Vorlesung · Abends · eigener Moment). Danach steht auf der Startseite ruhig „In der Bahn → ein Sprint“. Änderbar unter Einstellungen → Dein Lernmoment. Nie wieder gefragt. | Gollwitzer & Sheeran 2006; Fogg (Auslöser) |
+| 2. Kalibrierung sichtbar | Einstellungen → Erweitert → **Lernbilanz** (letzte 4 Wochen): „Tatsächlich gewusst 88 % · Ziel 90 %“ (ab 30 Wiederholungen), Lerntage pro Woche, Minuten pro Lerntag vs. Ziel, Anteil hakender Karten – je eine ruhige Zeile, keine Wertung. | SDT (Kompetenz), Flüssigkeits-Illusion, §7-Kennzahlen |
+| 3. Pretesting | Fach → ⋯ → „Neue Karten vorab raten“: Thema wählen (erstes noch ungelerntes vorausgewählt), bis zu 10 neue Karten raten, optional eigene Vermutung tippen, Lösung ansehen. Keine Bewertung, kein Eintrag in FSRS – die Karten bleiben neu. | Richland, Kornell & Kao 2009; Generation Effect |
+| 4. Wochenanfang als Neustart | Wochenrhythmus zählt die **Kalenderwoche** (Mo–So, Lerntage ab 4:00) statt der letzten 7 Tage: jeden Montag frisch, innerhalb der Woche steigt die Zahl auf 5 zu. Kommende Tage sind nur blass umrandet, nicht „verpasst“. Ohne Extra-Text – der strukturelle Neustart wirkt, Wortspiele kaum. | Dai, Milkman & Riis 2014; Zielgradient |
+| 6. Fehler als Info | „Noch nicht“ auf einer Karte mit R ≥ 0,85 (sollte sitzen): die Karte bleibt kurz stehen, Erklärung aufgeklappt, eine Zeile „Überraschend? Gerade solche Fehler merkt man sich danach gut.“, dann „Weiter“. Nur bei solchen Überraschungen, sonst kein Extra-Tipp. | Hyperkorrektur (Butterfield & Metcalfe 2001), Feedback (Butler & Roediger 2008) |
+| Rückkehr belohnen | Erste Session nach ≥ 3 Tagen Pause endet mit „Schön, dass du wieder da bist.“ | Milkman et al. 2021 |
+
+### Bewusst nicht umgesetzt
+
+- **5. Tägliche Erinnerung:** Eine PWA ohne Server kann keine Benachrichtigung zu einer festen Uhrzeit
+  zuverlässig auslösen (Notification Triggers sind eingestellt; Periodic Background Sync feuert, wann der
+  Browser will – womöglich nachts). Eine Erinnerung zur falschen Zeit ist genau das Dauerfeuer, das man
+  wegwischt. Der Wenn-dann-Plan koppelt den Sprint stattdessen an einen echten Moment des Tages – der
+  stärker belegte Hebel, ohne Berechtigung. Neu prüfen, falls je ein Sync-Server dazukommt.
 
 ## 7. Wie man prüft, ob Engram gut ist
 
