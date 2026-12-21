@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
 import { createDeck } from '../../db/repo';
 import type { DeckKind } from '../../core/types';
+import { calendarDaysBetween, dayKey, examMoment } from '../../core/time';
 import { navigate, type Route } from '../router';
 import { Chip, Field, Header, inputClass, Link, Page, PrimaryButton, QuietButton } from '../components/ui';
 
@@ -37,7 +38,10 @@ export function Decks({ route }: { route: Route }) {
             <Link to={{ name: 'deck', id: deck.id }} className="flex min-h-16 items-center justify-between gap-4 py-3">
               <span>
                 <span className="block font-read text-lg">{deck.name}</span>
-                <span className="block text-sm text-faint">{KIND_LABEL[deck.kind]}</span>
+                <span className="block text-sm text-faint">
+                  {KIND_LABEL[deck.kind]}
+                  {deck.examDate ? ` · Klausur ${formatExam(deck.examDate)}` : ''}
+                </span>
               </span>
               <span className="text-sm text-muted">
                 {count} {count === 1 ? 'Karte' : 'Karten'}
@@ -53,9 +57,10 @@ export function Decks({ route }: { route: Route }) {
 export function NewDeckForm({ onDone, onCreated }: { onDone: () => void; onCreated?: (id: string) => void }) {
   const [name, setName] = useState('');
   const [kind, setKind] = useState<DeckKind>('theorie');
+  const [exam, setExam] = useState('');
   const submit = async () => {
     if (!name.trim()) return;
-    const deck = await createDeck(name, kind);
+    const deck = await createDeck(name, kind, exam || undefined);
     onDone();
     if (onCreated) onCreated(deck.id);
     else navigate({ name: 'deck', id: deck.id });
@@ -78,6 +83,9 @@ export function NewDeckForm({ onDone, onCreated }: { onDone: () => void; onCreat
           </Chip>
         ))}
       </div>
+      <Field label="Klausur- oder Testdatum (optional)" hint="Dann lernt Engram gezielt auf diesen Tag hin.">
+        <input type="date" className={inputClass} value={exam} min={dayKey(new Date())} onChange={(e) => setExam(e.target.value)} />
+      </Field>
       <div className="flex gap-2">
         <PrimaryButton type="submit" className="flex-1" disabled={!name.trim()}>
           Anlegen
@@ -86,4 +94,16 @@ export function NewDeckForm({ onDone, onCreated }: { onDone: () => void; onCreat
       </div>
     </form>
   );
+}
+
+const examFmt = new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: 'numeric', month: 'long' });
+
+export function formatExam(iso: string, now = new Date()): string {
+  const m = examMoment(iso);
+  if (!m) return iso;
+  const days = calendarDaysBetween(now, m);
+  if (days === 0) return 'heute';
+  if (days === 1) return 'morgen';
+  if (days < 0) return `war am ${examFmt.format(m)}`;
+  return `${examFmt.format(m)} (in ${days} Tagen)`;
 }

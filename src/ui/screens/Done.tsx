@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { NOTHING_LEFT_TEXT } from '../../core/queue';
 import { WEEK_TARGET_DAYS } from '../../core/stats';
-import { extraQueue, loadDayContext, tomorrowPreview, weekNow } from '../plan';
+import { extraQueue, loadDayContext, nextGoalBlock, tomorrowPreview, weekNow, type PlanOption } from '../plan';
 import { navigate } from '../router';
 import { getLastSummary } from '../sessionStore';
 import { WeekDots } from '../components/WeekDots';
@@ -14,11 +14,13 @@ export function Done() {
   const [tomorrow, setTomorrow] = useState<{ cards: number; minutes: number } | null>(null);
   const [week, setWeek] = useState<{ days: boolean[]; count: number } | null>(null);
   const [nothingLeft, setNothingLeft] = useState(false);
+  const [nextBlock, setNextBlock] = useState<PlanOption | null | undefined>(undefined);
 
   useEffect(() => {
     void tomorrowPreview().then(setTomorrow);
     void weekNow().then(setWeek);
-  }, []);
+    if (summary) void nextGoalBlock(summary.deckId).then(setNextBlock);
+  }, [summary]);
 
   useEffect(() => {
     if (!summary) navigate({ name: 'home' }, { replace: true });
@@ -39,7 +41,7 @@ export function Done() {
     <div className="mx-auto flex min-h-full max-w-measure flex-col px-6">
       <div className="flex-1 pt-16">
         <p className="text-sm text-faint">{summary.deckName}</p>
-        <h1 className="mt-1 font-read text-3xl">Gut gemacht.</h1>
+        <h1 className="mt-1 font-read text-3xl">{nextBlock ? 'Block geschafft.' : 'Gut gemacht.'}</h1>
         <p className="mt-2 text-muted">
           {summary.answered} {summary.answered === 1 ? 'Karte' : 'Karten'} in etwa {summary.minutes} Min.
         </p>
@@ -69,7 +71,7 @@ export function Done() {
               </dd>
             </div>
           )}
-          {tomorrow && (
+          {tomorrow && !nextBlock && (
             <div>
               <dt className="text-sm text-faint">Morgen</dt>
               <dd className="mt-1 text-lg">
@@ -83,6 +85,32 @@ export function Done() {
       </div>
 
       <div className="sticky bottom-0 bg-paper pb-[max(16px,env(safe-area-inset-bottom))] pt-4">
+        {nextBlock === undefined ? null : nextBlock ? (
+          <>
+            <p className="mb-3 text-center text-sm text-muted">Kurz durchatmen – dann weiter, wenn du magst.</p>
+            <PrimaryButton
+              className="w-full"
+              onClick={() => navigate({ name: 'sprint', deckId: nextBlock.deck.id, kind: 'goal' }, { replace: true })}
+            >
+              {nextBlock.deck.id === summary.deckId
+                ? `Weiter (≈ ${nextBlock.minutes} Min.)`
+                : `Weiter mit ${nextBlock.deck.name} (≈ ${nextBlock.minutes} Min.)`}
+            </PrimaryButton>
+            <QuietButton className="mt-1 w-full" onClick={() => navigate({ name: 'home' }, { replace: true })}>
+              Später weiter
+            </QuietButton>
+          </>
+        ) : (
+          <FinalButtons nothingLeft={nothingLeft} onMore={() => void moreCards()} />
+        )}
+      </div>
+    </div>
+  );
+}
+
+function FinalButtons({ nothingLeft, onMore }: { nothingLeft: boolean; onMore: () => void }) {
+  return (
+    <>
         {nothingLeft && <p className="mb-3 text-center text-sm text-muted">{NOTHING_LEFT_TEXT}</p>}
         <PrimaryButton className="w-full" onClick={() => navigate({ name: 'home' }, { replace: true })}>
           Fertig für heute
@@ -92,11 +120,10 @@ export function Done() {
             Karten importieren
           </QuietButton>
         ) : (
-          <QuietButton className="mt-1 w-full" onClick={() => void moreCards()}>
+          <QuietButton className="mt-1 w-full" onClick={onMore}>
             Noch 10 Karten
           </QuietButton>
         )}
-      </div>
-    </div>
+    </>
   );
 }

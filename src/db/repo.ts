@@ -25,8 +25,8 @@ export async function updateSettings(patch: Partial<Settings>): Promise<void> {
 
 /* ---------- Decks ---------- */
 
-export async function createDeck(name: string, kind: DeckKind): Promise<Deck> {
-  const deck: Deck = { id: uid(), name: name.trim(), kind };
+export async function createDeck(name: string, kind: DeckKind, examDate?: string): Promise<Deck> {
+  const deck: Deck = { id: uid(), name: name.trim(), kind, ...(examDate ? { examDate } : {}) };
   await db.decks.add(deck);
   return deck;
 }

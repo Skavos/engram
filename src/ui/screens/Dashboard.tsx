@@ -4,7 +4,7 @@ import { db } from '../../db/db';
 import { NOTHING_LEFT_TEXT } from '../../core/queue';
 import { REENTRY_HINT } from '../../core/reentry';
 import { WEEK_TARGET_DAYS } from '../../core/stats';
-import { loadDashboard, type DashboardPlan } from '../plan';
+import { inFinalSprint, loadDashboard, type DashboardPlan } from '../plan';
 import { navigate, type Route } from '../router';
 import { Link, Notice, Page, PrimaryButton, SecondaryButton } from '../components/ui';
 import { WeekDots } from '../components/WeekDots';
@@ -84,6 +84,15 @@ export function Dashboard({ route }: { route: Route }) {
                     ? `≈ ${chosen.minutes} Min. · ${chosen.count} ${chosen.count === 1 ? 'Karte' : 'Karten'}`
                     : `${chosen.count} ${chosen.count === 1 ? 'Karte' : 'Karten'} · ≈ ${chosen.minutes} Min.`}
                 </p>
+                {chosen.kind === 'goal' && plan.goalMinutesLeft > chosen.minutes && (
+                  <p className="text-sm text-faint">Heute insgesamt noch ≈ {plan.goalMinutesLeft} Min. – in Blöcken.</p>
+                )}
+                {inFinalSprint(chosen.deck, new Date()) && (
+                  <p className="mt-3 text-sm text-muted">
+                    Endspurt vor der Klausur: Unsichere Karten kommen heute öfter dran – mit kleinen Pausen dazwischen
+                    wirkt es am besten.
+                  </p>
+                )}
                 <PrimaryButton
                   className="mt-6 w-full"
                   onClick={() => navigate({ name: 'sprint', deckId: chosen.deck.id, kind: chosen.kind })}

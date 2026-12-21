@@ -3,8 +3,10 @@
  * No React in here.
  */
 import { Rating, State } from '../core/scheduler';
-import { addDays, calendarDaysBetween, examMoment } from '../core/time';
-import { cardsPerMinute, dailyGoal, estimateMinutes, newCardsPerDay } from '../core/goal';
+import { addDays, calendarDaysBetween } from '../core/time';
+import { examTarget, isFinalSprint } from '../core/priority';
+import { forecastExamRecall, type Forecast } from '../core/forecast';
+import { cardsPerMinute, dailyGoal, estimateMinutes, newCardsPerDay, sprintSize } from '../core/goal';
 import { isReentry } from '../core/reentry';
 import { buildDayQueue, buildExtraRound, type QueueMode } from '../core/queue';
 import { dueByEndOfTomorrow, meanRetention, weekRhythm } from '../core/stats';
@@ -66,8 +68,12 @@ export async function loadDayContext(now = new Date()): Promise<DayContext> {
 }
 
 export function deckExam(deck: Deck, now: Date): Date | null {
-  const m = examMoment(deck.examDate);
-  return m && m.getTime() > now.getTime() ? m : null;
+  return examTarget(deck.examDate, now);
+}
+
+export function inFinalSprint(deck: Deck, now: Date): boolean {
+  const exam = deckExam(deck, now);
+  return !!exam && isFinalSprint(now, exam);
 }
 
 export function cardsOf(ctx: DayContext, deckId: string): Card[] {
@@ -80,7 +86,8 @@ export function goalQueue(ctx: DayContext, deck: Deck): { cards: Card[]; mode: Q
     now: ctx.now,
     exam: deckExam(deck, ctx.now),
     reentry: ctx.reentry,
-    limit: Math.max(0, ctx.goal - ctx.doneToday),
+    // the goal is served in ≈ 5-minute blocks
+    limit: Math.min(sprintSize(ctx.cpm), Math.max(0, ctx.goal - ctx.doneToday)),
     newAllowed: ctx.newAllowed,
     dailyTarget: ctx.goal,
   });
@@ -108,6 +115,8 @@ export interface PlanOption {
 
 export interface DashboardPlan {
   hasCards: boolean;
+  /** Minutes left of today's goal (all blocks). */
+  goalMinutesLeft: number;
   goalReached: boolean;
   reentry: boolean;
   /** Decks that have something to do, best first. */
@@ -164,10 +173,11 @@ export async function loadDashboard(now = new Date()): Promise<DashboardPlan> {
 
   return {
     hasCards: ctx.cards.length > 0,
+    goalMinutesLeft: estimateMinutes(Math.max(0, ctx.goal - ctx.doneToday), ctx.cpm),
     goalReached,
     reentry: ctx.reentry && !goalReached,
     options,
-    nextExam: first ? { deck: first.deck, days: calendarDaysBetween(now, first.exam) } : null,
+    nextExam: first ? { deck: first.deck, days: Math.max(0, calendarDaysBetween(now, first.exam)) } : null,
     week: weekRhythm(activeDays, now),
     backupHint,
     pendingDrafts,
@@ -196,4 +206,51 @@ export async function tomorrowPreview(now = new Date()): Promise<{ cards: number
 
 export async function weekNow(now = new Date()) {
   return weekRhythm(await activeDayKeys(addDays(now, -6)), now);
+}
+
+/** After a block: is there more of today's goal? Prefers the same deck. */
+export async function nextGoalBlock(preferDeckId: string, now = new Date()): Promise<PlanOption | null> {
+  const ctx = await loadDayContext(now);
+  if (ctx.doneToday >= ctx.goal) return null;
+  const decks = [...ctx.decks].sort((a, b) => (a.id === preferDeckId ? -1 : b.id === preferDeckId ? 1 : 0));
+  for (const deck of decks) {
+    const count = goalQueue(ctx, deck).cards.length;
+    if (count > 0) return { deck, kind: 'goal', count, minutes: estimateMinutes(count, ctx.cpm) };
+  }
+  return null;
+}
+
+export interface ExamForecast extends Forecast {
+  deck: Deck;
+  days: number;
+}
+
+export interface ForecastBase {
+  ctx: DayContext;
+}
+
+/**
+ * Phase 2: predicted exam recall per deck with an exam date, for a given number of
+ * minutes per day. The daily goal is split across decks by their share of active cards.
+ */
+export function examForecasts(base: ForecastBase, dailyMinutes: number): ExamForecast[] {
+  const { ctx } = base;
+  const goal = dailyGoal(dailyMinutes, ctx.cpm);
+  const activeTotal = ctx.cards.filter((c) => !c.suspended).length || 1;
+  const out: ExamForecast[] = [];
+  for (const deck of ctx.decks) {
+    const exam = deckExam(deck, ctx.now);
+    if (!exam) continue;
+    const cards = cardsOf(ctx, deck.id);
+    const share = cards.filter((c) => !c.suspended).length / activeTotal;
+    if (share === 0) continue;
+    const perDay = Math.max(1, Math.round(goal * share));
+    const todayRemaining = Math.max(0, Math.round((goal - ctx.doneToday) * share));
+    out.push({
+      deck,
+      days: Math.max(0, calendarDaysBetween(ctx.now, exam)),
+      ...forecastExamRecall({ cards, now: ctx.now, exam, perDay, todayRemaining }),
+    });
+  }
+  return out.sort((a, b) => a.days - b.days);
 }

@@ -8,6 +8,7 @@ import { dayKey } from '../../core/time';
 import { Header, Notice, Page, SecondaryButton } from '../components/ui';
 import { isPersisted, requestPersistence } from '../storage';
 import type { Route } from '../router';
+import { examForecasts, loadDayContext, type ExamForecast, type ForecastBase } from '../plan';
 
 const dateFmt = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
 
@@ -18,11 +19,21 @@ export function Settings({ route }: { route: Route }) {
   const [persisted, setPersisted] = useState<boolean | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [base, setBase] = useState<ForecastBase | null>(null);
+  const [forecasts, setForecasts] = useState<ExamForecast[] | null>(null);
 
   useEffect(() => {
     void recentDurations().then((d) => setCpm(cardsPerMinute(d)));
     void isPersisted().then(setPersisted);
+    void loadDayContext().then((ctx) => setBase({ ctx }));
   }, []);
+
+  // Live forecast – recomputed shortly after the slider settles.
+  useEffect(() => {
+    if (!base || minutes === null) return;
+    const t = window.setTimeout(() => setForecasts(examForecasts(base, minutes)), 120);
+    return () => window.clearTimeout(t);
+  }, [base, minutes]);
   useEffect(() => {
     if (settings && minutes === null) setMinutes(settings.dailyMinutes);
   }, [settings, minutes]);
@@ -79,6 +90,27 @@ export function Settings({ route }: { route: Route }) {
           Tagesziel ≈ {dailyGoal(minutes, cpm)} Karten (bei ≈ {cpm.toFixed(1).replace('.', ',')} Karten pro Minute). Mehr
           geht immer – als Extra-Runde.
         </p>
+        {forecasts && forecasts.length > 0 && (
+          <div className="mt-4 space-y-2 border-t border-line pt-4" aria-live="polite">
+            <p className="text-sm text-faint">Prognose für den Klausurtag</p>
+            {forecasts.map((f) => (
+              <div key={f.deck.id} className="flex items-baseline justify-between gap-4">
+                <span className="text-sm">
+                  {f.deck.name}
+                  <span className="text-faint"> · {f.days === 0 ? 'heute' : f.days === 1 ? 'morgen' : `in ${f.days} Tagen`}</span>
+                </span>
+                <span className="text-right">
+                  <span className="font-read text-lg">≈ {Math.round(f.withPlan * 100)} %</span>
+                  <span className="block text-xs text-faint">ohne Lernen {Math.round(f.withoutReview * 100)} %</span>
+                </span>
+              </div>
+            ))}
+            <p className="text-xs text-faint">
+              Geschätzter Anteil der Karten, die du am Klausurtag abrufen kannst (gewichtet). Noch nicht gelernte Karten
+              zählen als 0.
+            </p>
+          </div>
+        )}
       </section>
 
       <section className="mt-6 rounded-3xl bg-surface p-6">

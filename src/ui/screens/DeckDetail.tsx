@@ -7,12 +7,14 @@ import { plainPreview } from '../markdown';
 import { navigate, type Route } from '../router';
 import { Field, Header, inputClass, Link, Menu, Page, PrimaryButton, QuietButton } from '../components/ui';
 import { WeightDots } from '../components/WeightDots';
-import { KIND_LABEL } from './Decks';
+import { formatExam, KIND_LABEL } from './Decks';
+import { dayKey } from '../../core/time';
 
 export function DeckDetail({ route, id }: { route: Route; id: string }) {
   const deck = useLiveQuery(() => db.decks.get(id), [id]);
   const cards = useLiveQuery(() => db.cards.where('deckId').equals(id).sortBy('createdAt'), [id]);
   const [renaming, setRenaming] = useState(false);
+  const [examEdit, setExamEdit] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [filter, setFilter] = useState('');
 
@@ -49,6 +51,10 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
                 },
               },
               {
+                label: deck.examDate ? 'Klausurdatum ändern' : 'Klausurdatum festlegen',
+                onSelect: () => setExamEdit(deck.examDate ?? ''),
+              },
+              {
                 label: 'Fach löschen',
                 onSelect: () => {
                   if (window.confirm(`„${deck.name}“ mit allen Karten und Verlauf löschen?`)) {
@@ -63,6 +69,41 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
       <p className="text-sm text-faint">
         {KIND_LABEL[deck.kind]} · {cards?.length ?? 0} Karten
       </p>
+
+      {deck.examDate && examEdit === null && (
+        <p className="mt-1 text-sm text-muted">Klausur {formatExam(deck.examDate)}</p>
+      )}
+      {examEdit !== null && (
+        <form
+          className="fade-in mt-4 space-y-3 rounded-3xl bg-surface p-6"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void updateDeck(id, { examDate: examEdit || undefined }).then(() => setExamEdit(null));
+          }}
+        >
+          <Field label="Klausur- oder Testdatum">
+            <input
+              type="date"
+              autoFocus
+              className={inputClass}
+              value={examEdit}
+              min={dayKey(new Date())}
+              onChange={(e) => setExamEdit(e.target.value)}
+            />
+          </Field>
+          <div className="flex gap-2">
+            <PrimaryButton type="submit" className="flex-1">
+              Speichern
+            </PrimaryButton>
+            {deck.examDate && (
+              <QuietButton onClick={() => void updateDeck(id, { examDate: undefined }).then(() => setExamEdit(null))}>
+                Entfernen
+              </QuietButton>
+            )}
+            <QuietButton onClick={() => setExamEdit(null)}>Abbrechen</QuietButton>
+          </div>
+        </form>
+      )}
 
       {renaming && (
         <form
