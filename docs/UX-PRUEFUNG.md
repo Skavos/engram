@@ -1,4 +1,4 @@
-# UX-Prüfung Engram – Dezember 2026
+# UX-Prüfung Recall – Dezember 2026
 
 Prüfung nach [`UX-LEITFADEN.md`](UX-LEITFADEN.md) §7, ohne Testpersonen. Grundlage: Produktions-Build
 und Dev-Build mit Seed-Deck, Chromium (Playwright) mit Handy-Viewport 412 × 915, Touch, Deutsch,
@@ -64,9 +64,18 @@ Pro Schritt geprüft: Will ich das? Sehe ich die Aktion? Passt sie zu meinem Zie
 
 ## Noch offen – braucht Menschen
 
-1. **3 Personen, die Engram nicht kennen**, Kernaufgaben 1–4 laut denkend (Krug: nichts erklären).
+1. **3 Personen, die Recall nicht kennen**, Kernaufgaben 1–4 laut denkend (Krug: nichts erklären).
    Besonders beobachten: Verstehen sie „In der Bahn → ein Sprint“?
 2. Nach jeder Aufgabe **SEQ** (1 Frage, 7 Stufen), am Ende **SUS** (Ziel ≥ 80).
 3. **5-Sekunden-Test** der Startseite: „Was kannst du hier machen?“
 4. **TalkBack**-Sprint auf dem eigenen Handy (die Landmarken sind jetzt da, die Sprachausgabe ist ungetestet).
 5. **Tagebuch** 2 Wochen; nach 4 Wochen die Lernbilanz ansehen: Trefferquote nahe 90 %? ≥ 5 Lerntage pro Woche?
+
+## Nachprüfung 21. Dezember 2026 (nach Anki-Import, Lückentext, Bildverdeckung)
+
+Alle Seiten mit importierten Karten, hell und dunkel, axe-core und 200 % Schrift. axe: einziger Treffer ist
+der in den ersten 1,5 s absichtlich gedimmte Knopf „Lösung zeigen“. Behoben:
+
+- Fließtext wuchs bei großer Systemschrift nicht mit (feste 16 px) → `1rem`; im Fach wird „Import“ nicht mehr abgeschnitten.
+- Fächer-Liste und Fach-Seite zählten ausgesetzte Karten verschieden → „15 Karten · 1 ausgesetzt“.
+- Backup-Hinweis sprach vom „letzten Backup“, auch wenn es noch keins gab.

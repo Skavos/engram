@@ -1,12 +1,12 @@
-# UX- und Lern-Leitfaden für Engram
+# UX- und Lern-Leitfaden für Recall
 
 Hintergrund für Design-Entscheidungen, kein Regelwerk: Verbindlich ist [`CLAUDE.md`](../CLAUDE.md).
 Studien sind aus dem Gedächtnis zusammengefasst; Autoren und Kernaussagen stimmen, Prozentzahlen
 sind gerundet. Wo ein Befund wackelt, steht es dabei.
 
 Aufbau: **1–4** allgemeine UX und Verhaltenspsychologie · **5** Lernpsychologie ·
-**6** Abgleich mit Engram (was schon umgesetzt ist, was Kandidat wäre) · **7** wie man prüft, ob
-Engram gut ist.
+**6** Abgleich mit Recall (was schon umgesetzt ist, was Kandidat wäre) · **7** wie man prüft, ob
+Recall gut ist.
 
 ---
 
@@ -94,15 +94,15 @@ Engram gut ist.
 - **Gamification** wirkt im Mittel klein bis mittel und stark kontextabhängig (Hamari et al. 2014;
   Sailer & Homner 2020) – am ehesten, wenn sie *Kompetenz* sichtbar macht, nicht bloß Punkte verteilt.
 
-## 5. Lernpsychologie (der Kern für Engram)
+## 5. Lernpsychologie (der Kern für Recall)
 
 **Übersichtsarbeit:** Dunlosky et al. (2013) haben zehn Lerntechniken bewertet.
 **Hoher Nutzen:** Abrufübung (*practice testing*) und verteiltes Lernen (*distributed practice*).
 **Mittel:** Interleaving, elaboratives Fragen, Selbsterklärung.
 **Gering:** Markieren, Wiederlesen, Zusammenfassen.
-Engram setzt genau auf die beiden mit hohem Nutzen.
+Recall setzt genau auf die beiden mit hohem Nutzen.
 
-| Befund | Kernaussage | Warum | Folge für Engram |
+| Befund | Kernaussage | Warum | Folge für Recall |
 |---|---|---|---|
 | **Testing Effect** (Roediger & Karpicke 2006; Karpicke & Blunt 2011) | Abrufen festigt mehr als Wiederlesen oder Concept-Maps | Abruf stärkt die Abrufwege selbst | Frage zuerst, Antwort erst nach Versuch; kein Multiple Choice |
 | **Spacing** (Cepeda et al. 2006, Meta-Analyse; Cepeda et al. 2008) | Verteilt schlägt massiert; optimaler Abstand ≈ 10–20 % des Behaltenszeitraums | Vergessen-und-Wiederabrufen stärkt die Spur | FSRS plant die Abstände; Klausur-Priorität richtet sie auf den Klausurtag aus |
@@ -115,7 +115,7 @@ Engram setzt genau auf die beiden mit hohem Nutzen.
 | **Minimum Information Principle** (Woźniak, SuperMemo „20 Regeln“) | Eine Idee pro Karte | Kleine Einheiten sind zuverlässiger abrufbar und planbar | Prompt-Regel „eine Idee pro Karte“; Prüf-Schritt verwirft Schwammiges |
 | **Feedback nach dem Test** (Butler & Roediger 2008) | Abruf + korrigierendes Feedback > Abruf allein | Fehler werden überschrieben | Antwort immer zeigen, auch bei „Noch nicht“ |
 | **Hyperkorrektur** (Butterfield & Metcalfe 2001) | Mit Überzeugung gemachte Fehler werden nach Feedback besonders gut korrigiert | Überraschung erhöht Aufmerksamkeit | Fehler sind wertvoll; keine Scham-Signale |
-| **Pretesting** (Richland, Kornell & Kao 2009) | Sich *vor* dem Lernen an Fragen versuchen hilft, selbst wenn man falsch liegt | Aktiviert Vorwissen, schärft Aufmerksamkeit | Für Engram ungeeignet: das Material kommt erst nach der Vorlesung |
+| **Pretesting** (Richland, Kornell & Kao 2009) | Sich *vor* dem Lernen an Fragen versuchen hilft, selbst wenn man falsch liegt | Aktiviert Vorwissen, schärft Aufmerksamkeit | Für Recall ungeeignet: das Material kommt erst nach der Vorlesung |
 | **Schlaf & Konsolidierung** (Diekelmann & Born 2010) | Schlaf festigt Gelerntes | Reaktivierung im Schlaf | Abendliche Sprints sind sinnvoll; Lerntag beginnt um 4:00 |
 | **Pausen** (Biwer et al. 2023) | Feste kurze Pausen (Pomodoro-artig) senken Ermüdung gegenüber selbst gewählten | Weniger Entscheidungen, weniger Überziehen | Sprint-Blöcke à ≈ 5 Min. mit „Block geschafft“ |
 | **Handy in Reichweite** (Ward et al. 2017) | Nur die Anwesenheit des Handys senke Kapazität – **Replikationen gemischt** (z. B. Hartmann et al. 2020) | Unsicher | Kein Argument fürs Design; Benachrichtigungen im Sprint trotzdem meiden |
@@ -125,11 +125,11 @@ Engram setzt genau auf die beiden mit hohem Nutzen.
 Lernstil besser wirkt (Pashler et al. 2008). „10 % des Gehirns“, Lernpyramide mit Prozentangaben –
 Mythen. Growth-Mindset-Interventionen wirken im Mittel nur sehr schwach (Sisk et al. 2018).
 
-## 6. Wie Engram damit umgeht
+## 6. Wie Recall damit umgeht
 
 ### Schon umgesetzt (Stand `CLAUDE.md`)
 
-| Prinzip | Umsetzung in Engram |
+| Prinzip | Umsetzung in Recall |
 |---|---|
 | Abrufübung, Flüssigkeits-Illusion | Frage bleibt stehen, „Lösung zeigen“ erst nach ≈ 1,5 s voll aktiv (das Stichwort-Feld ist auf Wunsch wieder entfernt) |
 | Spacing, Klausurbezug | FSRS mit echter Zeit; Klausur-Priorität nach `gain`; Endspurt |
@@ -172,7 +172,7 @@ Mit dem Nutzer abgestimmt; Prüfergebnisse in [`UX-PRUEFUNG.md`](UX-PRUEFUNG.md)
   wegwischt. Der Wenn-dann-Plan koppelt den Sprint stattdessen an einen echten Moment des Tages – der
   stärker belegte Hebel, ohne Berechtigung. Neu prüfen, falls je ein Sync-Server dazukommt.
 
-## 7. Wie man prüft, ob Engram gut ist
+## 7. Wie man prüft, ob Recall gut ist
 
 **Was „gut“ heißt** (ISO 9241-11): effektiv (geschafft?), effizient (wie schnell, wie viele Fehler?),
 zufriedenstellend. Für eine Lern-App zusätzlich: **lernt man wirklich mehr** und **bleibt man dran**?
@@ -186,7 +186,7 @@ zufriedenstellend. Für eine Lern-App zusätzlich: **lernt man wirklich mehr** u
 - **Tipps zählen** (vereinfachtes Keystroke-Level Model, Card, Moran & Newell 1980): Tipps und Sekunden
   je Kernaufgabe vorher/nachher.
 - **Lighthouse** (Chrome DevTools): Performance, Barrierefreiheit, Best Practices, PWA.
-  **Core Web Vitals:** LCP ≤ 2,5 s, INP ≤ 200 ms, CLS ≤ 0,1. Für Engram zusätzlich: **App-Start bis
+  **Core Web Vitals:** LCP ≤ 2,5 s, INP ≤ 200 ms, CLS ≤ 0,1. Für Recall zusätzlich: **App-Start bis
   Karte 1 < 1,5 s** (auf dem Handy, Kaltstart, offline).
 - **Barrierefreiheit:** mit TalkBack einen Sprint machen; Schrift auf 200 %; Kontrast-Test (existiert).
 
@@ -203,7 +203,7 @@ zufriedenstellend. Für eine Lern-App zusätzlich: **lernt man wirklich mehr** u
 - **Tagebuch** (1–2 Wochen eigene Nutzung): jeden Tag eine Zeile – wo hat es gehakt, wann hatte ich
   keine Lust und warum?
 
-### Kernaufgaben für Engram
+### Kernaufgaben für Recall
 
 1. App öffnen und einen Sprint starten
 2. Karten bewerten, Erklärung aufklappen, eine Karte bearbeiten oder aussetzen
@@ -225,7 +225,7 @@ zufriedenstellend. Für eine Lern-App zusätzlich: **lernt man wirklich mehr** u
 | **Klausurergebnis** vs. Prognose | Prognose eher vorsichtig | Ehrliche Prognosen erhalten Vertrauen |
 
 **Achtung Expert Blindness:** Als Entwickler und einziger Nutzer siehst du eigene Hürden nicht mehr.
-Mindestens 3 Personen, die Engram nicht kennen, die Kernaufgaben 1–4 machen lassen.
+Mindestens 3 Personen, die Recall nicht kennen, die Kernaufgaben 1–4 machen lassen.
 
 ## Quellen (Auswahl)
 

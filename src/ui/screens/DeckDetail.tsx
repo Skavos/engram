@@ -23,6 +23,9 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
   if (deck === undefined) return <Page route={route}>{null}</Page>;
   if (deck === null) return null;
 
+  // Same count as in the list of decks: suspended cards are not part of learning.
+  const paused = (cards ?? []).filter((c) => c.suspended).length;
+  const active = (cards?.length ?? 0) - paused;
   const slipping = (cards ?? []).filter(isLeech).length;
   const shown = (cards ?? []).filter(
     (c) =>
@@ -34,8 +37,8 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
     <Page
       route={route}
       footer={
-        <div className="flex gap-2">
-          <PrimaryButton className="flex-1" onClick={() => navigate({ name: 'cardNew', deckId: id })}>
+        <div className="flex flex-wrap gap-2">
+          <PrimaryButton className="min-w-fit flex-1" onClick={() => navigate({ name: 'cardNew', deckId: id })}>
             Karte anlegen
           </PrimaryButton>
           <QuietButton onClick={() => navigate({ name: 'import', deckId: id })}>Import</QuietButton>
@@ -72,7 +75,8 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
         }
       />
       <p className="text-sm text-faint">
-        {cards?.length ?? 0} {cards?.length === 1 ? 'Karte' : 'Karten'}
+        {active} {active === 1 ? 'Karte' : 'Karten'}
+        {paused > 0 && ` · ${paused} ausgesetzt`}
         {deck.examDate && examEdit === null && (
           <span className="text-muted"> · Klausur {formatExam(deck.examDate)}</span>
         )}

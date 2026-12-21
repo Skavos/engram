@@ -312,7 +312,7 @@ export function Segmented<T extends string>({
   className?: string;
 }) {
   return (
-    <div role="tablist" aria-label={label} className={`flex rounded-2xl bg-sunk p-1 ${className}`}>
+    <div role="tablist" aria-label={label} className={`flex flex-wrap rounded-2xl bg-sunk p-1 ${className}`}>
       {options.map((o) => {
         const active = o.value === value;
         return (
@@ -323,7 +323,7 @@ export function Segmented<T extends string>({
             aria-selected={active}
             disabled={o.disabled}
             onClick={() => onChange(o.value)}
-            className={`min-h-11 flex-1 rounded-xl px-3 text-sm transition-colors duration-150 ease-out disabled:opacity-40 ${
+            className={`min-h-11 min-w-fit flex-1 rounded-xl px-3 text-sm transition-colors duration-150 ease-out disabled:opacity-40 ${
               active ? 'bg-surface font-medium text-ink shadow-sm' : 'text-muted'
             }`}
           >

@@ -75,7 +75,7 @@ export function Dashboard({ route }: { route: Route }) {
         <div className="flex flex-1 flex-col justify-end gap-4 pb-4 pt-12">
           {plan.backupHint && (
             <Notice>
-              Dein letztes Backup ist schon eine Weile her.{' '}
+              {plan.backupHint === 'old' ? 'Dein letztes Backup ist schon eine Weile her.' : 'Deine Karten liegen nur auf diesem Handy.'}{' '}
               <button
                 type="button"
                 onClick={() => void saveBackup()}

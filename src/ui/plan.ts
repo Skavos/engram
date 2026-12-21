@@ -180,7 +180,7 @@ export interface DashboardPlan {
   /** Cards firmly in long-term memory (core/stats). */
   secured: number;
   week: WeekRhythm;
-  backupHint: boolean;
+  backupHint: 'never' | 'old' | null;
   pendingDrafts: number;
   /** Wenn-dann-Plan (core/habit). */
   studyCue?: string;
@@ -228,7 +228,8 @@ export async function loadDashboard(now = new Date()): Promise<DashboardPlan> {
     undefined,
   );
   const backupRef = ctx.settings.lastBackupAt ?? oldestCard;
-  const backupHint = !!backupRef && calendarDaysBetween(backupRef, now) > BACKUP_HINT_DAYS;
+  const backupDue = !!backupRef && calendarDaysBetween(backupRef, now) > BACKUP_HINT_DAYS;
+  const backupHint = backupDue ? (ctx.settings.lastBackupAt ? 'old' : 'never') : null;
 
   return {
     hasCards: ctx.cards.length > 0,
