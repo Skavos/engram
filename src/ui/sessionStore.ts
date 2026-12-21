@@ -6,6 +6,8 @@ export interface SessionSummary {
   kind: SessionKind;
   answered: number;
   minutes: number;
+  /** First session after a pause of ≥ 3 days (re-entry). */
+  returned: boolean;
   metricLabel: string;
   before: number | null;
   after: number | null;

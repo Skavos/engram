@@ -37,7 +37,7 @@ export function Decks({ route }: { route: Route }) {
           <li key={deck.id}>
             <Link to={{ name: 'deck', id: deck.id }} className="flex min-h-16 items-center justify-between gap-4 py-3">
               <span>
-                <span className="block font-read text-lg">{deck.name}</span>
+                <span className="block font-read text-lg break-words hyphens-auto">{deck.name}</span>
                 {deck.examDate && (
                   <span className="block text-sm text-faint">Klausur {formatExam(deck.examDate)}</span>
                 )}

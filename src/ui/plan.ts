@@ -20,7 +20,15 @@ import {
 import { isReentry } from '../core/reentry';
 import { buildDayQueue, buildExtraRound, type QueueMode } from '../core/queue';
 import { layoutSession } from '../core/session';
-import { dueByEndOfTomorrow, meanRetention, securedCount, WEEK_TARGET_DAYS, weekRhythm } from '../core/stats';
+import {
+  dueByEndOfTomorrow,
+  learningWeekStart,
+  meanRetention,
+  securedCount,
+  WEEK_TARGET_DAYS,
+  weekRhythm,
+  type WeekRhythm,
+} from '../core/stats';
 import type { SessionKind } from '../core/session';
 import type { Card, Deck, ReviewLogEntry, Settings } from '../core/types';
 import { db } from '../db/db';
@@ -171,9 +179,11 @@ export interface DashboardPlan {
   nextExam: { deck: Deck; days: number } | null;
   /** Cards firmly in long-term memory (core/stats). */
   secured: number;
-  week: { days: boolean[]; count: number };
+  week: WeekRhythm;
   backupHint: boolean;
   pendingDrafts: number;
+  /** Wenn-dann-Plan (core/habit). */
+  studyCue?: string;
 }
 
 function deckRank(deck: Deck, now: Date): number {
@@ -183,7 +193,7 @@ function deckRank(deck: Deck, now: Date): number {
 
 export async function loadDashboard(now = new Date()): Promise<DashboardPlan> {
   const ctx = await loadDayContext(now);
-  const [activeDays, pendingDrafts] = await Promise.all([activeDayKeys(addDays(now, -6)), db.drafts.count()]);
+  const [activeDays, pendingDrafts] = await Promise.all([activeDayKeys(learningWeekStart(now)), db.drafts.count()]);
 
   const byPriority = (a: PlanOption, b: PlanOption) =>
     deckRank(a.deck, now) - deckRank(b.deck, now) || b.count - a.count;
@@ -231,6 +241,7 @@ export async function loadDashboard(now = new Date()): Promise<DashboardPlan> {
     week: weekRhythm(activeDays, now),
     backupHint,
     pendingDrafts,
+    studyCue: ctx.settings.studyCue,
   };
 }
 
@@ -255,7 +266,7 @@ export async function tomorrowPreview(now = new Date()): Promise<{ cards: number
 }
 
 export async function weekNow(now = new Date()) {
-  return weekRhythm(await activeDayKeys(addDays(now, -6)), now);
+  return weekRhythm(await activeDayKeys(learningWeekStart(now)), now);
 }
 
 /** After a block: is there more of today's goal? Prefers the same deck. */

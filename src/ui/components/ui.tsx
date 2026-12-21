@@ -14,7 +14,7 @@ type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { children: ReactNode 
 type SizedProps = BtnProps & { big?: boolean };
 
 const base =
-  'inline-flex items-center justify-center gap-2 rounded-xl px-6 text-base font-medium transition-[opacity,background-color,transform] duration-200 ease-out active:scale-[0.98] disabled:active:scale-100';
+  'inline-flex items-center justify-center gap-2 rounded-xl px-6 text-base font-medium transition-[opacity,background-color,transform] duration-200 ease-out active:scale-[0.98] disabled:cursor-default disabled:opacity-50 disabled:active:scale-100';
 
 /** The one prominent action of a screen. */
 const h = (big?: boolean) => (big ? 'min-h-14' : 'min-h-12');
@@ -140,7 +140,7 @@ const NAV: Array<{ label: string; route: Route; match: string[]; icon: ReactNode
   {
     label: 'Fächer',
     route: { name: 'decks' },
-    match: ['decks', 'deck', 'cardNew', 'cardEdit'],
+    match: ['decks', 'deck', 'cardNew', 'cardEdit', 'pretest'],
     icon: icon(
       <>
         <rect x="4" y="8" width="16" height="12" rx="2.5" />
@@ -233,7 +233,7 @@ export function Page({
                     key={n.label}
                     href={href(n.route)}
                     aria-current={active ? 'page' : undefined}
-                    className={`flex min-h-16 flex-1 flex-col items-center justify-center gap-1 text-xs transition-colors duration-150 ${
+                    className={`flex min-h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 text-xs transition-colors duration-150 ${
                       active ? 'font-medium text-ink' : 'text-muted'
                     }`}
                   >
@@ -244,7 +244,8 @@ export function Page({
                     >
                       {n.icon}
                     </span>
-                    {n.label}
+                    {/* Large system font: long labels hyphenate instead of pushing the page sideways. */}
+                    <span className="max-w-full px-0.5 text-center leading-tight break-words hyphens-auto">{n.label}</span>
                   </a>
                 );
               })}
