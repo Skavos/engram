@@ -31,7 +31,7 @@ export function parseWeights(text: string): { ok: true; w: number[] } | { ok: fa
   if (nums.length === 0) return { ok: false, error: 'Bitte die Zahlen aus Anki einfügen.' };
   if (nums.some((n) => !Number.isFinite(n))) return { ok: false, error: 'Nur Zahlen, getrennt durch Kommas.' };
   if (!PARAM_COUNTS.includes(nums.length)) {
-    return { ok: false, error: `Das sind ${nums.length} Zahlen – Anki zeigt 17, 19 oder 21.` };
+    return { ok: false, error: `Das sind ${nums.length} Zahlen, Anki zeigt 17, 19 oder 21.` };
   }
   try {
     checkParameters(nums);

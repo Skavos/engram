@@ -79,7 +79,7 @@ export const EXTRA_ROUND_SIZE = 10;
 export const EXTRA_SOON_DAYS = 7;
 /** A review at R above this adds very little, so such cards wait for a better moment. */
 export const EXTRA_MAX_R = 0.95;
-export const NOTHING_LEFT_TEXT = 'Für heute ist alles Wichtige erledigt – neue Karten importieren?';
+export const NOTHING_LEFT_TEXT = 'Für heute ist alles Wichtige erledigt. Neue Karten importieren?';
 
 export interface ExtraRoundInput<C extends SchedCard> {
   cards: readonly C[];

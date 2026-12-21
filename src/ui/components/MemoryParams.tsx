@@ -9,6 +9,10 @@ import { inputClass, QuietButton, SecondaryButton } from './ui';
 
 const dateFmt = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long' });
 
+export function memoryStatus(s: Settings): string {
+  return !s.fsrsWeights ? 'Standardwerte' : s.fsrsSource === 'auto' ? 'an dich angepasst' : 'Werte aus Anki';
+}
+
 /**
  * Own FSRS parameters: pasted from Anki or re-fitted automatically on the own reviews.
  * Second level only (§6.8) – it sits under „Erweitert“.
@@ -33,15 +37,9 @@ export function MemoryParams({ settings }: { settings: Settings }) {
     configureScheduler(undefined);
   };
 
-  const status = !custom
-    ? 'Standardwerte'
-    : settings.fsrsSource === 'auto'
-      ? 'An deine Wiederholungen angepasst'
-      : 'Eigene Werte aus Anki';
-
   const auto =
     reviews < OPTIMIZE_MIN_REVIEWS
-      ? `Passt sich ab ${OPTIMIZE_MIN_REVIEWS.toLocaleString('de-DE')} Bewertungen automatisch an – bisher ${reviews.toLocaleString('de-DE')}.`
+      ? `Passt sich ab ${OPTIMIZE_MIN_REVIEWS.toLocaleString('de-DE')} Bewertungen automatisch an, bisher ${reviews.toLocaleString('de-DE')}.`
       : settings.fsrsOptimizedAt
         ? `Zuletzt geprüft am ${dateFmt.format(settings.fsrsOptimizedAt)}: ${
             settings.fsrsOptimizeAdopted ? 'neue Werte übernommen.' : 'die bisherigen passen besser.'
@@ -49,10 +47,8 @@ export function MemoryParams({ settings }: { settings: Settings }) {
         : 'Wird beim nächsten Start automatisch angepasst.';
 
   return (
-    <div className="mt-3">
-      <h3 className="text-sm font-semibold text-muted">Gedächtnis-Parameter</h3>
-      <p className="mt-1 text-sm">{status}</p>
-      <p className="mt-1 text-sm text-muted">{auto}</p>
+    <div>
+      <p className="text-sm text-muted">{auto}</p>
       <form
         className="mt-4 space-y-2"
         onSubmit={(e) => {

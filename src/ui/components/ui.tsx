@@ -35,14 +35,16 @@ export function QuietButton({ className = '', big, ...p }: SizedProps) {
   return <button type="button" {...p} className={`${base} ${h(big)} text-muted ${className}`} />;
 }
 
-export function Chip({ className = '', active = false, ...p }: BtnProps & { active?: boolean }) {
+/** `tone`: the chip stands for a deck and takes its card colour when chosen. */
+export function Chip({ className = '', active = false, tone, ...p }: BtnProps & { active?: boolean; tone?: Tone }) {
   return (
     <button
       type="button"
+      data-tone={tone}
       aria-pressed={active}
       {...p}
       className={`inline-flex min-h-12 items-center justify-center rounded-xl border px-4 text-sm transition-colors duration-150 ease-out ${
-        active ? 'border-ink bg-accent-soft text-ink' : 'border-line text-muted'
+        active ? (tone ? 'border-transparent bg-[var(--tone-swatch)] font-semibold text-[#0d2a30]' : 'border-ink bg-accent-soft text-ink') : 'border-line text-muted'
       } ${className}`}
     />
   );
@@ -276,6 +278,25 @@ export function Slab({ children, className = '' }: { children: ReactNode; classN
   );
 }
 
+function Chevron({ open }: { open: boolean }) {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={`shrink-0 text-muted transition-transform duration-200 ease-out ${open ? 'rotate-90' : ''}`}
+    >
+      <path d="M9 6l6 6-6 6" />
+    </svg>
+  );
+}
+
 /**
  * Everything that opens more content in place looks the same: muted text + chevron.
  */
@@ -297,22 +318,42 @@ export function Disclosure({
       onClick={onToggle}
       className={`-ml-1 inline-flex min-h-12 items-center gap-1 px-1 text-left text-sm font-semibold text-muted transition-colors duration-150 hover:text-ink ${className}`}
     >
-      <svg
-        width="18"
-        height="18"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-        className={`transition-transform duration-200 ease-out ${open ? 'rotate-90' : ''}`}
-      >
-        <path d="M9 6l6 6-6 6" />
-      </svg>
+      <Chevron open={open} />
       {children}
     </button>
+  );
+}
+
+/**
+ * One line of a register: name left, what is set right now right. The value explains the row, so
+ * it needs no sentence; tapping opens just the control.
+ */
+export function Row({
+  name,
+  value,
+  open,
+  onToggle,
+  children,
+}: {
+  name: string;
+  value?: string;
+  open: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <section className="border-b border-line">
+      <h2>
+        <button type="button" aria-expanded={open} onClick={onToggle} className="flex min-h-16 w-full items-center gap-3 py-3 text-left">
+          <span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3">
+            <span className="value min-w-0">{name}</span>
+            <span className="text-sm text-muted">{value}</span>
+          </span>
+          <Chevron open={open} />
+        </button>
+      </h2>
+      {open && <div className="fade-in pb-6">{children}</div>}
+    </section>
   );
 }
 

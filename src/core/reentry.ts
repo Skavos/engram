@@ -5,7 +5,7 @@ import type { SchedCard } from './types';
 /** §3.5: a pause of at least this many days triggers the gentle re-entry. */
 export const REENTRY_PAUSE_DAYS = 3;
 export const REENTRY_WARMUP = 5;
-export const REENTRY_HINT = 'Willkommen zurück – wir starten leicht.';
+export const REENTRY_HINT = 'Willkommen zurück, wir starten leicht.';
 
 export function isReentry(lastActiveAt: Date | undefined, now: Date): boolean {
   if (!lastActiveAt) return false;

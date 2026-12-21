@@ -359,7 +359,7 @@ function CardView({
             <div className="fade-in">
               {/* Two grades by default; the finer shades of „Gewusst“ only if switched on (Erweitert). */}
               {fineGrades && (
-                <div className="mb-1 flex justify-center gap-2" role="group" aria-label="Gewusst – genauer">
+                <div className="mb-1 flex justify-center gap-2" role="group" aria-label="Gewusst, genauer">
                   <QuietButton className="text-sm" onClick={() => void rate(GRADES.hard)}>
                     Mühsam gewusst
                   </QuietButton>

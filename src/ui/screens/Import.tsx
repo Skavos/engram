@@ -4,6 +4,7 @@ import { db } from '../../db/db';
 import { addDrafts, getSettings } from '../../db/repo';
 import { importPrompt, parseImport } from '../../db/importSchema';
 import { fileToBase64, GeminiError, generateCards, MAX_FILE_BYTES, type Material } from '../../ai/gemini';
+import { toneOf } from '../../core/tones';
 import { navigate, type Route } from '../router';
 import { AddButton, Chip, Disclosure, Header, inputClass, Link, Menu, Notice, Page, PrimaryButton, QuietButton, SecondaryButton, Segmented } from '../components/ui';
 import { NewDeckForm } from './Decks';
@@ -203,10 +204,10 @@ export function Import({ route, deckId }: { route: Route; deckId?: string }) {
       )}
 
       <section className="mt-8">
-        <h2 className="text-sm font-semibold text-muted">1. Fach</h2>
+        <h2 className="value">1. Fach</h2>
         <div className="mt-2 flex flex-wrap gap-2">
           {decks.map((d) => (
-            <Chip key={d.id} active={target === d.id} onClick={() => setPicked(d.id)}>
+            <Chip key={d.id} tone={toneOf(d)} active={target === d.id} onClick={() => setPicked(d.id)}>
               {d.name}
             </Chip>
           ))}
@@ -217,11 +218,11 @@ export function Import({ route, deckId }: { route: Route; deckId?: string }) {
 
       {activeMode === 'gemini' ? (
         <section className="mt-8">
-          <h2 className="text-sm font-semibold text-muted">2. Material</h2>
+          <h2 className="value">2. Material</h2>
           <textarea
             rows={8}
             className={`${inputClass} mt-2`}
-            placeholder="Text einfügen – z. B. von einer Webseite oder aus deinem Skript"
+            placeholder="Text einfügen, z. B. von einer Webseite oder aus deinem Skript"
             value={material}
             onChange={(e) => setMaterial(e.target.value)}
             aria-label="Material"
@@ -252,7 +253,7 @@ export function Import({ route, deckId }: { route: Route; deckId?: string }) {
       ) : (
         <>
           <section className="mt-8">
-            <h2 className="text-sm font-semibold text-muted">2. Prompt kopieren</h2>
+            <h2 className="value">2. Prompt kopieren</h2>
             <p className="mt-1 text-sm text-muted">In Claude oder Gemini einfügen, Material anhängen, abschicken.</p>
             <SecondaryButton className="mt-3 w-full" onClick={() => void copy()}>
               {copied ? 'Kopiert' : 'Prompt kopieren'}
@@ -268,7 +269,7 @@ export function Import({ route, deckId }: { route: Route; deckId?: string }) {
           </section>
 
           <section className="mt-8">
-            <h2 className="text-sm font-semibold text-muted">3. Antwort einfügen</h2>
+            <h2 className="value">3. Antwort einfügen</h2>
             <p className="mt-1 text-sm text-muted">Die Antwort im Chat kopieren, dann unten tippen.</p>
             <Disclosure className="mt-1" open={manual} onToggle={() => setManual((m) => !m)}>
               Von Hand einfügen
@@ -296,7 +297,7 @@ export function Import({ route, deckId }: { route: Route; deckId?: string }) {
               <p>{errors[0]}</p>
             ) : (
               <>
-                <p className="font-semibold text-ink">Fast geschafft – ein paar Dinge passen noch nicht:</p>
+                <p className="font-semibold text-ink">Fast geschafft. Ein paar Dinge passen noch nicht:</p>
                 <ul className="mt-1 list-disc space-y-1 pl-5">
                   {errors.slice(0, 8).map((e) => (
                     <li key={e}>{e}</li>

@@ -28,7 +28,7 @@ async function failure(res: Response): Promise<GeminiError> {
   }
   if (res.status === 400 && /api key/i.test(detail)) return new GeminiError('Der API-Key wurde abgelehnt. Bitte in den Einstellungen prüfen.');
   if (res.status === 401 || res.status === 403) return new GeminiError('Der API-Key hat keinen Zugriff. Bitte in den Einstellungen prüfen.');
-  if (res.status === 429) return new GeminiError('Das Kontingent für den Key ist gerade erschöpft. Später nochmal – oder den Kopier-Weg nutzen.');
+  if (res.status === 429) return new GeminiError('Das Kontingent für den Key ist gerade erschöpft. Später nochmal versuchen oder den Weg über den Chat nehmen.');
   if (res.status === 413) return new GeminiError('Das Material ist zu groß. Teile es auf oder kürze es.');
   if (res.status >= 500) return new GeminiError('Gemini ist gerade nicht erreichbar. Später nochmal versuchen.');
   return new GeminiError(`Gemini hat die Anfrage abgelehnt${detail ? `: ${detail}` : '.'}`);

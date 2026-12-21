@@ -70,13 +70,13 @@ export function parseImport(raw: string): ParseResult {
   } catch {
     return {
       ok: false,
-      errors: ['Das ist noch kein gültiges JSON. Am besten das Ergebnis aus dem Chat komplett kopieren – von [ bis ].'],
+      errors: ['Das ist noch kein gültiges JSON. Am besten das Ergebnis aus dem Chat komplett kopieren, von [ bis ].'],
     };
   }
   if (!Array.isArray(data)) {
     return { ok: false, errors: ['Erwartet wird eine Liste von Karten: [ {…}, {…} ].'] };
   }
-  if (data.length === 0) return { ok: false, errors: ['Die Liste ist leer – keine Karten gefunden.'] };
+  if (data.length === 0) return { ok: false, errors: ['In der Liste sind keine Karten.'] };
 
   const cards: ImportCard[] = [];
   const errors: string[] = [];

@@ -5,11 +5,12 @@ import { getSettings, recentDurations, updateSettings } from '../../db/repo';
 import { restoreBackup } from '../../db/backup';
 import { saveBackup } from '../backupFile';
 import { cardsPerMinute, dailyGoal, DAILY_MINUTES_MAX, DAILY_MINUTES_MIN } from '../../core/goal';
-import { Disclosure, Header, Notice, Page, QuietButton, SecondaryButton, Segmented } from '../components/ui';
+import { Disclosure, Header, Page, QuietButton, Row, SecondaryButton, Segmented, Slab } from '../components/ui';
+import { calendarDaysBetween } from '../../core/time';
 import { getTheme, setTheme, type ThemeChoice } from '../theme';
 import { isPersisted, requestPersistence } from '../storage';
 import { GeminiSettings } from '../components/GeminiSettings';
-import { MemoryParams } from '../components/MemoryParams';
+import { memoryStatus, MemoryParams } from '../components/MemoryParams';
 import { Balance } from '../components/Balance';
 import { CuePicker } from '../components/CuePicker';
 import type { Route } from '../router';
@@ -17,9 +18,20 @@ import { examForecasts, loadDayContext, type ExamForecast, type ForecastBase } f
 
 const dateFmt = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
 
+const THEME_LABEL: Record<ThemeChoice, string> = { system: 'Automatisch', light: 'Hell', dark: 'Dunkel' };
+
+function ago(then: Date): string {
+  const days = calendarDaysBetween(new Date(then), new Date());
+  if (days <= 0) return 'heute';
+  if (days === 1) return 'gestern';
+  return days < 60 ? `vor ${days} Tagen` : dateFmt.format(then);
+}
+
 export function Settings({ route }: { route: Route }) {
   const [theme, setThemeState] = useState<ThemeChoice>(getTheme);
   const [advanced, setAdvanced] = useState(false);
+  /** One row open at a time, so the page stays short. */
+  const [open, setOpen] = useState<string | null>(null);
   const settings = useLiveQuery(() => getSettings());
   const [cpm, setCpm] = useState<number | null>(null);
   const [minutes, setMinutes] = useState<number | null>(null);
@@ -62,14 +74,15 @@ export function Settings({ route }: { route: Route }) {
     setMessage(r.ok ? `Backup eingespielt: ${r.decks} Fächer, ${r.cards} Karten.` : r.error);
   };
 
+  const row = (id: string) => ({ open: open === id, onToggle: () => setOpen((o) => (o === id ? null : id)) });
+
   return (
     <Page route={route}>
-      <Header title="Einstellungen" />
-
-      <section className="mt-4 rounded-2xl border border-line bg-surface p-6">
-        <label htmlFor="minutes" className="flex items-baseline justify-between">
-          <span className="font-semibold">Lernzeit pro Tag</span>
-          <span className="value whitespace-nowrap">{minutes} Min.</span>
+      <Slab className="pb-6">
+        <Header title="Einstellungen" />
+        <label htmlFor="minutes" className="mt-4 block">
+          <span className="text-sm text-muted">Lernzeit pro Tag</span>
+          <span className="headline block">{minutes} Minuten</span>
         </label>
         <input
           id="minutes"
@@ -78,25 +91,24 @@ export function Settings({ route }: { route: Route }) {
           max={DAILY_MINUTES_MAX}
           step={5}
           value={minutes}
+          aria-valuetext={`${minutes} Minuten`}
           onChange={(e) => setMinutes(Number(e.target.value))}
           onPointerUp={() => void updateSettings({ dailyMinutes: minutes })}
           onKeyUp={() => void updateSettings({ dailyMinutes: minutes })}
           onBlur={() => void updateSettings({ dailyMinutes: minutes })}
-          className="mt-4 h-12 w-full accent-[var(--accent)]"
+          className="slider mt-3"
         />
-        <p className="text-sm text-muted">
-          Etwa {dailyGoal(minutes, cpm)} Karten am Tag. Mehr geht immer.
-        </p>
+        <p className="text-sm text-muted">Etwa {dailyGoal(minutes, cpm)} Karten</p>
         {forecasts && forecasts.length > 0 && (
-          <div className="mt-4 space-y-2 border-t border-line pt-4" aria-live="polite">
+          <div className="mt-6" aria-live="polite">
             <p className="text-sm text-muted">Am Klausurtag abrufbar, bei 5 Lerntagen pro Woche</p>
             {forecasts.map((f) => (
-              <div key={f.deck.id} className="flex items-start justify-between gap-4">
+              <div key={f.deck.id} className="mt-3 flex flex-wrap items-start justify-between gap-x-4">
                 <span>
                   <span className="value block">{f.deck.name}</span>
                   <span className="block text-sm text-muted">{f.days === 0 ? 'heute' : f.days === 1 ? 'morgen' : `in ${f.days} Tagen`}</span>
                 </span>
-                <span className="shrink-0 text-right">
+                <span className="ml-auto text-right">
                   <span className="value block">{Math.round(f.withPlan * 100)} %</span>
                   <span className="block text-sm text-muted">ohne Lernen {Math.round(f.withoutReview * 100)} %</span>
                 </span>
@@ -104,22 +116,35 @@ export function Settings({ route }: { route: Route }) {
             ))}
           </div>
         )}
-      </section>
+      </Slab>
 
-      <section className="mt-6 rounded-2xl border border-line bg-surface p-6">
-        <h2 className="font-semibold">Backup</h2>
-        <p className="mt-1 text-sm text-muted">
-          Alles liegt nur auf diesem Gerät. Sichere es ab und zu, am besten in Google Drive.
-        </p>
-        <p className="mt-2 text-sm text-muted">
-          Letztes Backup: {settings.lastBackupAt ? dateFmt.format(settings.lastBackupAt) : 'noch keins'}
-        </p>
-        <div className="mt-4 grid gap-2">
-          <SecondaryButton onClick={() => void doExport()}>Backup sichern</SecondaryButton>
-          {typeof navigator.canShare === 'function' && (
-            <QuietButton onClick={() => void doExport(true)}>Nur aufs Handy laden</QuietButton>
-          )}
-          <QuietButton onClick={() => fileRef.current?.click()}>Backup einspielen</QuietButton>
+      <div className="mt-2">
+        <Row name="Backup" value={settings.lastBackupAt ? ago(settings.lastBackupAt) : 'noch keins'} {...row('backup')}>
+          <p className="text-sm text-muted">
+            {persisted === false
+              ? 'Alles liegt nur auf diesem Handy. Bei Platzmangel könnte der Browser es löschen.'
+              : persisted
+                ? 'Alles liegt nur auf diesem Handy, dort dauerhaft gespeichert.'
+                : 'Alles liegt nur auf diesem Handy.'}
+          </p>
+          <SecondaryButton className="mt-4 w-full" onClick={() => void doExport()}>
+            Jetzt sichern
+          </SecondaryButton>
+          <div className="mt-1 flex flex-wrap gap-x-6">
+            <QuietButton className="!px-0 !text-sm" onClick={() => fileRef.current?.click()}>
+              Backup einspielen
+            </QuietButton>
+            {typeof navigator.canShare === 'function' && (
+              <QuietButton className="!px-0 !text-sm" onClick={() => void doExport(true)}>
+                Nur aufs Handy laden
+              </QuietButton>
+            )}
+            {persisted === false && (
+              <QuietButton className="!px-0 !text-sm" onClick={() => void requestPersistence().then(setPersisted)}>
+                Dauerhaft speichern
+              </QuietButton>
+            )}
+          </div>
           <input
             ref={fileRef}
             type="file"
@@ -131,86 +156,62 @@ export function Settings({ route }: { route: Route }) {
               e.target.value = '';
             }}
           />
-        </div>
-        {message && (
-          <div className="mt-4" role="status">
-            <Notice>{message}</Notice>
-          </div>
-        )}
-        <p className="mt-4 border-t border-line pt-4 text-sm text-muted">
-          {persisted === null
-            ? 'Dieser Browser meldet keinen Speicher-Status.'
-            : persisted
-              ? 'Auf dem Handy dauerhaft gespeichert'
-              : 'Auf dem Handy noch nicht dauerhaft – bei Platzmangel könnte der Browser Daten löschen.'}
-        </p>
-        {persisted === false && (
-          <SecondaryButton className="mt-3 w-full" onClick={() => void requestPersistence().then(setPersisted)}>
-            Dauerhaft speichern
-          </SecondaryButton>
-        )}
-      </section>
+          <p role="status" className={message ? 'mt-2' : ''}>
+            {message}
+          </p>
+        </Row>
 
-      <section className="mt-6 rounded-2xl border border-line bg-surface p-6">
-        <h2 className="font-semibold">Dein Lernmoment</h2>
-        <p className="mt-1 text-sm text-muted">Ein fester Moment macht das Anfangen leichter – dein Plan, keine Erinnerung.</p>
-        <div className="mt-3">
+        <Row name="Lernmoment" value={settings.studyCue ?? 'offen'} {...row('cue')}>
           <CuePicker
             value={settings.studyCue}
             onPick={(cue) => void updateSettings({ studyCue: cue, studyCueAsked: true })}
           />
-        </div>
-      </section>
+        </Row>
 
-      <section className="mt-6 rounded-2xl border border-line bg-surface p-6">
-        <h2 className="font-semibold">Darstellung</h2>
-        <Segmented
-          className="mt-3"
-          label="Darstellung"
-          value={theme}
-          onChange={(t) => {
-            setTheme(t);
-            setThemeState(t);
-          }}
-          options={[
-            { value: 'system', label: 'Automatisch' },
-            { value: 'light', label: 'Hell' },
-            { value: 'dark', label: 'Dunkel' },
-          ]}
-        />
-      </section>
+        <Row name="Darstellung" value={THEME_LABEL[theme]} {...row('theme')}>
+          <Segmented
+            label="Darstellung"
+            value={theme}
+            onChange={(t) => {
+              setTheme(t);
+              setThemeState(t);
+            }}
+            options={(Object.keys(THEME_LABEL) as ThemeChoice[]).map((value) => ({ value, label: THEME_LABEL[value] }))}
+          />
+        </Row>
 
-      <GeminiSettings settings={settings} />
+        <Row name="Gemini" value={settings.geminiApiKey ? 'eingerichtet' : 'aus'} {...row('gemini')}>
+          <GeminiSettings settings={settings} />
+        </Row>
+      </div>
 
-      <section className="mt-6 px-2">
-        <Disclosure open={advanced} onToggle={() => setAdvanced((o) => !o)}>
-          Erweitert
-        </Disclosure>
-        {advanced && (
-          <div className="fade-in">
-            <div className="mt-3">
-              <h3 className="text-sm font-semibold text-muted">Bewertung</h3>
-              <Segmented
-                className="mt-2"
-                label="Bewertung"
-                value={settings.fineGrades ? 'fine' : 'simple'}
-                onChange={(v) => void updateSettings({ fineGrades: v === 'fine' })}
-                options={[
-                  { value: 'simple', label: 'Zwei Knöpfe' },
-                  { value: 'fine', label: 'Mit Abstufung' },
-                ]}
-              />
-              <p className="mt-1 text-sm text-muted">Mit Abstufung kommen „Mühsam gewusst“ und „Sofort gewusst“ dazu.</p>
-            </div>
-            <div className="mt-6" />
+      <Disclosure className="mt-4" open={advanced} onToggle={() => setAdvanced((o) => !o)}>
+        Erweitert
+      </Disclosure>
+      {advanced && (
+        <div className="fade-in">
+          <Row name="Bewertung" value={settings.fineGrades ? 'mit Abstufung' : 'zwei Knöpfe'} {...row('grades')}>
+            <Segmented
+              label="Bewertung"
+              value={settings.fineGrades ? 'fine' : 'simple'}
+              onChange={(v) => void updateSettings({ fineGrades: v === 'fine' })}
+              options={[
+                { value: 'simple', label: 'Zwei Knöpfe' },
+                { value: 'fine', label: 'Mit Abstufung' },
+              ]}
+            />
+            <p className="mt-2 text-sm text-muted">Mit Abstufung kommen „Mühsam gewusst“ und „Sofort gewusst“ dazu.</p>
+          </Row>
+          <Row name="Lernbilanz" value="letzte 4 Wochen" {...row('balance')}>
             <Balance dailyMinutes={settings.dailyMinutes} />
-            <div className="mt-6" />
+          </Row>
+          <Row name="Gedächtnis" value={memoryStatus(settings)} {...row('memory')}>
             <MemoryParams settings={settings} />
-          </div>
-        )}
-      </section>
+          </Row>
+        </div>
+      )}
 
-      <p className="mt-8 text-center text-sm text-muted">Recall {__APP_VERSION__}</p>
+      <p className="mt-6 text-sm text-muted">Recall {__APP_VERSION__}</p>
     </Page>
   );
 }

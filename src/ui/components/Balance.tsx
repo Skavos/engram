@@ -10,9 +10,9 @@ const pct = (v: number) => `${Math.round(v * 100)} %`;
 const one = (v: number) => v.toLocaleString('de-DE', { maximumFractionDigits: 1 });
 
 const RECALL_NOTE = {
-  ok: 'Passt zum Ziel – die Abstände sitzen.',
-  low: 'Etwas unter dem Ziel. Das Nachjustieren gleicht das mit der Zeit aus.',
-  high: 'Über dem Ziel – die Karten könnten seltener kommen. Das Nachjustieren gleicht das aus.',
+  ok: 'Die Abstände sitzen.',
+  low: 'Das gleicht sich mit der Zeit aus.',
+  high: 'Karten könnten seltener kommen, das gleicht sich aus.',
 } as const;
 
 /**
@@ -35,7 +35,7 @@ export function Balance({ dailyMinutes }: { dailyMinutes: number }) {
     rows.push({
       label: 'Tatsächlich gewusst',
       value: pct(b.recall.rate),
-      note: `Ziel ${pct(b.recall.target)}. ${RECALL_NOTE[b.recall.verdict]} (${b.recall.n} Wiederholungen)`,
+      note: `Ziel ${pct(b.recall.target)}. ${RECALL_NOTE[b.recall.verdict]}`,
     });
   }
   if (b.daysPerWeek !== null) {
@@ -56,16 +56,15 @@ export function Balance({ dailyMinutes }: { dailyMinutes: number }) {
     });
   }
   return (
-    <div className="mt-3">
-      <h3 className="text-sm font-semibold text-muted">Lernbilanz der letzten 4 Wochen</h3>
+    <div>
       {rows.length === 0 ? (
-        <p className="mt-1 text-sm text-muted">Erscheint, sobald du eine Woche gelernt hast.</p>
+        <p className="text-sm text-muted">Erscheint, sobald du eine Woche gelernt hast.</p>
       ) : (
-        <dl className="mt-2 space-y-3">
+        <dl className="space-y-4">
           {rows.map((r) => (
             <div key={r.label} className="flex flex-wrap items-baseline justify-between gap-x-4">
-              <dt className="text-sm">{r.label}</dt>
-              <dd className="text-right font-semibold">{r.value}</dd>
+              <dt>{r.label}</dt>
+              <dd className="value text-right">{r.value}</dd>
               {r.note && <dd className="w-full text-sm text-muted">{r.note}</dd>}
             </div>
           ))}

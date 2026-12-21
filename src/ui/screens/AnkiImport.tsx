@@ -153,17 +153,17 @@ export function AnkiImport({ route }: { route: Route }) {
             {plan.images > 0 && <li>{n(plan.images, 'Bild', 'Bilder')}</li>}
             {plan.params?.adopt && <li>Gedächtnis-Parameter aus Anki werden übernommen</li>}
             {plan.updated.length > 0 && (
-              <li>{n(plan.updated.length, 'Karte', 'Karten')} schon da – Text wird aktualisiert, Lernstand bleibt</li>
+              <li>{n(plan.updated.length, 'Karte', 'Karten')} schon da, Text wird aktualisiert, Lernstand bleibt</li>
             )}
-            {plan.caughtUp.length > 0 && <li>{n(plan.caughtUp.length, 'Karte', 'Karten')} schon da – bekommen ihren Lernstand aus Anki</li>}
+            {plan.caughtUp.length > 0 && <li>{n(plan.caughtUp.length, 'Karte', 'Karten')} schon da, bekommen ihren Lernstand aus Anki</li>}
             {plan.unchanged > 0 && <li>{n(plan.unchanged, 'Karte', 'Karten')} schon da und unverändert</li>}
           </ul>
           {(text || noProgress || plan.missingMedia.length > 0) && (
             <div className="mt-4 space-y-2">
               {text && <Notice>Nur Text: ohne Lernstand und Bilder. Mit beidem geht es als „Anki-Stapelpaket“.</Notice>}
-              {noProgress && <Notice>Ohne Zeitplanung exportiert – alle Karten starten neu.</Notice>}
+              {noProgress && <Notice>Ohne Zeitplanung exportiert, alle Karten starten neu.</Notice>}
               {!text && plan.missingMedia.length > 0 && (
-                <Notice>{n(plan.missingMedia.length, 'Bild fehlt', 'Bilder fehlen')} in der Datei – „Einschließlich Medien“ angehakt?</Notice>
+                <Notice>{n(plan.missingMedia.length, 'Bild fehlt', 'Bilder fehlen')} in der Datei. War „Einschließlich Medien“ angehakt?</Notice>
               )}
             </div>
           )}
@@ -250,11 +250,11 @@ function HowTo({ className }: { className: string }) {
     <ol className={`space-y-5 ${className}`}>
       {STEPS.map((s, i) => (
         <li key={s.title} className="flex gap-4">
-          <span aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center rounded-full bg-sunk text-sm text-muted">
+          <span aria-hidden="true" className="value w-4 shrink-0">
             {i + 1}
           </span>
-          <div className="min-w-0 pt-0.5">
-            <p>{s.title}</p>
+          <div className="min-w-0">
+            <p className="value">{s.title}</p>
             <p className="mt-0.5 text-sm text-muted">{s.text}</p>
           </div>
         </li>

@@ -97,7 +97,7 @@ export function Done() {
       <footer className="sticky bottom-0 -mx-6 bg-paper px-6 pb-[var(--edge-bottom)] pt-4">
         {nextBlock === undefined ? null : nextBlock ? (
           <>
-            <p className="mb-3 text-center text-sm text-muted">Kurz durchatmen – dann weiter, wenn du magst.</p>
+            <p className="mb-3 text-center text-sm text-muted">Kurz durchatmen, dann weiter, wenn du magst.</p>
             <PrimaryButton
               className="w-full"
               onClick={() => navigate({ name: 'sprint', deckId: nextBlock.deck.id, kind: 'goal' }, { replace: true })}

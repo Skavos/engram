@@ -33,7 +33,7 @@ export function Decks({ route }: { route: Route }) {
       <Header title="Fächer" />
       {adding && <NewDeckForm onDone={() => setAdding(false)} />}
       {decks && decks.length === 0 && !adding && (
-        <p className="mt-8 text-muted">Noch keine Fächer. Leg das erste an – z. B. „Kognitionspsychologie“.</p>
+        <p className="mt-8 text-muted">Noch keine Fächer. Leg das erste an, z. B. „Kognitionspsychologie“.</p>
       )}
       <div className="min-h-6 flex-1" />
       {decks && decks.length > 0 && (
@@ -70,7 +70,7 @@ export function NewDeckForm({ onDone, onCreated }: { onDone: () => void; onCreat
   };
   return (
     <form
-      className="fade-in mt-4 space-y-4 rounded-2xl border border-line bg-surface p-6"
+      className="fade-in mt-4 space-y-4"
       onSubmit={(e) => {
         e.preventDefault();
         void submit();
@@ -86,11 +86,11 @@ export function NewDeckForm({ onDone, onCreated }: { onDone: () => void; onCreat
           </Chip>
         ))}
       </div>
-      <Field label="Klausur- oder Testdatum (optional)" hint="Dann lernt Recall gezielt auf diesen Tag hin.">
+      <Field label="Klausur- oder Testdatum (optional)">
         <input type="date" className={inputClass} value={exam} min={dayKey(new Date())} onChange={(e) => setExam(e.target.value)} />
       </Field>
-      <div className="flex gap-2">
-        <PrimaryButton type="submit" className="flex-1" disabled={!name.trim()}>
+      <div className="flex flex-wrap gap-2">
+        <PrimaryButton type="submit" className="min-w-fit flex-1" disabled={!name.trim()}>
           Anlegen
         </PrimaryButton>
         <QuietButton onClick={onDone}>Abbrechen</QuietButton>

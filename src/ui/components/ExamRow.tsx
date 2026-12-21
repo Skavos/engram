@@ -38,12 +38,12 @@ export function ExamRow({ deck }: { deck: Deck }) {
       )}
       {justLater && !open && (
         <p className="text-sm text-muted" role="status">
-          Alles klar – tipp hier drauf, sobald du es weißt.
+          Alles klar. Tipp hier drauf, sobald du es weißt.
         </p>
       )}
       {open && (
         <form
-          className="fade-in mt-2 rounded-2xl border border-line bg-surface p-6 pb-3"
+          className="fade-in mt-2 pb-3"
           onSubmit={(e) => {
             e.preventDefault();
             if (date) void answer({ examDate: date });

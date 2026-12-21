@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { listModels, GeminiError, type GeminiModel } from '../../ai/gemini';
 import { updateSettings } from '../../db/repo';
 import type { Settings } from '../../core/types';
-import { inputClass, Notice, QuietButton, SecondaryButton } from './ui';
+import { inputClass, QuietButton, SecondaryButton } from './ui';
 
 /** Phase 3: optional own Gemini key – stored only in IndexedDB on this device. */
 export function GeminiSettings({ settings }: { settings: Settings }) {
@@ -37,14 +37,10 @@ export function GeminiSettings({ settings }: { settings: Settings }) {
   };
 
   return (
-    <section className="mt-6 rounded-2xl border border-line bg-surface p-6">
-      <h2 className="font-semibold">Karten mit Gemini (optional)</h2>
-      <p className="mt-1 text-sm text-muted">
-        Karten direkt aus Text oder PDF, ohne Umweg über den Chat. Der Key bleibt auf diesem Gerät.
-      </p>
+    <div>
+      <p className="text-sm text-muted">Macht Karten direkt aus Text oder PDF. Der Key bleibt auf diesem Handy.</p>
       {hasKey ? (
         <div className="mt-4 space-y-3">
-          <p className="text-sm">Eingerichtet</p>
           <label className="block">
             <span className="mb-1 block text-sm text-muted">Modell</span>
             <select
@@ -62,7 +58,7 @@ export function GeminiSettings({ settings }: { settings: Settings }) {
             </select>
           </label>
           <QuietButton
-            className="-ml-6"
+            className="!px-0 !text-sm"
             onClick={() => void updateSettings({ geminiApiKey: undefined, geminiModel: undefined }).then(() => setModels(null))}
           >
             Key entfernen
@@ -88,14 +84,14 @@ export function GeminiSettings({ settings }: { settings: Settings }) {
           <SecondaryButton type="submit" className="w-full" disabled={!key.trim() || busy}>
             {busy ? 'Prüfe Key …' : 'Key prüfen und speichern'}
           </SecondaryButton>
-          <p className="text-sm text-muted">Einen kostenlosen Key gibt es in Google AI Studio unter „Get API key“.</p>
+          <p className="text-sm text-muted">Kostenlos in Google AI Studio unter „Get API key“.</p>
         </form>
       )}
       {error && (
-        <div className="mt-3" role="status">
-          <Notice>{error}</Notice>
-        </div>
+        <p className="mt-3" role="status">
+          {error}
+        </p>
       )}
-    </section>
+    </div>
   );
 }

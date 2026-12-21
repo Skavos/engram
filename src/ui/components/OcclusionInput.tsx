@@ -117,11 +117,11 @@ export function OcclusionInput({
                 {draft && <span className="occlusion-area" style={style(draft)} />}
               </div>
             </div>
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-x-3">
               <span className="text-sm text-muted">
                 {areas.length ? 'Antippen entfernt eine Fläche.' : 'Jede Fläche wird eine eigene Karte.'}
               </span>
-              <QuietButton className="shrink-0 px-2 text-sm" onClick={open}>
+              <QuietButton className="!px-0 !text-sm" onClick={open}>
                 Anderes Bild
               </QuietButton>
             </div>

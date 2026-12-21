@@ -162,7 +162,7 @@ function DraftView({
           </PrimaryButton>
         ) : (
           <div>
-            <p className="text-center text-sm text-muted">Übernehmen – wie wichtig?</p>
+            <p className="text-center text-sm text-muted">Wie wichtig für den Test?</p>
             <div className="mt-2 grid grid-cols-3 gap-2">
               {([1, 2, 3] as Weight[]).map((w) => (
                 <SecondaryButton key={w} big className="!px-2 leading-tight" onClick={() => void decide(w)}>
