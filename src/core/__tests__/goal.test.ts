@@ -29,3 +29,19 @@ describe('Wochenrhythmus', () => {
     expect(r.days).toEqual([true, false, false, true, false, true, true]);
   });
 });
+
+describe('Tagwechsel um 4 Uhr', () => {
+  it('counts a session after midnight to the evening before', async () => {
+    const { learningDayKey, learningDaysBetween, DAY_START_HOUR } = await import('../time');
+    expect(DAY_START_HOUR).toBe(4);
+    const evening = new Date(2027, 0, 4, 22, 0);
+    const lateNight = new Date(2027, 0, 5, 1, 30);
+    const morning = new Date(2027, 0, 5, 4, 0);
+    expect(learningDayKey(lateNight)).toBe(learningDayKey(evening));
+    expect(learningDayKey(morning)).not.toBe(learningDayKey(evening));
+    expect(learningDaysBetween(evening, lateNight)).toBe(0);
+    expect(learningDaysBetween(evening, morning)).toBe(1);
+    const r = weekRhythm(new Set([learningDayKey(lateNight)]), new Date(2027, 0, 5, 2, 0));
+    expect(r.days.at(-1)).toBe(true);
+  });
+});

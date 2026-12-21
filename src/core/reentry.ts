@@ -1,4 +1,4 @@
-import { addDays, calendarDaysBetween } from './time';
+import { addDays, learningDaysBetween } from './time';
 import { retrievability } from './scheduler';
 import type { SchedCard } from './types';
 
@@ -9,7 +9,7 @@ export const REENTRY_HINT = 'Willkommen zurück – wir starten leicht.';
 
 export function isReentry(lastActiveAt: Date | undefined, now: Date): boolean {
   if (!lastActiveAt) return false;
-  return calendarDaysBetween(lastActiveAt, now) >= REENTRY_PAUSE_DAYS;
+  return learningDaysBetween(lastActiveAt, now) >= REENTRY_PAUSE_DAYS;
 }
 
 /** Weighted retrievability lost over the next 24 h if the card is not reviewed. */

@@ -1,4 +1,4 @@
-import { addDays, dayKey, startOfDay } from './time';
+import { addDays, learningDayKey, learningDayStart } from './time';
 import { isNew, retrievability } from './scheduler';
 import type { SchedCard } from './types';
 
@@ -7,7 +7,7 @@ export const WEEK_TARGET_DAYS = 5;
 
 export function weekRhythm(activeDays: ReadonlySet<string>, now: Date): { days: boolean[]; count: number } {
   const days: boolean[] = [];
-  for (let i = 6; i >= 0; i--) days.push(activeDays.has(dayKey(addDays(now, -i))));
+  for (let i = 6; i >= 0; i--) days.push(activeDays.has(learningDayKey(addDays(now, -i))));
   return { days, count: days.filter(Boolean).length };
 }
 
@@ -28,8 +28,8 @@ export function meanRetention(
   return w === 0 ? null : sum / w;
 }
 
-/** Number of learned cards that will be due by the end of tomorrow. */
+/** Number of learned cards that will be due by the end of tomorrow's learning day. */
 export function dueByEndOfTomorrow(cards: readonly Pick<SchedCard, 'fsrs' | 'suspended'>[], now: Date): number {
-  const until = startOfDay(addDays(now, 2)).getTime();
+  const until = learningDayStart(addDays(now, 2)).getTime();
   return cards.filter((c) => !c.suspended && !isNew(c.fsrs) && c.fsrs.due.getTime() < until).length;
 }

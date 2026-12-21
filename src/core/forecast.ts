@@ -1,5 +1,5 @@
 import { createRng } from './rng';
-import { addDays, addMs, dayKey } from './time';
+import { addDays, addMs, learningDayKey } from './time';
 import type { Grade } from './scheduler';
 import { rate } from './scheduler';
 import { isFinalSprint, orderByExamPriority, orderFinalSprint, ratingDistribution } from './priority';
@@ -48,7 +48,7 @@ export function forecastExamRecall(input: ForecastInput): Forecast {
       // Normal days: one pass over the due cards. Final sprint: a pass every hour
       // (cards may come back the same day) until the day's amount is used up.
       for (let pass = 0, tp = t; pass < 16 && capacity > 0; pass++, tp = addMs(tp, 3600_000)) {
-        if (tp.getTime() >= exam.getTime() || dayKey(tp) !== dayKey(t)) break;
+        if (tp.getTime() >= exam.getTime() || learningDayKey(tp) !== learningDayKey(t)) break;
         const final = isFinalSprint(tp, exam);
         if (!final && pass > 0) break;
         const ordered = final

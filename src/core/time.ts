@@ -40,3 +40,27 @@ export function examMoment(iso: string | undefined): Date | null {
   const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), EXAM_HOUR, 0, 0, 0);
   return Number.isNaN(d.getTime()) ? null : d;
 }
+
+/**
+ * A learning day starts at 04:00, not at midnight: a session at 00:30 still
+ * belongs to the evening before (goal, „heute schon gewusst“, Wochenrhythmus).
+ * Exam dates stay plain calendar dates.
+ */
+export const DAY_START_HOUR = 4;
+
+export function learningDayStart(d: Date): Date {
+  const r = new Date(d);
+  if (r.getHours() < DAY_START_HOUR) r.setDate(r.getDate() - 1);
+  r.setHours(DAY_START_HOUR, 0, 0, 0);
+  return r;
+}
+
+/** `YYYY-MM-DD` of the learning day `d` belongs to. */
+export function learningDayKey(d: Date): string {
+  return dayKey(learningDayStart(d));
+}
+
+/** Whole learning days from `a` to `b`. */
+export function learningDaysBetween(a: Date, b: Date): number {
+  return calendarDaysBetween(learningDayStart(a), learningDayStart(b));
+}

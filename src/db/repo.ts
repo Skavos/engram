@@ -1,5 +1,5 @@
 import { newFsrsCard, rate, type Grade } from '../core/scheduler';
-import { dayKey, startOfDay } from '../core/time';
+import { learningDayKey, learningDayStart } from '../core/time';
 import { DEFAULT_DAILY_MINUTES } from '../core/goal';
 import type { Card, CardSource, Deck, DeckKind, ReviewLogEntry, Settings, Weight } from '../core/types';
 import type { ImportCard } from './importSchema';
@@ -126,7 +126,7 @@ export async function logsSince(since: Date): Promise<ReviewLogEntry[]> {
 }
 
 export async function todayLogs(now = new Date()): Promise<ReviewLogEntry[]> {
-  return logsSince(startOfDay(now));
+  return logsSince(learningDayStart(now));
 }
 
 export async function recentDurations(limit = 200): Promise<number[]> {
@@ -135,8 +135,8 @@ export async function recentDurations(limit = 200): Promise<number[]> {
 }
 
 export async function activeDayKeys(since: Date): Promise<Set<string>> {
-  const logs = await logsSince(startOfDay(since));
-  return new Set(logs.map((l) => dayKey(l.review)));
+  const logs = await logsSince(learningDayStart(since));
+  return new Set(logs.map((l) => learningDayKey(l.review)));
 }
 
 /* ---------- Import → Prüfen ---------- */
