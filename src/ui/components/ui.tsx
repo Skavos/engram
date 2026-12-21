@@ -6,7 +6,7 @@ type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { children: ReactNode 
 type SizedProps = BtnProps & { big?: boolean };
 
 const base =
-  'inline-flex items-center justify-center gap-2 rounded-2xl px-6 text-base font-medium transition-[opacity,background-color,transform] duration-200 ease-out active:scale-[0.98] disabled:active:scale-100';
+  'inline-flex items-center justify-center gap-2 rounded-xl px-6 text-base font-medium transition-[opacity,background-color,transform] duration-200 ease-out active:scale-[0.98] disabled:active:scale-100';
 
 /** The one prominent action of a screen. */
 const h = (big?: boolean) => (big ? 'min-h-14' : 'min-h-12');
@@ -154,6 +154,46 @@ const NAV: Array<{ label: string; route: Route; match: string[]; icon: ReactNode
   },
 ];
 
+const TYPING_TYPES = new Set(['text', 'search', 'password', 'email', 'url', 'number', 'tel']);
+
+function isTextField(el: Element | null): el is HTMLElement {
+  if (!el) return false;
+  if (el instanceof HTMLTextAreaElement) return true;
+  return el instanceof HTMLInputElement && TYPING_TYPES.has(el.type);
+}
+
+/**
+ * True while a text field has focus – on the phone that means the keyboard is up.
+ * Sticky bars then step aside so they never cover what you type.
+ */
+export function useTyping(): boolean {
+  const [typing, setTyping] = useState(() => isTextField(document.activeElement));
+  useEffect(() => {
+    let timer = 0;
+    const onIn = (e: FocusEvent) => {
+      if (!isTextField(e.target as Element)) return;
+      setTyping(true);
+      const el = e.target as HTMLElement;
+      // Wait for the keyboard, then bring the field to the middle of what is left.
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => el.scrollIntoView({ block: 'center', behavior: 'smooth' }), 350);
+    };
+    const onOut = () => {
+      // Focus may move straight to another field, and a tap on a bar button must not
+      // see the bar jump under the finger – settle first.
+      window.setTimeout(() => setTyping(isTextField(document.activeElement)), 300);
+    };
+    document.addEventListener('focusin', onIn);
+    document.addEventListener('focusout', onOut);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('focusin', onIn);
+      document.removeEventListener('focusout', onOut);
+    };
+  }, []);
+  return typing;
+}
+
 export function Page({
   route,
   children,
@@ -166,13 +206,17 @@ export function Page({
   footer?: ReactNode;
   nav?: boolean;
 }) {
+  const typing = useTyping();
+  const showNav = nav && !typing;
   return (
     <div className="flex min-h-full flex-col">
       <main className="mx-auto w-full max-w-measure flex-1 px-6 pb-6">{children}</main>
-      {(footer || nav) && (
-        <div className="sticky bottom-0 z-10 border-t border-line/60 bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
+      {(footer || showNav) && (
+        <div
+          className={`${typing ? 'relative' : 'sticky bottom-0'} z-10 border-t border-line/60 bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur`}
+        >
           {footer && <div className="mx-auto w-full max-w-measure px-6 pt-4 pb-2">{footer}</div>}
-          {nav && (
+          {showNav && (
             <nav className="mx-auto flex w-full max-w-measure px-2 pb-1" aria-label="Hauptnavigation">
               {NAV.map((n) => {
                 const active = n.match.includes(route.name);
