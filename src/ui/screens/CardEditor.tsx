@@ -1,0 +1,174 @@
+import { useEffect, useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '../../db/db';
+import { createCard, deleteCard, setSuspended, updateCard, type CardInput } from '../../db/repo';
+import type { Card, Weight } from '../../core/types';
+import { Markdown } from '../components/Markdown';
+import { Chip, Field, Header, inputClass, Menu, Page, PrimaryButton } from '../components/ui';
+import { navigate, type Route } from '../router';
+
+const WEIGHTS: Array<{ w: Weight; label: string }> = [
+  { w: 1, label: '1× normal' },
+  { w: 2, label: '2× wichtig' },
+  { w: 3, label: '3× zentral' },
+];
+
+export function CardEditor({ route, id, deckId }: { route: Route; id?: string; deckId?: string }) {
+  const existing = useLiveQuery(async (): Promise<Card | null> => (id ? ((await db.cards.get(id)) ?? null) : null), [id]);
+  const decks = useLiveQuery(() => db.decks.orderBy('name').toArray());
+  const [form, setForm] = useState<CardInput | null>(null);
+  const [preview, setPreview] = useState(false);
+
+  useEffect(() => {
+    if (form) return;
+    if (id && existing) setForm(toInput(existing));
+    if (!id && deckId) setForm({ deckId, front: '', back: '', weight: 1 });
+  }, [id, deckId, existing, form]);
+
+  if (!form) return <Page route={route}>{null}</Page>;
+  const set = (patch: Partial<CardInput>) => setForm({ ...form, ...patch });
+  const valid = form.front.trim() && form.back.trim();
+  const back: Route = { name: 'deck', id: form.deckId };
+
+  const save = async () => {
+    if (!valid) return;
+    if (id) await updateCard(id, form);
+    else await createCard(form);
+    if (id) history.back();
+    else {
+      setForm({ ...form, front: '', back: '', explanation: '' });
+      setPreview(false);
+      window.scrollTo({ top: 0 });
+    }
+  };
+
+  return (
+    <Page
+      route={route}
+      nav={false}
+      footer={
+        <PrimaryButton className="w-full" disabled={!valid} onClick={() => void save()}>
+          {id ? 'Speichern' : 'Speichern & nächste'}
+        </PrimaryButton>
+      }
+    >
+      <Header
+        title={id ? 'Karte bearbeiten' : 'Neue Karte'}
+        back={back}
+        menu={
+          id && existing ? (
+            <Menu
+              items={[
+                {
+                  label: existing.suspended ? 'Wieder aktivieren' : 'Aussetzen',
+                  onSelect: () => void setSuspended(id, !existing.suspended),
+                },
+                {
+                  label: 'Löschen',
+                  onSelect: () => {
+                    if (window.confirm('Diese Karte samt Verlauf löschen?')) {
+                      void deleteCard(id).then(() => navigate(back, { replace: true }));
+                    }
+                  },
+                },
+              ]}
+            />
+          ) : undefined
+        }
+      />
+      {existing?.suspended && <p className="mb-2 text-sm text-muted">Diese Karte ist ausgesetzt.</p>}
+
+      <div className="mt-2 flex gap-2">
+        <Chip active={!preview} onClick={() => setPreview(false)}>
+          Bearbeiten
+        </Chip>
+        <Chip active={preview} onClick={() => setPreview(true)} disabled={!valid}>
+          Vorschau
+        </Chip>
+      </div>
+
+      {preview ? (
+        <div className="mt-6 space-y-6">
+          <Markdown text={form.front} />
+          <div className="border-t border-line pt-6">
+            <Markdown text={form.back} />
+          </div>
+          {form.explanation && <Markdown text={form.explanation} className="text-muted" />}
+        </div>
+      ) : (
+        <div className="mt-6 space-y-5">
+          <Field label="Frage" hint="Markdown und LaTeX ($…$, $$…$$). **fett** hebt den Kernbegriff hervor.">
+            <textarea rows={3} className={inputClass} value={form.front} onChange={(e) => set({ front: e.target.value })} />
+          </Field>
+          <Field label="Antwort" hint="Höchstens zwei Sätze – eine Idee pro Karte.">
+            <textarea rows={3} className={inputClass} value={form.back} onChange={(e) => set({ back: e.target.value })} />
+          </Field>
+          <Field label="In eigenen Worten / eigenes Beispiel (optional)">
+            <textarea
+              rows={2}
+              className={inputClass}
+              value={form.explanation ?? ''}
+              onChange={(e) => set({ explanation: e.target.value })}
+            />
+          </Field>
+          <div>
+            <span className="mb-1 block text-sm font-medium text-muted">Gewicht</span>
+            <div className="flex flex-wrap gap-2">
+              {WEIGHTS.map(({ w, label }) => (
+                <Chip key={w} active={form.weight === w} onClick={() => set({ weight: w })}>
+                  {label}
+                </Chip>
+              ))}
+            </div>
+          </div>
+          <div className="grid grid-cols-[1fr_6rem] gap-3">
+            <Field label="Quelle (Dokument)">
+              <input
+                className={inputClass}
+                value={form.source?.doc ?? ''}
+                onChange={(e) => set({ source: { doc: e.target.value, page: form.source?.page } })}
+              />
+            </Field>
+            <Field label="Seite">
+              <input
+                inputMode="numeric"
+                className={inputClass}
+                value={form.source?.page ?? ''}
+                onChange={(e) => {
+                  const n = parseInt(e.target.value, 10);
+                  set({ source: { doc: form.source?.doc ?? '', page: Number.isFinite(n) && n > 0 ? n : undefined } });
+                }}
+              />
+            </Field>
+          </div>
+          <Field label="Thema (optional)">
+            <input className={inputClass} value={form.topic ?? ''} onChange={(e) => set({ topic: e.target.value })} />
+          </Field>
+          {decks && decks.length > 1 && (
+            <Field label="Fach">
+              <select className={inputClass} value={form.deckId} onChange={(e) => set({ deckId: e.target.value })}>
+                {decks.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
+        </div>
+      )}
+    </Page>
+  );
+}
+
+function toInput(c: Card): CardInput {
+  return {
+    deckId: c.deckId,
+    front: c.front,
+    back: c.back,
+    explanation: c.explanation,
+    source: c.source,
+    topic: c.topic,
+    weight: c.weight,
+  };
+}

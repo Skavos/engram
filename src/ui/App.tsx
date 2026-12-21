@@ -1,8 +1,56 @@
+import { lazy, Suspense, useEffect } from 'react';
+import { useRoute } from './router';
+import { Dashboard } from './screens/Dashboard';
+
+// Dashboard is in the entry chunk; everything else loads on demand (and is precached by the SW).
+const Sprint = lazy(() => import('./screens/Sprint').then((m) => ({ default: m.Sprint })));
+const Done = lazy(() => import('./screens/Done').then((m) => ({ default: m.Done })));
+const Decks = lazy(() => import('./screens/Decks').then((m) => ({ default: m.Decks })));
+const DeckDetail = lazy(() => import('./screens/DeckDetail').then((m) => ({ default: m.DeckDetail })));
+const CardEditor = lazy(() => import('./screens/CardEditor').then((m) => ({ default: m.CardEditor })));
+const Import = lazy(() => import('./screens/Import').then((m) => ({ default: m.Import })));
+const Review = lazy(() => import('./screens/Review').then((m) => ({ default: m.Review })));
+const Settings = lazy(() => import('./screens/Settings').then((m) => ({ default: m.Settings })));
+
 export function App() {
-  return (
-    <main className="mx-auto flex min-h-full max-w-measure flex-col justify-center px-6">
-      <h1 className="font-read text-3xl">Engram</h1>
-      <p className="text-muted">Wird eingerichtet …</p>
-    </main>
-  );
+  const route = useRoute();
+
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [route.name]);
+
+  let screen;
+  switch (route.name) {
+    case 'home':
+      screen = <Dashboard route={route} />;
+      break;
+    case 'sprint':
+      screen = <Sprint key={`${route.deckId}:${route.kind}`} deckId={route.deckId} kind={route.kind} />;
+      break;
+    case 'done':
+      screen = <Done />;
+      break;
+    case 'decks':
+      screen = <Decks route={route} />;
+      break;
+    case 'deck':
+      screen = <DeckDetail route={route} id={route.id} />;
+      break;
+    case 'cardNew':
+      screen = <CardEditor key={`new:${route.deckId}`} route={route} deckId={route.deckId} />;
+      break;
+    case 'cardEdit':
+      screen = <CardEditor key={route.id} route={route} id={route.id} />;
+      break;
+    case 'import':
+      screen = <Import route={route} deckId={route.deckId} />;
+      break;
+    case 'review':
+      screen = <Review route={route} />;
+      break;
+    case 'settings':
+      screen = <Settings route={route} />;
+      break;
+  }
+  return <Suspense fallback={<div className="min-h-full" />}>{screen}</Suspense>;
 }
