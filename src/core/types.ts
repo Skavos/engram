@@ -11,6 +11,8 @@ export interface Deck {
   kind: DeckKind;
   /** ISO date `YYYY-MM-DD` */
   examDate?: string;
+  /** Answer to the one-time question about the exam, when there is no date (yet). */
+  examStatus?: 'unknown' | 'none';
 }
 
 export interface CardSource {

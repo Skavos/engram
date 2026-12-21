@@ -5,7 +5,11 @@ import { applyImport, planImport, type ImportPlan, type ImportResult } from '../
 import { maybeOptimize } from '../../optimizer/run';
 import { forgetMedia } from '../media';
 import { navigate, type Route } from '../router';
-import { Header, Notice, Page, PrimaryButton, QuietButton, SecondaryButton } from '../components/ui';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '../../db/db';
+import { getSettings } from '../../db/repo';
+import { ImportSourceSwitch } from '../components/ImportSource';
+import { Disclosure, Header, Notice, Page, PrimaryButton, QuietButton, SecondaryButton } from '../components/ui';
 
 /** SQLite (WebAssembly) is loaded only when an Anki file is actually opened. */
 async function loadSql(): Promise<SqlJsStatic> {
@@ -26,6 +30,12 @@ const n = (count: number, one: string, many: string) => `${count.toLocaleString(
 export function AnkiImport({ route }: { route: Route }) {
   const [phase, setPhase] = useState<Phase>({ kind: 'pick' });
   const inputRef = useRef<HTMLInputElement>(null);
+  const [showHow, setShowHow] = useState(false);
+  const known = useLiveQuery(async () => {
+    const [settings, card] = await Promise.all([getSettings(), db.cards.filter((c) => !!c.ankiKey).first()]);
+    return { hasGemini: !!settings.geminiApiKey && !!settings.geminiModel, again: !!card };
+  });
+  const again = known?.again ?? false;
 
   const pick = () => {
     if (inputRef.current) inputRef.current.value = '';
@@ -82,23 +92,24 @@ export function AnkiImport({ route }: { route: Route }) {
       body = (
         <>
           {phase.kind === 'error' && (
-            <div className="mt-2" role="status">
+            <div className="mt-4" role="status">
               <Notice>{phase.message}</Notice>
             </div>
           )}
-          <section className="mt-4">
-            <h2 className="text-sm font-medium text-muted">1 · In Anki exportieren</h2>
-            <ul className="mt-2 list-disc space-y-2 pl-5 text-sm text-ink">
-              <li>Am Computer: Datei → Exportieren …</li>
-              <li>„Anki-Stapelpaket (.apkg)“ mit „Alle Stapel“</li>
-              <li>Häkchen bei „Einschließlich Zeitplanung“ und „Einschließlich Medien“</li>
-            </ul>
-            <p className="mt-3 text-sm text-faint">In AnkiDroid: ⋮ → Sammlung exportieren, mit Lernstand und Medien.</p>
-          </section>
-          <section className="mt-8">
-            <h2 className="text-sm font-medium text-muted">2 · Datei hier wählen</h2>
-            <p className="mt-1 text-sm text-faint">Lernstand, Verlauf, Bilder und Gedächtnis-Parameter kommen mit.</p>
-          </section>
+          {again ? (
+            <>
+              <p className="mt-8 text-muted">Neue Karten kommen dazu. Was du hier gelernt hast, bleibt.</p>
+              <Disclosure className="mt-2" open={showHow} onToggle={() => setShowHow((o) => !o)}>
+                So exportierst du aus Anki
+              </Disclosure>
+              {showHow && <HowTo className="fade-in mt-2" />}
+            </>
+          ) : (
+            <>
+              <p className="mt-8 text-muted">Lernstand, Verlauf und Bilder kommen mit.</p>
+              <HowTo className="mt-6" />
+            </>
+          )}
         </>
       );
       footer = (
@@ -224,11 +235,38 @@ export function AnkiImport({ route }: { route: Route }) {
     }
   }
 
+  if (!known) return <Page route={route}>{null}</Page>;
+  const choosing = phase.kind === 'pick' || phase.kind === 'error';
   return (
     <Page route={route} footer={footer}>
-      <Header title="Aus Anki übernehmen" back={phase.kind === 'saving' ? undefined : { name: 'import' }} />
+      <Header title={choosing ? 'Karten importieren' : 'Aus Anki übernehmen'} />
+      {choosing && <ImportSourceSwitch value="anki" hasGemini={known.hasGemini} />}
       {body}
       {fileInput}
     </Page>
+  );
+}
+
+const STEPS: Array<{ title: string; text: string }> = [
+  { title: 'In Anki: Datei → Exportieren', text: 'Am Computer, als „Anki-Stapelpaket (.apkg)“, „Alle Stapel“. Häkchen bei Zeitplanung, Medien und Stapelprofile.' },
+  { title: 'Datei aufs Handy bringen', text: 'Zum Beispiel über Google Drive.' },
+  { title: 'Unten die Datei wählen', text: 'Du siehst zuerst, was drin ist.' },
+];
+
+function HowTo({ className }: { className: string }) {
+  return (
+    <ol className={`space-y-5 ${className}`}>
+      {STEPS.map((s, i) => (
+        <li key={s.title} className="flex gap-4">
+          <span aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center rounded-full bg-sunk text-sm text-muted">
+            {i + 1}
+          </span>
+          <div className="min-w-0 pt-0.5">
+            <p>{s.title}</p>
+            <p className="mt-0.5 text-sm text-faint">{s.text}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
   );
 }

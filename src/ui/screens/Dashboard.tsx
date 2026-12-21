@@ -8,6 +8,7 @@ import { WEEK_TARGET_DAYS } from '../../core/stats';
 import { inFinalSprint, loadDashboard, nextExamForecast, type DashboardPlan } from '../plan';
 import { navigate, type Route } from '../router';
 import { Chip, Link, Notice, Page, PrimaryButton, SecondaryButton } from '../components/ui';
+import { examUnasked } from '../components/ExamRow';
 import { WeekDots } from '../components/WeekDots';
 import { saveBackup } from '../backupFile';
 
@@ -91,6 +92,16 @@ export function Dashboard({ route }: { route: Route }) {
               Prüfen.{' '}
               <Link to={{ name: 'review' }} className="text-ink underline underline-offset-4">
                 Ansehen
+              </Link>
+            </Notice>
+          )}
+
+          {/* Asked once per deck, and only when nothing else is waiting here. */}
+          {!plan.backupHint && plan.pendingDrafts === 0 && chosen && examUnasked(chosen.deck) && (
+            <Notice>
+              Wann ist die Klausur in {chosen.deck.name}?{' '}
+              <Link to={{ name: 'deck', id: chosen.deck.id }} className="text-ink underline underline-offset-4">
+                Eintragen
               </Link>
             </Notice>
           )}

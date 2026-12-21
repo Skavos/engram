@@ -41,6 +41,7 @@ const backupSchema = z.object({
       name: z.string(),
       kind: z.enum(['theorie', 'mint']),
       examDate: z.string().optional(),
+      examStatus: z.enum(['unknown', 'none']).optional(),
     }),
   ),
   cards: z.array(

@@ -108,7 +108,7 @@ export function Settings({ route }: { route: Route }) {
 
       <section className="mt-6 rounded-2xl border border-line bg-surface p-6">
         <h2 className="font-medium">Dein Lernmoment</h2>
-        <p className="mt-1 text-sm text-muted">Wann machst du meist deinen Sprint?</p>
+        <p className="mt-1 text-sm text-muted">Ein fester Moment macht das Anfangen leichter – dein Plan, keine Erinnerung.</p>
         <div className="mt-3">
           <CuePicker
             value={settings.studyCue}

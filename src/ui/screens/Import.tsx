@@ -4,8 +4,9 @@ import { db } from '../../db/db';
 import { addDrafts, getSettings } from '../../db/repo';
 import { importPrompt, parseImport } from '../../db/importSchema';
 import { fileToBase64, GeminiError, generateCards, MAX_FILE_BYTES, type Material } from '../../ai/gemini';
-import { href, navigate, type Route } from '../router';
-import { AddButton, Chip, Disclosure, Header, inputClass, Notice, Page, PrimaryButton, QuietButton, Segmented, SecondaryButton } from '../components/ui';
+import { navigate, type Route } from '../router';
+import { AddButton, Chip, Disclosure, Header, inputClass, Notice, Page, PrimaryButton, QuietButton, SecondaryButton } from '../components/ui';
+import { importMode, ImportSourceSwitch } from '../components/ImportSource';
 import { NewDeckForm } from './Decks';
 
 type Mode = 'gemini' | 'chat';
@@ -42,7 +43,7 @@ export function Import({ route, deckId }: { route: Route; deckId?: string }) {
   const [showPrompt, setShowPrompt] = useState(false);
   const [raw, setRaw] = useState('');
   const [errors, setErrors] = useState<string[]>([]);
-  const [mode, setMode] = useState<Mode | null>(null);
+  const [mode, setMode] = useState<Mode | null>(importMode);
   const [material, setMaterial] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
@@ -175,8 +176,9 @@ export function Import({ route, deckId }: { route: Route; deckId?: string }) {
   return (
     <Page route={route} footer={footer}>
       <Header title="Karten importieren" />
+      <ImportSourceSwitch value={activeMode} hasGemini={hasKey} onChange={setMode} />
 
-      <section className="mt-2">
+      <section className="mt-8">
         <h2 className="text-sm font-medium text-muted">1 · Fach</h2>
         <div className="mt-2 flex flex-wrap gap-2">
           {decks.map((d) => (
@@ -189,21 +191,8 @@ export function Import({ route, deckId }: { route: Route; deckId?: string }) {
         {adding && <NewDeckForm onDone={() => setAdding(false)} onCreated={(id) => setPicked(id)} />}
       </section>
 
-      {hasKey && (
-        <Segmented
-          className="mt-8"
-          label="Weg"
-          value={activeMode}
-          onChange={setMode}
-          options={[
-            { value: 'gemini', label: 'Direkt mit Gemini' },
-            { value: 'chat', label: 'Über den Chat' },
-          ]}
-        />
-      )}
-
       {activeMode === 'gemini' ? (
-        <section className="mt-6">
+        <section className="mt-8">
           <h2 className="text-sm font-medium text-muted">2 · Material</h2>
           <textarea
             rows={8}
@@ -295,15 +284,6 @@ export function Import({ route, deckId }: { route: Route; deckId?: string }) {
           </Notice>
         </div>
       )}
-      <a
-        href={href({ name: 'anki' })}
-        className="mt-10 flex min-h-12 items-center justify-between border-t border-line pt-2 text-sm font-medium text-muted transition-colors duration-150 hover:text-ink"
-      >
-        Karten aus Anki übernehmen
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M9 6l6 6-6 6" />
-        </svg>
-      </a>
     </Page>
   );
 }
