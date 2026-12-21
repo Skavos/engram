@@ -15,7 +15,7 @@
   --color-mark: var(--mark);
   --font-ui: var(--font-ui);
   --font-read: var(--font-read);
-  --max-width-measure: var(--measure);
+  --container-measure: 65ch;
 }
 
 html,
@@ -89,7 +89,8 @@ button {
 }
 /* Kernbegriff: subtle marker highlight instead of loud bold */
 .card-text strong {
-  font-weight: 600;
+  font-weight: inherit;
+  color: var(--ink);
   background: linear-gradient(transparent 55%, var(--mark) 55%);
   padding: 0 1px;
 }
