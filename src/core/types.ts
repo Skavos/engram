@@ -74,6 +74,8 @@ export interface Settings {
   fsrsOptimizeTriedAt?: Date;
   /** Whether the last fit beat the parameters in use (and replaced them). */
   fsrsOptimizeAdopted?: boolean;
+  /** Show „Mühsam gewusst“ / „Sofort gewusst“ besides the two main grades (Erweitert; default off). */
+  fineGrades?: boolean;
 }
 
 /** Minimal shape the core needs – keeps core functions easy to test. */

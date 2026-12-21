@@ -32,6 +32,7 @@ interface Loaded {
   session: SessionState;
   before: ReturnType<typeof deckMetric>;
   cpm: number;
+  fineGrades: boolean;
   /** Goal blocks end by real minutes; extra rounds by their 10 cards. */
   budgetMs: number | null;
   /** Learning time so far (visible time per card, capped). */
@@ -105,6 +106,7 @@ export function Sprint({ deckId, kind }: { deckId: string; kind: SessionKind }) 
         session: createSession(uid(), deck.id, kind, cards.map((c) => c.id)),
         before: deckMetric(deck, deckCards, ctx.now),
         cpm: ctx.cpm,
+        fineGrades: !!ctx.settings.fineGrades,
         budgetMs: kind === 'goal' ? goalBudget(ctx) : null,
         activeMs: 0,
         progress: 0,
@@ -157,6 +159,7 @@ export function Sprint({ deckId, kind }: { deckId: string; kind: SessionKind }) 
       key={`${s.session.position}:${card.id}`}
       card={card}
       progress={s.progress}
+      fineGrades={s.fineGrades}
       onRate={async (grade, durationMs) => {
         const updated = await recordReview(card.id, grade, s.session.id, Math.round(durationMs));
         s.cards.set(updated.id, updated);
@@ -185,6 +188,7 @@ export function Sprint({ deckId, kind }: { deckId: string; kind: SessionKind }) 
 function CardView({
   card,
   progress,
+  fineGrades,
   onRate,
   onEdit,
   onSuspend,
@@ -192,6 +196,7 @@ function CardView({
 }: {
   card: Card;
   progress: number;
+  fineGrades: boolean;
   onRate: (grade: Grade, durationMs: number) => Promise<void>;
   onEdit: () => void;
   onSuspend: () => void;
@@ -335,17 +340,19 @@ function CardView({
             </>
           ) : (
             <div className="fade-in">
-              {/* „Mühsam“ / „Sofort da“ are finer shades of „Gewusst“ – grouped right above it. */}
-              <div className="grid grid-cols-2 gap-x-3 gap-y-2">
-                <div className="col-start-2 flex gap-2" role="group" aria-label="Gewusst – genauer">
-                  <RateChip label="Gewusst, aber mühsam" onClick={() => void rate(GRADES.hard)}>
-                    Mühsam
-                  </RateChip>
-                  <RateChip label="Gewusst, sofort da" onClick={() => void rate(GRADES.easy)}>
-                    Sofort da
-                  </RateChip>
+              {/* Two grades by default; the finer shades of „Gewusst“ only if switched on (Erweitert). */}
+              {fineGrades && (
+                <div className="mb-1 flex justify-center gap-2" role="group" aria-label="Gewusst – genauer">
+                  <QuietButton className="text-sm" onClick={() => void rate(GRADES.hard)}>
+                    Mühsam gewusst
+                  </QuietButton>
+                  <QuietButton className="text-sm" onClick={() => void rate(GRADES.easy)}>
+                    Sofort gewusst
+                  </QuietButton>
                 </div>
-                <SecondaryButton big className="col-start-1" onClick={() => void rate(GRADES.again)}>
+              )}
+              <div className="grid grid-cols-2 gap-x-3">
+                <SecondaryButton big onClick={() => void rate(GRADES.again)}>
                   Noch nicht
                 </SecondaryButton>
                 <PrimaryButton big onClick={() => void rate(GRADES.good)}>
@@ -357,18 +364,5 @@ function CardView({
         </div>
       </div>
     </div>
-  );
-}
-
-function RateChip({ onClick, label, children }: { onClick: () => void; label: string; children: string }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={label}
-      className="min-h-12 flex-1 rounded-full border border-line px-2 text-sm text-muted transition-colors duration-150 ease-out active:border-accent active:bg-accent-soft active:text-ink"
-    >
-      {children}
-    </button>
   );
 }

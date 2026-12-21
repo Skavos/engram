@@ -179,6 +179,21 @@ export function Settings({ route }: { route: Route }) {
         </Disclosure>
         {advanced && (
           <div className="fade-in">
+            <div className="mt-3">
+              <h3 className="text-sm font-medium text-muted">Bewertung</h3>
+              <Segmented
+                className="mt-2"
+                label="Bewertung"
+                value={settings.fineGrades ? 'fine' : 'simple'}
+                onChange={(v) => void updateSettings({ fineGrades: v === 'fine' })}
+                options={[
+                  { value: 'simple', label: 'Zwei Knöpfe' },
+                  { value: 'fine', label: 'Mit Abstufung' },
+                ]}
+              />
+              <p className="mt-1 text-xs text-faint">Abstufung: zusätzlich „Mühsam“ und „Sofort gewusst“.</p>
+            </div>
+            <div className="mt-6" />
             <MemoryParams settings={settings} />
           </div>
         )}
