@@ -172,6 +172,29 @@ Mit dem Nutzer abgestimmt; Prüfergebnisse in [`UX-PRUEFUNG.md`](UX-PRUEFUNG.md)
   wegwischt. Der Wenn-dann-Plan koppelt den Sprint stattdessen an einen echten Moment des Tages – der
   stärker belegte Hebel, ohne Berechtigung. Neu prüfen, falls je ein Sync-Server dazukommt.
 
+### Platzierung nach Häufigkeit (Dezember 2026)
+
+Je öfter, desto näher am Daumen; je seltener, desto leiser. Die Häufigkeiten sind geschätzt, nicht gemessen.
+
+| Wie oft | Was | Wo |
+|---|---|---|
+| Hunderte Male am Tag | Lösung zeigen, Noch nicht / Gewusst | Unten, groß, immer gleiche Stelle |
+| Täglich | Sprint, Extra-Runde | Startseite, einzige Hauptaktion |
+| Etwa wöchentlich | Skript importieren, prüfen, Karte anlegen | Navigation bzw. unten im Fach |
+| Alle paar Wochen | Backup sichern | Hinweis auf der Startseite, zweiter Block der Einstellungen |
+| Einmal pro Semester und Fach | Klausurdatum | Einmal gefragt, danach eine Zeile im Fach (selten, aber folgenreich) |
+| Ein- bis zweimal überhaupt | Aus Anki übernehmen, Backup einspielen, Gemini-Key | ⋯ im Import (sichtbar, solange die App leer ist) bzw. weiter unten in den Einstellungen |
+
+### Neuere Studien (Nachtrag Dezember 2026, nach Abstracts und Zusammenfassungen)
+
+- **Verteiltes Lernen im echten Unterricht:** d = 0,54 (Mawson & Kang 2025), in Mathe kleiner, g = 0,28
+  (Murray, Horner & Göbel 2025). Verteiltes gegenüber massiertem Abrufen g = 0,74, meist im Labor
+  (Latimier et al. 2021). → Bestätigt FSRS und Abrufen; keine Änderung.
+- **Kurze Pausen (≤ 10 Min.):** etwas mehr Energie (d = 0,36) und weniger Müdigkeit (d = 0,35), aber kein
+  gesicherter Leistungsgewinn (Albulescu et al. 2022). → Blockende bleibt ein Angebot, keine Pflichtpause.
+- **Anstrengung wird als schlechtes Lernen missdeutet** (Kirk-Johnson et al. 2019). → Kein Zusatztext im Sprint;
+  ehrlicher Fortschritt steht auf dem Abschluss-Screen.
+
 ## 7. Wie man prüft, ob Recall gut ist
 
 **Was „gut“ heißt** (ISO 9241-11): effektiv (geschafft?), effizient (wie schnell, wie viele Fehler?),
@@ -229,6 +252,8 @@ Mindestens 3 Personen, die Recall nicht kennen, die Kernaufgaben 1–4 machen la
 
 ## Quellen (Auswahl)
 
+Albulescu et al. 2022 · Kirk-Johnson et al. 2019 · Latimier et al. 2021 · Mawson & Kang 2025 ·
+Murray, Horner & Göbel 2025 ·
 Bailey & Wolfson 2009 · Biwer et al. 2023 · Bjork 1994 · Brooke 1996 · Butler & Roediger 2008 ·
 Butterfield & Metcalfe 2001 · Card, Moran & Newell 1980 · Cepeda et al. 2006, 2008 · Chernev et al. 2015 ·
 Chi et al. 1989 · Cowan 2001 · Dai, Milkman & Riis 2014 · Deci, Koestner & Ryan 1999 ·

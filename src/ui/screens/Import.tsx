@@ -5,8 +5,7 @@ import { addDrafts, getSettings } from '../../db/repo';
 import { importPrompt, parseImport } from '../../db/importSchema';
 import { fileToBase64, GeminiError, generateCards, MAX_FILE_BYTES, type Material } from '../../ai/gemini';
 import { navigate, type Route } from '../router';
-import { AddButton, Chip, Disclosure, Header, inputClass, Notice, Page, PrimaryButton, QuietButton, SecondaryButton } from '../components/ui';
-import { importMode, ImportSourceSwitch } from '../components/ImportSource';
+import { AddButton, Chip, Disclosure, Header, inputClass, Link, Menu, Notice, Page, PrimaryButton, QuietButton, SecondaryButton, Segmented } from '../components/ui';
 import { NewDeckForm } from './Decks';
 
 type Mode = 'gemini' | 'chat';
@@ -31,6 +30,7 @@ function rememberDeck(id: string) {
 export function Import({ route, deckId }: { route: Route; deckId?: string }) {
   const decks = useLiveQuery(() => db.decks.orderBy('name').toArray());
   const settings = useLiveQuery(() => getSettings());
+  const cardCount = useLiveQuery(() => db.cards.count());
   const [picked, setPickedState] = useState<string | undefined>(() => deckId ?? lastDeck());
   const setPicked = (id: string) => {
     setPickedState(id);
@@ -43,7 +43,7 @@ export function Import({ route, deckId }: { route: Route; deckId?: string }) {
   const [showPrompt, setShowPrompt] = useState(false);
   const [raw, setRaw] = useState('');
   const [errors, setErrors] = useState<string[]>([]);
-  const [mode, setMode] = useState<Mode | null>(importMode);
+  const [mode, setMode] = useState<Mode | null>(null);
   const [material, setMaterial] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
@@ -54,7 +54,7 @@ export function Import({ route, deckId }: { route: Route; deckId?: string }) {
     if (errors.length) errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }, [errors]);
 
-  if (!decks || !settings) return <Page route={route}>{null}</Page>;
+  if (!decks || !settings || cardCount === undefined) return <Page route={route}>{null}</Page>;
 
   const hasKey = !!settings.geminiApiKey && !!settings.geminiModel;
   const activeMode: Mode = mode ?? (hasKey ? 'gemini' : 'chat');
@@ -175,8 +175,32 @@ export function Import({ route, deckId }: { route: Route; deckId?: string }) {
 
   return (
     <Page route={route} footer={footer}>
-      <Header title="Karten importieren" />
-      <ImportSourceSwitch value={activeMode} hasGemini={hasKey} onChange={setMode} />
+      {/* Moving over from Anki happens once or twice, a script nearly every week: visible while the
+          app is still empty, after that in the menu. */}
+      <Header
+        title="Karten importieren"
+        menu={cardCount > 0 && <Menu items={[{ label: 'Aus Anki übernehmen', onSelect: () => navigate({ name: 'anki' }) }]} />}
+      />
+      {cardCount === 0 && (
+        <p className="mt-2 text-sm text-muted">
+          Schon Karten in Anki?{' '}
+          <Link to={{ name: 'anki' }} className="inline-flex min-h-12 items-center text-ink underline underline-offset-4">
+            Übernehmen
+          </Link>
+        </p>
+      )}
+      {hasKey && (
+        <Segmented
+          className="mt-2"
+          label="Weg wählen"
+          value={activeMode}
+          onChange={(m) => setMode(m)}
+          options={[
+            { value: 'gemini', label: 'Mit Gemini' },
+            { value: 'chat', label: 'Über Chat' },
+          ]}
+        />
+      )}
 
       <section className="mt-8">
         <h2 className="text-sm font-medium text-muted">1 · Fach</h2>

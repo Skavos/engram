@@ -107,6 +107,51 @@ export function Settings({ route }: { route: Route }) {
       </section>
 
       <section className="mt-6 rounded-2xl border border-line bg-surface p-6">
+        <h2 className="font-medium">Backup</h2>
+        <p className="mt-1 text-sm text-muted">
+          Alles liegt nur auf diesem Gerät. Sichere es ab und zu, am besten in Google Drive.
+        </p>
+        <p className="mt-2 text-sm text-faint">
+          Letztes Backup: {settings.lastBackupAt ? dateFmt.format(settings.lastBackupAt) : 'noch keins'}
+        </p>
+        <div className="mt-4 grid gap-2">
+          <SecondaryButton onClick={() => void doExport()}>Backup sichern</SecondaryButton>
+          {typeof navigator.canShare === 'function' && (
+            <QuietButton onClick={() => void doExport(true)}>Nur aufs Handy laden</QuietButton>
+          )}
+          <QuietButton onClick={() => fileRef.current?.click()}>Backup einspielen</QuietButton>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="application/json,.json"
+            className="hidden"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void doImport(f);
+              e.target.value = '';
+            }}
+          />
+        </div>
+        {message && (
+          <div className="mt-4" role="status">
+            <Notice>{message}</Notice>
+          </div>
+        )}
+        <p className="mt-4 border-t border-line pt-4 text-sm text-faint">
+          {persisted === null
+            ? 'Dieser Browser meldet keinen Speicher-Status.'
+            : persisted
+              ? 'Auf dem Handy dauerhaft gespeichert ✓'
+              : 'Auf dem Handy noch nicht dauerhaft – bei Platzmangel könnte der Browser Daten löschen.'}
+        </p>
+        {persisted === false && (
+          <SecondaryButton className="mt-3 w-full" onClick={() => void requestPersistence().then(setPersisted)}>
+            Dauerhaft speichern
+          </SecondaryButton>
+        )}
+      </section>
+
+      <section className="mt-6 rounded-2xl border border-line bg-surface p-6">
         <h2 className="font-medium">Dein Lernmoment</h2>
         <p className="mt-1 text-sm text-muted">Ein fester Moment macht das Anfangen leichter – dein Plan, keine Erinnerung.</p>
         <div className="mt-3">
@@ -135,56 +180,7 @@ export function Settings({ route }: { route: Route }) {
         />
       </section>
 
-      <section className="mt-6 rounded-2xl border border-line bg-surface p-6">
-        <h2 className="font-medium">Backup</h2>
-        <p className="mt-1 text-sm text-muted">
-          Alles liegt nur auf diesem Gerät. Sichere es ab und zu, am besten in Google Drive.
-        </p>
-        <p className="mt-2 text-sm text-faint">
-          Letztes Backup: {settings.lastBackupAt ? dateFmt.format(settings.lastBackupAt) : 'noch keins'}
-        </p>
-        <div className="mt-4 grid gap-2">
-          <SecondaryButton onClick={() => void doExport()}>Backup sichern</SecondaryButton>
-          <SecondaryButton onClick={() => fileRef.current?.click()}>Backup einspielen</SecondaryButton>
-          {typeof navigator.canShare === 'function' && (
-            <QuietButton onClick={() => void doExport(true)}>Nur aufs Handy laden</QuietButton>
-          )}
-          <input
-            ref={fileRef}
-            type="file"
-            accept="application/json,.json"
-            className="hidden"
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) void doImport(f);
-              e.target.value = '';
-            }}
-          />
-        </div>
-        {message && (
-          <div className="mt-4" role="status">
-            <Notice>{message}</Notice>
-          </div>
-        )}
-      </section>
-
       <GeminiSettings settings={settings} />
-
-      <section className="mt-6 rounded-2xl border border-line bg-surface p-6">
-        <h2 className="font-medium">Speicher</h2>
-        <p className="mt-1 text-sm text-muted">
-          {persisted === null
-            ? 'Dieser Browser meldet keinen Speicher-Status.'
-            : persisted
-              ? 'Dauerhaft gespeichert ✓'
-              : 'Noch nicht dauerhaft – bei Platzmangel könnte der Browser Daten löschen.'}
-        </p>
-        {persisted === false && (
-          <SecondaryButton className="mt-4 w-full" onClick={() => void requestPersistence().then(setPersisted)}>
-            Dauerhaft speichern anfragen
-          </SecondaryButton>
-        )}
-      </section>
 
       <section className="mt-6 px-2">
         <Disclosure open={advanced} onToggle={() => setAdvanced((o) => !o)}>

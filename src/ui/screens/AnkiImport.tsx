@@ -7,8 +7,6 @@ import { forgetMedia } from '../media';
 import { navigate, type Route } from '../router';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
-import { getSettings } from '../../db/repo';
-import { ImportSourceSwitch } from '../components/ImportSource';
 import { Disclosure, Header, Notice, Page, PrimaryButton, QuietButton, SecondaryButton } from '../components/ui';
 
 /** SQLite (WebAssembly) is loaded only when an Anki file is actually opened. */
@@ -31,11 +29,7 @@ export function AnkiImport({ route }: { route: Route }) {
   const [phase, setPhase] = useState<Phase>({ kind: 'pick' });
   const inputRef = useRef<HTMLInputElement>(null);
   const [showHow, setShowHow] = useState(false);
-  const known = useLiveQuery(async () => {
-    const [settings, card] = await Promise.all([getSettings(), db.cards.filter((c) => !!c.ankiKey).first()]);
-    return { hasGemini: !!settings.geminiApiKey && !!settings.geminiModel, again: !!card };
-  });
-  const again = known?.again ?? false;
+  const again = useLiveQuery(async () => !!(await db.cards.filter((c) => !!c.ankiKey).first()));
 
   const pick = () => {
     if (inputRef.current) inputRef.current.value = '';
@@ -98,7 +92,7 @@ export function AnkiImport({ route }: { route: Route }) {
           )}
           {again ? (
             <>
-              <p className="mt-8 text-muted">Neue Karten kommen dazu. Was du hier gelernt hast, bleibt.</p>
+              <p className="mt-4 text-muted">Neue Karten kommen dazu. Was du hier gelernt hast, bleibt.</p>
               <Disclosure className="mt-2" open={showHow} onToggle={() => setShowHow((o) => !o)}>
                 So exportierst du aus Anki
               </Disclosure>
@@ -106,7 +100,7 @@ export function AnkiImport({ route }: { route: Route }) {
             </>
           ) : (
             <>
-              <p className="mt-8 text-muted">Lernstand, Verlauf und Bilder kommen mit.</p>
+              <p className="mt-4 text-muted">Lernstand, Verlauf und Bilder kommen mit.</p>
               <HowTo className="mt-6" />
             </>
           )}
@@ -235,12 +229,10 @@ export function AnkiImport({ route }: { route: Route }) {
     }
   }
 
-  if (!known) return <Page route={route}>{null}</Page>;
-  const choosing = phase.kind === 'pick' || phase.kind === 'error';
+  if (again === undefined) return <Page route={route}>{null}</Page>;
   return (
     <Page route={route} footer={footer}>
-      <Header title={choosing ? 'Karten importieren' : 'Aus Anki übernehmen'} />
-      {choosing && <ImportSourceSwitch value="anki" hasGemini={known.hasGemini} />}
+      <Header title="Aus Anki übernehmen" back={phase.kind === 'saving' ? undefined : { name: 'import' }} />
       {body}
       {fileInput}
     </Page>
