@@ -81,3 +81,36 @@ describe('Reviews + Backup (§7)', () => {
     expect(await db.decks.count()).toBe(1);
   });
 });
+
+describe('Phase 3: Kartentypen im Import', () => {
+  it('accepts method and steps cards, keeps them through review and backup', async () => {
+    const deck = await createDeck('Analysis', 'mint');
+    const r = parseImport(
+      JSON.stringify([
+        { type: 'method', front: 'Integral eines Produkts', back: 'Partielle Integration – ein Faktor wird beim Ableiten einfacher.' },
+        { type: 'steps', front: 'Löse $2x+3=7$', steps: ['$2x = 4$', '$x = 2$'], back: 'Erst isolieren, dann teilen.' },
+        { type: 'steps', front: 'Zu kurz', steps: ['nur einer'], back: 'x' },
+      ]),
+    );
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.errors[0]).toMatch(/^Karte 3: .*2 Schritte/);
+    const good = parseImport(
+      JSON.stringify([
+        { type: 'method', front: 'Integral eines Produkts', back: 'Partielle Integration.' },
+        { type: 'steps', front: 'Löse $2x+3=7$', steps: ['$2x = 4$', '$x = 2$'], back: 'Isolieren, teilen.' },
+      ]),
+    );
+    if (!good.ok) throw new Error('parse');
+    await addDrafts(deck.id, good.cards);
+    for (const d of await db.drafts.orderBy('importedAt').toArray()) await acceptDraft(d, 2);
+    const json = await exportBackup();
+    await Promise.all(db.tables.map((t) => t.clear()));
+    await restoreBackup(json);
+    const cards = await db.cards.toArray();
+    const method = cards.find((c) => c.front.startsWith('Integral'));
+    const steps = cards.find((c) => c.front.startsWith('Löse'));
+    expect(method?.cardType).toBe('method');
+    expect(steps?.cardType).toBe('steps');
+    expect(steps?.steps).toEqual(['$2x = 4$', '$x = 2$']);
+  });
+});

@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { Card, CardSource, Deck, ReviewLogEntry, Settings } from '../core/types';
+import type { Card, CardSource, CardType, Deck, ReviewLogEntry, Settings } from '../core/types';
 
 /** Imported card waiting in „Prüfen“ (§4: no direct import into the active pool). */
 export interface DraftCard {
@@ -9,6 +9,8 @@ export interface DraftCard {
   back: string;
   source?: CardSource;
   topic?: string;
+  cardType?: CardType;
+  steps?: string[];
   importedAt: Date;
 }
 

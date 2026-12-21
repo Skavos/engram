@@ -1,7 +1,7 @@
 import { newFsrsCard, rate, type Grade } from '../core/scheduler';
 import { learningDayKey, learningDayStart } from '../core/time';
 import { DEFAULT_DAILY_MINUTES } from '../core/goal';
-import type { Card, CardSource, Deck, DeckKind, ReviewLogEntry, Settings, Weight } from '../core/types';
+import type { Card, CardSource, CardType, Deck, DeckKind, ReviewLogEntry, Settings, Weight } from '../core/types';
 import type { ImportCard } from './importSchema';
 import { db, type DraftCard } from './db';
 
@@ -53,6 +53,8 @@ export interface CardInput {
   explanation?: string;
   source?: CardSource;
   topic?: string;
+  cardType?: CardType;
+  steps?: string[];
   weight: Weight;
 }
 
@@ -65,8 +67,16 @@ function clean(input: CardInput): CardInput {
     explanation: opt(input.explanation),
     source: input.source?.doc.trim() ? { doc: input.source.doc.trim(), page: input.source.page } : undefined,
     topic: opt(input.topic),
+    ...typeFields(input.cardType, input.steps),
     weight: input.weight,
   };
+}
+
+function typeFields(cardType?: CardType, steps?: string[]): Pick<CardInput, 'cardType' | 'steps'> {
+  const cleanSteps = steps?.map((s) => s.trim()).filter(Boolean);
+  if (cardType === 'steps' && cleanSteps && cleanSteps.length >= 2) return { cardType, steps: cleanSteps };
+  if (cardType === 'method') return { cardType, steps: undefined };
+  return { cardType: undefined, steps: undefined };
 }
 
 export async function createCard(input: CardInput, now = new Date()): Promise<Card> {
@@ -86,6 +96,8 @@ export async function updateCard(id: string, input: CardInput): Promise<void> {
     explanation: c.explanation,
     source: c.source,
     topic: c.topic,
+    cardType: c.cardType,
+    steps: c.steps,
   });
 }
 
@@ -149,6 +161,7 @@ export async function addDrafts(deckId: string, items: ImportCard[], now = new D
     back: it.back,
     source: it.source,
     topic: it.topic,
+    ...typeFields(it.type, it.steps),
     importedAt: new Date(now.getTime() + i), // keeps import order
   }));
   await db.drafts.bulkAdd(drafts);
@@ -164,6 +177,8 @@ export async function acceptDraft(draft: DraftCard, weight: Weight, explanation?
       back: draft.back,
       source: draft.source,
       topic: draft.topic,
+      cardType: draft.cardType,
+      steps: draft.steps,
       explanation,
       weight,
     });

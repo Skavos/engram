@@ -8,6 +8,20 @@ Antwort max. 2 Sätze; Formeln in LaTeX ($...$); immer Seitenzahl angeben;
 bei Mathe: statt konkreter Zahlenaufgaben lieber „Welches Verfahren passt, wenn …?“ und Definitionen/Sätze.
 Gib NUR das JSON aus.`;
 
+/**
+ * Phase 3 add-on for Mathe/Informatik decks: two more card types.
+ * Appended to IMPORT_PROMPT (which stays unchanged).
+ */
+export const MINT_PROMPT_ADDON = `
+Zusätzlich zwei weitere Kartentypen (für Mathe/Informatik), gemischt mit den normalen Karten:
+1. „Methode erkennen“ (etwa ein Drittel der Karten): {"type": "method", "front": "<kurze Aufgabenbeschreibung ohne Rechnung>", "back": "<passendes Verfahren> – <warum, 1 Satz>", "source": {...}, "topic": "..."}
+2. „Lösungsweg“ (einige wenige, nur wo das Material einen Rechenweg zeigt): {"type": "steps", "front": "<Aufgabe>", "steps": ["Schritt 1", "Schritt 2", "…", "letzter Schritt"], "back": "<Kernidee in 1 Satz>", "source": {...}, "topic": "..."}
+   3–6 Schritte, jeder Schritt eine Zeile mit LaTeX ($...$).`;
+
+export function importPrompt(deckKind: 'theorie' | 'mint' | undefined): string {
+  return deckKind === 'mint' ? `${IMPORT_PROMPT}\n${MINT_PROMPT_ADDON}` : IMPORT_PROMPT;
+}
+
 const text = (label: string) =>
   z.string({ error: `„${label}“ fehlt oder ist kein Text.` }).trim().min(1, `„${label}“ ist leer.`);
 
@@ -27,6 +41,12 @@ export const importCardSchema = z.object({
     .optional()
     .catch(undefined),
   topic: z.string().trim().min(1).optional().catch(undefined),
+  type: z.enum(['basic', 'method', 'steps']).optional().catch(undefined),
+  steps: z.array(z.string().trim().min(1)).optional().catch(undefined),
+}).superRefine((c, ctx) => {
+  if (c.type === 'steps' && (!c.steps || c.steps.length < 2)) {
+    ctx.addIssue({ code: 'custom', message: 'Eine Lösungsweg-Karte braucht mindestens 2 Schritte in „steps“.' });
+  }
 });
 
 export type ImportCard = z.infer<typeof importCardSchema>;

@@ -18,6 +18,14 @@ export interface CardSource {
   page?: number;
 }
 
+/**
+ * Phase 3 card types:
+ * - basic: question → answer
+ * - method: „Methode erkennen“ – a task, the answer is the fitting method (MINT)
+ * - steps: worked example – solution steps, the last ones are hidden (backward fading)
+ */
+export type CardType = 'basic' | 'method' | 'steps';
+
 export interface Card {
   id: string;
   deckId: string;
@@ -27,6 +35,10 @@ export interface Card {
   source?: CardSource;
   /** Thema aus dem Import – für „3 Karten desselben Themas am Stück“ (§3.6). */
   topic?: string;
+  /** Missing = 'basic'. */
+  cardType?: CardType;
+  /** Solution steps for 'steps' cards (all of them, including the hidden ones). */
+  steps?: string[];
   weight: Weight;
   fsrs: FsrsCard;
   suspended: boolean;
@@ -48,6 +60,8 @@ export interface Settings {
   geminiApiKey?: string;
   lastActiveAt?: Date;
   lastBackupAt?: Date;
+  /** Gemini model id chosen from the key's model list (Phase 3). */
+  geminiModel?: string;
 }
 
 /** Minimal shape the core needs – keeps core functions easy to test. */
