@@ -3,6 +3,7 @@ import { isDue, isNew, isShortTerm, retrievability, State } from './scheduler';
 import { examGain, isFinalSprint, orderByExamPriority, orderFinalSprint } from './priority';
 import { orderReentry, REENTRY_WARMUP } from './reentry';
 import { layoutSession, topicBlocks } from './session';
+import { siblingsLast, spaceSiblings } from './siblings';
 import type { SchedCard } from './types';
 
 export type QueueMode = 'normal' | 'exam' | 'final' | 'reentry';
@@ -67,7 +68,8 @@ export function orderForToday<C extends SchedCard>(input: DayQueueInput<C>): { o
 /** §3.4 + §3.6: today's queue – only the current goal, never the whole backlog. */
 export function buildDayQueue<C extends SchedCard>(input: DayQueueInput<C>): { cards: C[]; mode: QueueMode } {
   const { ordered, mode } = orderForToday(input);
-  const picked = ordered.slice(0, Math.max(0, input.limit));
+  // Re-entry keeps its own order (§3.5); otherwise one card per note comes first.
+  const picked = (mode === 'reentry' ? ordered : siblingsLast(ordered)).slice(0, Math.max(0, input.limit));
   return { cards: layoutSession(picked, input.now, { warmup: mode !== 'reentry' }), mode };
 }
 
@@ -97,7 +99,9 @@ export function buildExtraRound<C extends SchedCard>(input: ExtraRoundInput<C>):
   const { now, doneToday } = input;
   const size = input.size ?? EXTRA_ROUND_SIZE;
   const exam = input.exam && input.exam.getTime() > now.getTime() ? input.exam : null;
-  if (exam && isFinalSprint(now, exam)) return orderFinalSprint(input.cards, now, exam).slice(0, size);
+  if (exam && isFinalSprint(now, exam)) {
+    return spaceSiblings(siblingsLast(orderFinalSprint(input.cards, now, exam)).slice(0, size));
+  }
   const pool = input.cards.filter((c) => isActive(c) && !doneToday.has(c.id));
   const r = (c: C) => retrievability(c.fsrs, now);
   const worthIt = (c: C) => isShortTerm(c.fsrs) || r(c) <= EXTRA_MAX_R;
@@ -128,5 +132,6 @@ export function buildExtraRound<C extends SchedCard>(input: ExtraRoundInput<C>):
     )
     .sort((a, b) => r(a) - r(b));
 
-  return [...due, ...news, ...soon].slice(0, size);
+  // Per group, so the order of §3.7 stays: due before new before soon.
+  return spaceSiblings([...siblingsLast(due), ...siblingsLast(news), ...siblingsLast(soon)].slice(0, size));
 }

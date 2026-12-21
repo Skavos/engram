@@ -185,3 +185,5 @@ Kurz prüfen und im Commit/PR-Text abhaken: Abschnitt 5 eingehalten? Etwas aus A
     - Tabelle `media` (Dexie v2) für Bilder (> 200 KB auf ≤ 1600 px WebP); Backup-Version 2 enthält sie, Version 1 bleibt lesbar.
     - Abhängigkeiten: `sql.js` (SQLite lesen), `fflate` (ZIP), `fzstd` (Zstandard im neuen Anki-Format) – nur beim Import geladen, WASM nicht vorab gecacht.
     - Test-Dateien enthalten nur erfundene Inhalte, nie eigene Karten (öffentliches Repo).
+  - Lückentext und Bildverdeckung selbst anlegen (auf Wunsch): „Karte anlegen“ → Lückentext (Satz tippen, Wörter antippen; je Lücke eine Karte) oder Bild verdecken (Bild wählen, Flächen ziehen; je Fläche eine Karte). Ergebnis sind normale Karten, kein neuer Kartentyp und keine Syntax zum Lernen. Bilder gehen auch in normale Karten (Symbol im Textfeld).
+  - Geschwisterkarten (3.6/3.7): Karten aus demselben Satz oder Bild (`noteId?` bzw. Anki-Notiz) verraten sich gegenseitig die Lösung. Eine Session nimmt deshalb zuerst eine Karte je Notiz und hält Geschwister ≥ 5 Karten auseinander, wo möglich; auf einen anderen Tag verschoben wird nichts. Gilt vor der Regel „3 Karten desselben Themas am Stück“.

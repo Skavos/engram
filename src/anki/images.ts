@@ -1,4 +1,6 @@
-import type { OcclusionShape, OcclusionSpec } from '../core/anki';
+import { contentHash, type OcclusionShape, type OcclusionSpec } from '../core/anki';
+import { imageRef } from '../core/pictures';
+import type { MediaRow } from '../db/db';
 
 /**
  * Image handling in the browser: shrink large photos/scans for the phone, and draw image-occlusion
@@ -66,6 +68,17 @@ export async function prepareImage(name: string, bytes: Uint8Array): Promise<{ t
   }
 }
 
+/** A picture chosen on the phone, checked and shrunk, named by its content. Throws if the format is not readable. */
+export async function pictureFromFile(file: File): Promise<MediaRow> {
+  const original = new Uint8Array(await file.arrayBuffer());
+  const ext = Object.keys(TYPES).find((e) => TYPES[e] === file.type) ?? file.name.split('.').pop()?.toLowerCase() ?? '';
+  if (ext !== 'svg') (await bitmapOf(original, file.type)).close();
+  const { type, bytes } = await prepareImage(`x.${ext}`, original);
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes as BufferSource));
+  const id = [...hash.slice(0, 8)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  return { name: `bild-${id}.${Object.keys(TYPES).find((e) => TYPES[e] === type) ?? ext}`, type, bytes };
+}
+
 const ASKED_FILL = '#f2c94c';
 const ASKED_EDGE = '#8a6a10';
 const OTHER_FILL = '#e6e0d3';
@@ -126,4 +139,23 @@ export async function renderOcclusion(spec: OcclusionSpec, bytes: Uint8Array): P
   } finally {
     bitmap.close();
   }
+}
+
+/** Own picture with hidden areas: one card per area, drawn exactly like the ones from Anki. */
+export async function occlusionCards(
+  picture: MediaRow,
+  areas: ReadonlyArray<{ left: number; top: number; width: number; height: number }>,
+  title: string,
+): Promise<{ cards: Array<{ front: string; back: string }>; media: MediaRow[] }> {
+  const shapes = areas.map((a, i): OcclusionShape => ({ ...a, ordinal: i + 1, kind: 'rect', occludeInactive: true }));
+  const media: MediaRow[] = [];
+  const cards: Array<{ front: string; back: string }> = [];
+  for (const { ordinal } of shapes) {
+    const base = `io-${contentHash(JSON.stringify([picture.name, ordinal, shapes]))}`;
+    const spec: OcclusionSpec = { image: picture.name, ordinal, shapes, frontName: `${base}-q.webp`, backName: `${base}-a.webp` };
+    const r = await renderOcclusion(spec, picture.bytes);
+    media.push({ name: spec.frontName, type: r.type, bytes: r.front }, { name: spec.backName, type: r.type, bytes: r.back });
+    cards.push({ front: [title.trim(), imageRef(spec.frontName)].filter(Boolean).join('\n\n'), back: imageRef(spec.backName) });
+  }
+  return { cards, media };
 }

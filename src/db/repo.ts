@@ -86,6 +86,17 @@ export async function createCard(input: CardInput, now = new Date()): Promise<Ca
   return card;
 }
 
+/** Several cards from one sentence or picture – they know each other as siblings (core/siblings). */
+export async function createSiblings(common: Omit<CardInput, 'front' | 'back'>, sides: Array<{ front: string; back: string }>, now = new Date()): Promise<Card[]> {
+  const noteId = uid();
+  const cards = sides.map((s, i): Card => {
+    const at = new Date(now.getTime() + i); // keeps the order
+    return { id: uid(), ...clean({ ...common, ...s }), fsrs: newFsrsCard(at), suspended: false, createdAt: at, ...(sides.length > 1 ? { noteId } : {}) };
+  });
+  await db.cards.bulkAdd(cards);
+  return cards;
+}
+
 export async function updateCard(id: string, input: CardInput): Promise<void> {
   const c = clean(input);
   const before = await db.cards.get(id);

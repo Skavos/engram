@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
 import { deleteDeck, updateDeck } from '../../db/repo';
+import { pruneMedia } from '../../db/media';
 import { plainPreview } from '../markdown';
 import { navigate, type Route } from '../router';
 import { Chip, Field, Header, inputClass, Link, Menu, Page, PrimaryButton, QuietButton } from '../components/ui';
@@ -62,7 +63,7 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
                 label: 'Fach löschen',
                 onSelect: () => {
                   if (window.confirm(`„${deck.name}“ mit allen Karten und Verlauf löschen?`)) {
-                    void deleteDeck(id).then(() => navigate({ name: 'decks' }, { replace: true }));
+                    void deleteDeck(id).then(() => (void pruneMedia(), navigate({ name: 'decks' }, { replace: true })));
                   }
                 },
               },

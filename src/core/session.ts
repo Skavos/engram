@@ -1,4 +1,5 @@
 import { isNew, isShortTerm, retrievability, Rating, type Grade } from './scheduler';
+import { spaceSiblings } from './siblings';
 import type { SchedCard } from './types';
 
 /* ---------- §3.6 Session layout ---------- */
@@ -75,7 +76,7 @@ export interface LayoutOptions {
 
 /**
  * §3.6: 1–2 safe warm-up cards → core block. New concepts: first 3 cards of a topic
- * back to back, later cards mixed into the deck's reviews. Input is already priority-ordered.
+ * back to back, later cards mixed into the deck's reviews. Siblings are kept apart. Input is already priority-ordered.
  */
 export function layoutSession<C extends SchedCard>(ordered: readonly C[], now: Date, opts: LayoutOptions): C[] {
   let rest = ordered.slice();
@@ -97,7 +98,7 @@ export function layoutSession<C extends SchedCard>(ordered: readonly C[], now: D
   const news = rest.filter((c) => isNew(c.fsrs));
   const { blocks, rest: looseNew } = topicBlocks(news);
   const units = [...blocks, ...spreadTopics(looseNew).map((c) => [c])];
-  return [...warm, ...interleave(reviews, units)];
+  return spaceSiblings([...warm, ...interleave(reviews, units)]);
 }
 
 /* ---------- §3.6 Session flow: never end on a mistake ---------- */

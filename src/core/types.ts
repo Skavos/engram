@@ -45,6 +45,8 @@ export interface Card {
   createdAt: Date;
   /** fsrs.lapses when the card was last edited or confirmed („Passt so“) – see core/leech. */
   lapseBaseline?: number;
+  /** Shared by cards made from one sentence or picture – see core/siblings. */
+  noteId?: string;
   /** `guid#ord` of the Anki card it came from – a second import updates instead of duplicating. */
   ankiKey?: string;
   /** Fingerprint of the text as last imported from Anki – own edits here survive a re-import. */
@@ -87,4 +89,4 @@ export interface Settings {
 }
 
 /** Minimal shape the core needs – keeps core functions easy to test. */
-export type SchedCard = Pick<Card, 'id' | 'weight' | 'fsrs' | 'suspended' | 'createdAt' | 'topic'>;
+export type SchedCard = Pick<Card, 'id' | 'weight' | 'fsrs' | 'suspended' | 'createdAt' | 'topic' | 'noteId' | 'ankiKey'>;
