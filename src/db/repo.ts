@@ -186,6 +186,10 @@ export async function acceptDraft(draft: DraftCard, weight: Weight, explanation?
   });
 }
 
+export async function updateDraft(id: string, patch: Partial<Pick<DraftCard, 'front' | 'back' | 'steps'>>): Promise<void> {
+  await db.drafts.update(id, patch);
+}
+
 export async function discardDraft(id: string): Promise<void> {
   await db.drafts.delete(id);
 }
