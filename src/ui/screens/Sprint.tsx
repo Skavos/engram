@@ -7,6 +7,7 @@ import { deckMetric, loadDayContext, sessionQueue } from '../plan';
 import { navigate } from '../router';
 import { setLastSummary } from '../sessionStore';
 import { Markdown } from '../components/Markdown';
+import { CardAnswer, CardPrompt, successesOf } from '../components/CardFace';
 import { Menu, PrimaryButton, QuietButton } from '../components/ui';
 
 /** §5: „Lösung zeigen“ becomes fully active after ~1.5 s. */
@@ -216,7 +217,7 @@ function CardView({
 
         <div className="fade-in flex-1 pb-6">
           {isNew(card.fsrs) && <p className="mb-2 text-xs uppercase tracking-wider text-faint">Neu</p>}
-          <Markdown text={card.front} />
+          <CardPrompt card={card} successes={successesOf(card.fsrs)} />
 
           <div
             className="grid transition-[grid-template-rows] duration-200 ease-out"
@@ -226,7 +227,7 @@ function CardView({
             <div className="overflow-hidden">
               {revealed && (
                 <div className="fade-in mt-6 border-t border-line pt-6">
-                  <Markdown text={card.back} />
+                  <CardAnswer card={card} successes={successesOf(card.fsrs)} />
                   {keywords.trim() && (
                     <p className="mt-4 text-sm text-faint">Deine Stichworte: {keywords.trim()}</p>
                   )}

@@ -2,13 +2,20 @@ import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
 import { createCard, deleteCard, setSuspended, updateCard, type CardInput } from '../../db/repo';
-import type { Card, Weight } from '../../core/types';
+import type { Card, CardType, Weight } from '../../core/types';
+import { CardAnswer, CardPrompt } from '../components/CardFace';
 import { Markdown } from '../components/Markdown';
 import { WEIGHT_HINT, WEIGHT_LABEL } from '../labels';
 import { Chip, Field, Header, inputClass, Menu, Page, PrimaryButton } from '../components/ui';
 import { navigate, type Route } from '../router';
 
 const WEIGHTS: Weight[] = [1, 2, 3];
+
+const TYPES: Array<{ t: CardType; label: string }> = [
+  { t: 'basic', label: 'Frage – Antwort' },
+  { t: 'method', label: 'Methode erkennen' },
+  { t: 'steps', label: 'Lösungsweg' },
+];
 
 export function CardEditor({ route, id, deckId }: { route: Route; id?: string; deckId?: string }) {
   const existing = useLiveQuery(async (): Promise<Card | null> => (id ? ((await db.cards.get(id)) ?? null) : null), [id]);
@@ -24,7 +31,11 @@ export function CardEditor({ route, id, deckId }: { route: Route; id?: string; d
 
   if (!form) return <Page route={route}>{null}</Page>;
   const set = (patch: Partial<CardInput>) => setForm({ ...form, ...patch });
-  const valid = form.front.trim() && form.back.trim();
+  const type = form.cardType ?? 'basic';
+  const stepLines = (form.steps ?? []).filter((s) => s.trim());
+  const valid = !!form.front.trim() && !!form.back.trim() && (type !== 'steps' || stepLines.length >= 2);
+  const deckKind = decks?.find((d) => d.id === form.deckId)?.kind;
+  const showTypes = deckKind === 'mint' || type !== 'basic';
   const back: Route = { name: 'deck', id: form.deckId };
 
   const save = async () => {
@@ -86,18 +97,56 @@ export function CardEditor({ route, id, deckId }: { route: Route; id?: string; d
 
       {preview ? (
         <div className="mt-6 space-y-6">
-          <Markdown text={form.front} />
+          <CardPrompt card={{ ...form, steps: stepLines }} successes={0} />
           <div className="border-t border-line pt-6">
-            <Markdown text={form.back} />
+            <CardAnswer card={{ ...form, steps: stepLines }} successes={0} />
           </div>
           {form.explanation && <Markdown text={form.explanation} className="text-muted" />}
         </div>
       ) : (
         <div className="mt-6 space-y-5">
-          <Field label="Frage" hint="Markdown und LaTeX ($…$, $$…$$). **fett** hebt den Kernbegriff hervor.">
+          {showTypes && (
+            <div>
+              <span className="mb-1 block text-sm font-medium text-muted">Kartentyp</span>
+              <div className="flex flex-wrap gap-2">
+                {TYPES.map(({ t, label }) => (
+                  <Chip key={t} active={type === t} onClick={() => set({ cardType: t === 'basic' ? undefined : t })}>
+                    {label}
+                  </Chip>
+                ))}
+              </div>
+              <span className="mt-1 block text-xs text-faint">
+                {type === 'method'
+                  ? 'Vorne eine kurze Aufgabe, hinten das passende Verfahren und warum.'
+                  : type === 'steps'
+                    ? 'Vorne die Aufgabe, darunter der Lösungsweg. Beim Lernen werden die letzten Schritte verdeckt – je sicherer du wirst, desto mehr.'
+                    : 'Eine Frage, eine Antwort.'}
+              </span>
+            </div>
+          )}
+          <Field label={type === 'method' ? 'Aufgabe' : type === 'steps' ? 'Aufgabe' : 'Frage'} hint="Markdown und LaTeX ($…$, $$…$$). **fett** hebt den Kernbegriff hervor.">
             <textarea rows={3} className={inputClass} value={form.front} onChange={(e) => set({ front: e.target.value })} />
           </Field>
-          <Field label="Antwort" hint="Höchstens zwei Sätze – eine Idee pro Karte.">
+          {type === 'steps' && (
+            <Field label="Lösungsweg" hint="Ein Schritt pro Zeile (LaTeX mit $…$). Mindestens 2 Schritte.">
+              <textarea
+                rows={5}
+                className={inputClass}
+                value={(form.steps ?? []).join('\n')}
+                onChange={(e) => set({ steps: e.target.value.split('\n') })}
+              />
+            </Field>
+          )}
+          <Field
+            label={type === 'method' ? 'Passendes Verfahren' : type === 'steps' ? 'Kernidee' : 'Antwort'}
+            hint={
+              type === 'method'
+                ? 'Verfahren + ein Satz, woran man es erkennt.'
+                : type === 'steps'
+                  ? 'Ein Satz: Was ist der Trick an diesem Lösungsweg?'
+                  : 'Höchstens zwei Sätze – eine Idee pro Karte.'
+            }
+          >
             <textarea rows={3} className={inputClass} value={form.back} onChange={(e) => set({ back: e.target.value })} />
           </Field>
           <Field label="Eigene Notiz (optional)" hint="Ein Satz in deinen Worten oder ein eigenes Beispiel – erscheint beim Lernen unter „Erklärung“.">
@@ -167,6 +216,8 @@ function toInput(c: Card): CardInput {
     explanation: c.explanation,
     source: c.source,
     topic: c.topic,
+    cardType: c.cardType,
+    steps: c.steps,
     weight: c.weight,
   };
 }

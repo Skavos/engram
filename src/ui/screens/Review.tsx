@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type DraftCard } from '../../db/db';
 import { acceptDraft, discardDraft } from '../../db/repo';
 import type { Weight } from '../../core/types';
-import { Markdown } from '../components/Markdown';
+import { CardAnswer, CardPrompt } from '../components/CardFace';
 import { Header, inputClass, Notice, Page, PrimaryButton, QuietButton } from '../components/ui';
 import { WEIGHT_HINT, WEIGHT_LABEL } from '../labels';
 import { navigate, type Route } from '../router';
@@ -156,9 +156,9 @@ function DraftView({
 
       <div className="fade-in mt-6 space-y-6">
         {draft.topic && <p className="text-xs uppercase tracking-wider text-faint">{draft.topic}</p>}
-        <Markdown text={draft.front} />
+        <CardPrompt card={draft} successes={0} />
         <div className="border-t border-line pt-6">
-          <Markdown text={draft.back} />
+          <CardAnswer card={draft} successes={0} />
         </div>
         {draft.source && (
           <p className="text-sm text-faint">
