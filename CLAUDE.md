@@ -1,0 +1,130 @@
+# CLAUDE.md – Engram (persönliche Lern-App, Android-PWA)
+
+- **App-Name:** Engram (Manifest `name` und `short_name`: „Engram“)
+- **Repo:** https://github.com/Skavos/engram
+- **Live-URL:** https://skavos.github.io/engram/ → in `vite.config.ts` `base: '/engram/'`, ebenso `scope` und `start_url` im PWA-Manifest
+
+> Diese Datei ist verbindlich. `docs/RECHERCHE.md` (die ausführliche Recherche) ist nur Hintergrund.
+> Wenn eine Anforderung gegen Abschnitt 6 („Verbote“) verstößt: **stoppen und den Konflikt melden**, nicht still umsetzen.
+
+## 0. Kontext
+- **Ein einziger Nutzer** (ich), ein Android-Handy, privat. Keine Accounts, kein Backend, kein Multi-User.
+- Fächer: Theorie (z. B. Psychologie) **und** Mathe/Informatik (KI-Studium). Karten brauchen deshalb Markdown + LaTeX.
+- Ziel: Ich öffne die App gern, bin in < 1,5 s auf Karte 1, und jede Minute zahlt auf die nächste Klausur ein.
+
+## 1. Stack (nicht ändern ohne Rückfrage)
+- **Vite + React + TypeScript (strict) + Tailwind**
+- **vite-plugin-pwa** (Manifest, Service Worker, offline-fähig, installierbar über Chrome „Zum Startbildschirm“)
+- **Dexie** (IndexedDB) für alle Daten
+- **ts-fsrs** (offizielle FSRS-6-Implementierung) – **FSRS NICHT selbst implementieren**
+- **KaTeX** + **markdown-it** zum Rendern von Karten
+- **Vitest** für Tests
+- Deploy: **GitHub Actions → GitHub Pages** (Workflow `deploy.yml`, `base` in `vite.config.ts` korrekt auf den Repo-Namen setzen)
+
+Struktur:
+```
+src/core/      # reine TS-Logik, null React-Imports (Scheduler, Prioritäten, Session-Ablauf, Re-Entry)
+src/core/__tests__/
+src/db/        # Dexie-Schema + Migrationen
+src/ui/        # Screens + Komponenten
+src/ui/tokens.css
+```
+
+## 2. Datenmodell (Kern)
+- `Deck { id, name, kind: 'theorie' | 'mint', examDate?: ISO-Datum }`
+- `Card { id, deckId, front, back, explanation?, source?: { doc, page }, weight: 1|2|3, fsrs: ts-fsrs Card, suspended, createdAt }`
+- `ReviewLog` – ts-fsrs ReviewLog + `sessionId`
+- `Settings { dailyMinutes (10–60), geminiApiKey?, lastActiveAt }`
+- Zeit immer real (`Date`), nie „gespielte“ Tage.
+
+## 3. Kernlogik (`src/core`)
+1. **Scheduler:** ts-fsrs mit Default-Parametern, `request_retention = 0.9`. Kein Parameter-Fitting im MVP.
+2. **Bewertung (2+2):** große Buttons „Noch nicht“ (Again) / „Gewusst“ (Good); dezente Chips „Mühsam“ (Hard) / „Sofort da“ (Easy).
+3. **Klausur-Priorität (wenn Deck ein `examDate` hat):** pro Karte
+   `gain = weight * (E[R am Klausurtag | heute wiederholt] − R am Klausurtag ohne Wiederholung)`.
+   Die Folgezustände liefert `scheduler.repeat()`, R liefert `get_retrievability`. Sortiere fällige + neue Karten nach `gain`.
+   Neue Karten mit Gewicht 3 müssen spätestens 5 Tage vor der Klausur eingeführt sein.
+   In den letzten 3 Tagen: Karten mit R(Klausurtag) ≥ 0,94 überspringen.
+   Ohne Klausurdatum: normale FSRS-Fälligkeit.
+4. **Tagesziel statt Tagesgrenze:** Das Ziel ergibt sich aus `dailyMinutes` (Startschätzung ≈ 8 Karten/Minute, später aus echten Zeiten). Die Warteschlange zeigt immer nur das aktuelle Ziel, nie den ganzen Rückstand. Ist das Ziel erreicht, ist der Tag **voll geschafft**. Mehr lernen ist aber jederzeit möglich (siehe 3.7).
+5. **Re-Entry nach ≥ 3 Tagen Pause:** keine Backlog-Zahl zeigen. Kurzer Hinweis „Willkommen zurück – wir starten leicht.“ Reihenfolge: 5 Karten mit höchstem aktuellem R, danach absteigend nach `weight * (R(heute) − R(morgen))`.
+6. **Session-Ablauf:** 1–2 sichere Warmup-Karten → Kernblock → letzte Karte ist, wenn es in der Session einen Fehler gab, eine dieser Karten erneut (Session endet nicht auf einem Fehler). Neue Konzepte: erst 3 Karten desselben Themas am Stück, danach gemischt innerhalb des Decks (nie fachfremd mischen).
+7. **Extra-Runden (Mehr lernen, wann immer ich will):** Anders als bei Anki darf ich beliebig viele Sessions pro Tag starten, auch nach erreichtem Tagesziel, ohne in Menüs wie „Benutzerdefiniertes Lernen“ zu müssen. Eine Extra-Runde hat 10 Karten, die so ausgewählt werden:
+   1. Fällige Karten, die nicht ins Tagesziel gepasst haben
+   2. Neue Karten (bei Klausurdatum nach `gain`, sonst nach Gewicht)
+   3. Karten, die bald fällig werden, sortiert nach dem niedrigsten aktuellen R
+   - Karten, die heute schon mit „Gewusst“ oder „Sofort da“ bewertet wurden, kommen nicht nochmal dran.
+   - Karten mit sehr hohem R (> 0,95) überspringen, weil eine Wiederholung dann kaum etwas bringt. Diese Begründung **nicht** als Verbot formulieren.
+   - Frühe Wiederholungen ganz normal mit ts-fsrs und der real verstrichenen Zeit bewerten. Das Modell kommt damit korrekt zurecht.
+   - Ist wirklich nichts Sinnvolles mehr übrig, ruhig anzeigen: „Für heute ist alles Wichtige erledigt – neue Karten importieren?“
+
+## 4. Karten erstellen (Active Curation)
+**Phase 1 – ohne API:**
+- Screen „Karten importieren“ zeigt einen **fertigen Prompt mit Kopier-Button** (siehe unten). Ich kopiere ihn in Claude/Gemini-Chat, hänge mein Skript/Folien an und füge das JSON-Ergebnis zurück in die App ein.
+- Import-JSON wird mit Zod validiert. Fehler verständlich anzeigen.
+- **Kein Direktimport.** Importierte Karten landen in „Prüfen“ und werden in 10er-Batches durchgegangen: Karte + Quelle sehen → 1 Tap Gewicht (1× / 2× / 3× / Verwerfen) → optional ein eigener Satz („in eigenen Worten“ oder „eigenes Beispiel“), der als `explanation` gespeichert wird. Erst dann aktiv.
+
+Prompt-Vorlage (in der App als Konstante hinterlegen):
+```
+Erstelle aus dem angehängten Material Lernkarten als JSON-Array.
+Format: [{"front": "...", "back": "...", "source": {"doc": "Dateiname", "page": 12}, "topic": "..."}]
+Regeln: eine Idee pro Karte; Frage verlangt aktives Abrufen (kein Ja/Nein, kein Multiple Choice);
+Antwort max. 2 Sätze; Formeln in LaTeX ($...$); immer Seitenzahl angeben;
+bei Mathe: statt konkreter Zahlenaufgaben lieber „Welches Verfahren passt, wenn …?“ und Definitionen/Sätze.
+Gib NUR das JSON aus.
+```
+
+**Phase 3 – optional Gemini:** In den Einstellungen kann ich einen eigenen Gemini-API-Key eintragen (nur lokal in IndexedDB, nie im Code, nie im Repo, nie in URLs). Dann geht derselbe Prompt direkt aus der App raus; Ergebnis landet trotzdem in „Prüfen“. Ohne Key bleibt der Copy-Paste-Weg.
+
+## 5. UX-Regeln (alle Screens)
+- **Kein 3D-Flip.** Frage bleibt stehen, Antwort klappt darunter auf. Kernbegriff dezent hervorgehoben. Erklärung + Quelle erst per Tap.
+- „Lösung zeigen“ wird erst nach ~1,5 s voll aktiv (sichtbar, aber gedimmt davor).
+- Etwa jede 5. Karte (zufällig): kleines Textfeld „2–5 Stichworte“ vor dem Aufdecken. Kein Grading, nur Ehrlichkeits-Nudge; überspringbar.
+- **Daumenzone:** alle häufigen Aktionen unten, Touch-Targets ≥ 48 px. Seltene Aktionen (Bearbeiten, Aussetzen) oben rechts im Menü.
+- **Dashboard: genau eine Hauptaktion** („Sprint starten“ + Fach + geschätzte Minuten). Ist das Tagesziel erreicht, steht dort ein ruhiges „Heute geschafft ✓“, und die Hauptaktion wird zu „Extra-Runde (10 Karten)“. Darunter ruhig: nächste Klausur, Wochenrhythmus.
+- Im Sprint: keine Bottom-Navigation, kein Timer, nur eine sehr dünne, blasse Fortschrittslinie oben.
+- **Abschluss-Screen:** echte Werte (z. B. „Klausur-Abruf 71 % → 74 %“), Wochenrhythmus („4 von 5 Tagen“), eine Zeile Vorschau auf morgen. Buttons: „Fertig für heute“ (primär) / „Noch 10 Karten“ (dezent, startet sofort eine Extra-Runde nach 3.7).
+- **Wochenrhythmus 5 von 7** statt Tages-Streak. Verpasste Tage werden nicht rot markiert.
+- Optik: warme Papierfarben, Light + Dark (System folgen), 8-pt-Raster, max. 2 Schriften, Lesebreite ≤ 65ch, Übergänge 150–250 ms ease-out, `prefers-reduced-motion` respektieren.
+- Sprache der UI: Deutsch, freundlich, nie schuldzuweisend.
+
+## 6. Verbote
+1. Rote „X überfällig“-Zahlen oder Schuld-Texte
+2. Tages-Streaks, Streak-Freezes
+3. XP, Münzen, Badges, Leaderboards
+4. KI-Karten ohne Prüf-Schritt direkt in den aktiven Pool
+5. Sichtbarer Regler für `desired_retention` (höchstens unter „Erweitert“, max. 0,92)
+6. Konfetti, Maskottchen, dekorative Animationen im Sprint
+7. 3D-Card-Flip
+8. FSRS-Parameter auf der ersten Ebene der Einstellungen
+9. API-Keys im Code, in `.env` im Repo oder in GitHub Secrets für den Client-Build
+10. Neue Abhängigkeiten ohne kurzen Grund im PR-Text
+
+## 7. Datensicherheit (wichtig, weil kein Sync)
+- Beim ersten Start `navigator.storage.persist()` anfragen; Status in den Einstellungen anzeigen.
+- **Export/Import** des kompletten Datenbestands als JSON-Datei (Einstellungen → „Backup“). Hinweis auf dem Dashboard, wenn das letzte Backup > 14 Tage alt ist (dezent, nicht rot).
+- Dexie-Schema versionieren; Migrationen nie destruktiv.
+
+## 8. Reihenfolge
+**Phase 1 – nutzbares MVP**
+1. Projekt-Setup, PWA, Deploy-Workflow, Tokens
+2. `src/core` + Tests (siehe unten), Dexie-Schema
+3. Screens: Dashboard, Sprint (inkl. Aufklappen + 2+2), Abschluss, Extra-Runden (3.7), Deck-Liste, Karte manuell anlegen/bearbeiten, JSON-Import + Prüf-Flow, Einstellungen mit Backup
+4. Seed-Deck „Kognitionspsychologie“ mit ~15 Beispielkarten (nur im Dev-Modus)
+
+**Phase 2** – Klausurdatum + Priorität (3.3), Re-Entry (3.5), Wochenrhythmus, Tagesminuten-Regler mit Live-Prognose der Klausur-Abrufwahrscheinlichkeit.
+
+**Phase 3** – Gemini-Key optional, Kartentyp „Methode erkennen“ für MINT (Aufgabe → welches Verfahren?), einfache Lückenschritt-Beispiele (Lösungsweg, letzter Schritt verdeckt).
+
+**Später / nicht jetzt:** Sync, Parameter-Fitting, Sprachantworten, Lerngruppen, native App.
+
+### Pflicht-Tests (`src/core/__tests__`)
+- Retrievability bei t = S ist 0,90 (±1e-6) – über ts-fsrs geprüft.
+- Klausur-Priorität: In einer Simulation (z. B. 300 Karten, 14 Tage, festes Tageslimit) liegt der gewichtete mittlere R am Klausurtag **höher** als bei reiner Fälligkeits-Sortierung, und alle Gewicht-3-Karten sind ≥ 5 Tage vorher eingeführt. (Relativer Vergleich, keine festen Prozentwerte.)
+- Re-Entry: nach simulierten 10 Tagen Pause stehen 5 Karten mit höchstem R vorne, danach absteigend sortiert nach gewichtetem 24-h-Verlust.
+- Session mit Fehlern endet auf einer zuvor falsch beantworteten Karte.
+- Extra-Runde nach erreichtem Tagesziel liefert Karten in der Reihenfolge aus 3.7 und enthält keine Karte, die heute schon mit Good/Easy bewertet wurde.
+- Simulationen deterministisch (fester Seed).
+
+## 9. Vor jedem Commit
+Kurz prüfen und im Commit/PR-Text abhaken: Abschnitt 5 eingehalten? Etwas aus Abschnitt 6 eingebaut? Tests grün? `npm run build` ok?

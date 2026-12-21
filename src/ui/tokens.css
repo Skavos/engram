@@ -1,0 +1,74 @@
+/*
+ * Design tokens – warm paper, Light + Dark (follows the system).
+ * 8-pt grid, max. 2 typefaces (system serif for card text, system sans for UI),
+ * transitions 150–250 ms ease-out, reduced motion respected.
+ */
+:root {
+  color-scheme: light dark;
+
+  /* Light – paper */
+  --paper: #f6f1e7;
+  --surface: #fbf8f1;
+  --surface-sunk: #efe8da;
+  --ink: #2b2620;
+  --ink-muted: #675e52;
+  --ink-faint: #8f8578;
+  --line: #e2d8c6;
+  --accent: #35604f;
+  --accent-ink: #fbf8f1;
+  --accent-soft: #dfe8e0;
+  --mark: #f0e2b6;
+  --progress: #d8cdb9;
+
+  /* Typography */
+  --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
+  --font-read: 'Iowan Old Style', 'Noto Serif', Georgia, 'Times New Roman', serif;
+
+  /* 8-pt grid */
+  --s-1: 8px;
+  --s-2: 16px;
+  --s-3: 24px;
+  --s-4: 32px;
+  --s-6: 48px;
+
+  --radius: 16px;
+  --radius-sm: 8px;
+  --touch: 48px;
+  --measure: 65ch;
+
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --t-fast: 150ms;
+  --t-base: 200ms;
+  --t-slow: 250ms;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #1c1a17;
+    --surface: #24211d;
+    --surface-sunk: #181614;
+    --ink: #ece5d8;
+    --ink-muted: #b3a998;
+    --ink-faint: #8c8374;
+    --line: #38332c;
+    --accent: #93c2ab;
+    --accent-ink: #15201b;
+    --accent-soft: #263630;
+    --mark: rgba(226, 194, 112, 0.2);
+    --progress: #3d3730;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --t-fast: 0ms;
+    --t-base: 0ms;
+    --t-slow: 0ms;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0ms !important;
+    transition-duration: 0ms !important;
+  }
+}
