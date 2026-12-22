@@ -58,9 +58,8 @@ describe('Lernbilanz', () => {
 
   it('reports the share of learned cards that keep slipping', () => {
     const slipping = reviewCard('l', { stability: 1, ago: 1 });
-    slipping.fsrs = { ...slipping.fsrs, lapses: 5 };
     const fine = reviewCard('f', { stability: 10, ago: 1 });
-    const b = learningBalance([], [slipping, fine, newCard('n')], now, 8);
+    const b = learningBalance([], [slipping, fine, newCard('n')], now, 8, new Map([[slipping.id, 2]]));
     expect(b.leechShare).toBeCloseTo(0.5, 6);
     expect(b.daysPerWeek).toBeNull();
   });

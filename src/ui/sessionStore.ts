@@ -18,8 +18,8 @@ export interface SessionSummary {
   metricNote?: string;
   before: number | null;
   after: number | null;
-  /** Cards missed in this session that keep slipping (core/leech). */
-  leechIds: string[];
+  /** Cards missed in this session; the ones that keep slipping are named at the end. */
+  missedIds: string[];
   tone: Tone;
   /** Forgetting curves of the cards practised in this session, before and after. */
   curvesBefore: Curve[];

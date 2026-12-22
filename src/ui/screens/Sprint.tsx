@@ -12,7 +12,6 @@ import {
 } from '../../core/session';
 import { cardTime, shownMinutes } from '../../core/goal';
 import type { Card, Deck } from '../../core/types';
-import { isLeech } from '../../core/leech';
 import { recordPractice, recordReview, setSuspended, uid } from '../../db/repo';
 import { toneOf, type Tone } from '../../core/tones';
 import { deckMetric, deckOutlook, fullRound, goalBudget, loadDayContext, sessionQueue } from '../plan';
@@ -175,12 +174,9 @@ export function Sprint({ deckId, kind, topic }: { deckId: string; kind: SessionK
       metricNote: s.before.note,
       before: s.before.value,
       after: after.value,
-      leechIds: [
+      missedIds: [
         ...new Set(session.answers.filter((a) => a.grade === GRADES.again).map((a) => a.cardId)),
-      ].filter((cid) => {
-        const c = s.cards.get(cid);
-        return !!c && isLeech(c);
-      }),
+      ],
     });
     navigate({ name: 'done' }, { replace: true });
   }, [topic]);

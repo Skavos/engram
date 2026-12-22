@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
-import { deleteDeck, deleteDoubles, updateDeck } from '../../db/repo';
+import { deleteDeck, deleteDoubles, slippingOf, updateDeck } from '../../db/repo';
 import { pruneMedia } from '../../db/media';
 import { navigate, type Route } from '../router';
 import { Chip, Field, Header, inputClass, Link, Menu, Notice, noticeAction, Page, PrimaryButton, QuietButton, SecondaryButton, Slab } from '../components/ui';
@@ -13,10 +13,11 @@ import { CardList, TopicList } from '../components/TopicList';
 import { topicGroups } from '../../core/topics';
 import { ExamRow } from '../components/ExamRow';
 import { surplusCards } from '../../core/duplicates';
-import { isLeech } from '../../core/leech';
 
 /** So few cards are seen at a glance. */
 const FEW = 8;
+
+const NONE: ReadonlyMap<string, number> = new Map();
 
 export function DeckDetail({ route, id }: { route: Route; id: string }) {
   const deck = useLiveQuery(() => db.decks.get(id), [id]);
@@ -24,6 +25,7 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
   const today = useLiveQuery(() => deckRound(id), [id]);
   const round = today?.round;
   const toCheck = useLiveQuery(() => db.drafts.where('deckId').equals(id).count(), [id]) ?? 0;
+  const slips = useLiveQuery(async () => slippingOf(await db.cards.where('deckId').equals(id).toArray()), [id]) ?? NONE;
   const [renaming, setRenaming] = useState(false);
   const [name, setName] = useState('');
   const [filter, setFilter] = useState('');
@@ -35,11 +37,11 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
   // Same count as in the list of decks: suspended cards are not part of learning.
   const paused = (cards ?? []).filter((c) => c.suspended).length;
   const active = (cards?.length ?? 0) - paused;
-  const slipping = (cards ?? []).filter(isLeech).length;
+  const slipping = slips.size;
   const doubles = surplusCards(cards ?? []).length;
   const shown = (cards ?? []).filter(
     (c) =>
-      (!onlySlipping || isLeech(c)) &&
+      (!onlySlipping || slips.has(c.id)) &&
       (!filter.trim() || `${c.front} ${c.back} ${c.topic ?? ''}`.toLowerCase().includes(filter.toLowerCase())),
   );
 
@@ -214,7 +216,7 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
       )}
 
       {byTopic ? (
-        <TopicList deckId={id} groups={groups} />
+        <TopicList slipping={slips} deckId={id} groups={groups} />
       ) : (
         <>
           {!searching && (cards?.length ?? 0) > FEW && (
@@ -222,7 +224,7 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
               Nach Themen ordnen
             </Link>
           )}
-          <CardList cards={shown} topics />
+          <CardList slipping={slips} cards={shown} topics />
         </>
       )}
       {cards && cards.length === 0 && (

@@ -4,7 +4,7 @@ import { BALANCE_DAYS, learningBalance, type LearningBalance } from '../../core/
 import { addDays, learningDayStart } from '../../core/time';
 import { WEEK_TARGET_DAYS } from '../../core/stats';
 import { db } from '../../db/db';
-import { logsSince, recentDurations } from '../../db/repo';
+import { logsSince, recentDurations, slippingOf } from '../../db/repo';
 
 const pct = (v: number) => `${Math.round(v * 100)} %`;
 const one = (v: number) => v.toLocaleString('de-DE', { maximumFractionDigits: 1 });
@@ -27,7 +27,7 @@ export function Balance({ dailyMinutes }: { dailyMinutes: number }) {
       logsSince(learningDayStart(addDays(now, -BALANCE_DAYS))),
       db.cards.toArray(),
       recentDurations(),
-    ]).then(([logs, cards, durations]) => setB(learningBalance(logs, cards, now, cardsPerMinute(durations))));
+    ]).then(async ([logs, cards, durations]) => setB(learningBalance(logs, cards, now, cardsPerMinute(durations), await slippingOf(cards))));
   }, []);
   if (!b) return null;
   const rows: Array<{ label: string; value: string; note?: string }> = [];

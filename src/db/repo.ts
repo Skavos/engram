@@ -5,7 +5,7 @@ import { DEFAULT_DAILY_MINUTES } from '../core/goal';
 import { sameKey, surplusCards } from '../core/duplicates';
 import { toSuggestions, type AnswerCard, type Suggestion } from '../core/improve';
 import { knownTopics, sameTopic } from '../core/topics';
-import { contentChanged } from '../core/leech';
+import { contentChanged, slippingCards } from '../core/leech';
 import { noteKey } from '../core/siblings';
 import type { Card, CardSource, CardType, Deck, DeckKind, ReviewLogEntry, Settings, Weight } from '../core/types';
 import { db, type DraftCard } from './db';
@@ -217,6 +217,11 @@ export async function recordPractice(cardId: string, sessionId: string, duration
   });
 }
 
+/** Which of these cards keep slipping, and how often each was forgotten (core/leech). */
+export async function slippingOf(cards: readonly Card[]): Promise<Map<string, number>> {
+  return slippingCards(cards, await db.reviewLogs.where('cardId').anyOf(cards.map((c) => c.id)).toArray());
+}
+
 export async function logsSince(since: Date): Promise<ReviewLogEntry[]> {
   return db.reviewLogs.where('review').aboveOrEqual(since).toArray();
 }
@@ -410,4 +415,27 @@ export async function undoDecision({ draft, old, card }: Decision): Promise<void
 
 export async function discardDraft(id: string): Promise<void> {
   await db.drafts.delete(id);
+}
+
+/**
+ * Waiting suggestions that can go without losing anything: they would change a card that is still
+ * there. `begun`: parts of a split card of which one was already taken. The old card is paused by
+ * then, so dropping the other parts would lose what they ask.
+ */
+export async function openSuggestions(deckId?: string): Promise<{ ids: string[]; begun: number }> {
+  return db.transaction('r', [db.cards, db.drafts], async () => {
+    const drafts = (await db.drafts.toArray()).filter((d) => d.revises && (!deckId || d.deckId === deckId));
+    const cards = await db.cards.bulkGet(drafts.map((d) => d.revises!));
+    // Without its old card a suggestion is simply a new card (see „Prüfen“).
+    const about = drafts.flatMap((d, i) => (cards[i] ? [{ d, old: cards[i] }] : []));
+    const begun = about.filter(({ d, old }) => d.split && old.suspended);
+    return { ids: about.filter((x) => !begun.includes(x)).map(({ d }) => d.id), begun: begun.length };
+  });
+}
+
+/** Drops them all at once; the cards stay as they are. Never the other way round: taking over needs a look at each (§6.4). */
+export async function discardSuggestions(deckId?: string): Promise<void> {
+  await db.transaction('rw', [db.cards, db.drafts], async () => {
+    await db.drafts.bulkDelete((await openSuggestions(deckId)).ids);
+  });
 }

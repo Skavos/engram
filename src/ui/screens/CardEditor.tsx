@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
-import { createCard, createSiblings, deleteCard, keepCard, setSuspended, updateCard, type CardInput } from '../../db/repo';
+import { createCard, createSiblings, deleteCard, keepCard, setSuspended, slippingOf, updateCard, type CardInput } from '../../db/repo';
 import { pruneMedia, saveMedia } from '../../db/media';
 import type { MediaRow } from '../../db/db';
 import { occlusionCards } from '../../anki/images';
 import { clozeCards } from '../../core/cloze';
-import { isLeech } from '../../core/leech';
 import type { Card, CardType, Weight } from '../../core/types';
 import { CardSides } from '../components/CardSides';
 import { TopicInput } from '../components/TopicInput';
@@ -41,6 +40,10 @@ const NO_OCCLUSION: OcclusionForm = { picture: null, areas: [], title: '' };
 
 export function CardEditor({ route, id, deckId }: { route: Route; id?: string; deckId?: string }) {
   const existing = useLiveQuery(async (): Promise<Card | null> => (id ? ((await db.cards.get(id)) ?? null) : null), [id]);
+  const slips = useLiveQuery(async () => {
+    const c = id ? await db.cards.get(id) : undefined;
+    return !!c && (await slippingOf([c])).size > 0;
+  }, [id]);
   const decks = useLiveQuery(() => db.decks.orderBy('name').toArray());
   const [form, setForm] = useState<CardInput | null>(null);
   const [openRow, setOpenRow] = useState<string | null>(null);
@@ -193,7 +196,7 @@ export function CardEditor({ route, id, deckId }: { route: Route; id?: string; d
         )}
       </IndexCard>
 
-      {id && existing && isLeech(existing) && (
+      {id && slips && (
         <div className="flex items-center justify-between gap-2 border-b border-line text-sm text-muted">
           <span className="py-3">Hakt immer wieder. Kürzer fragen oder aufteilen hilft oft.</span>
           <QuietButton className="-mr-3 shrink-0 !px-3 !text-sm" onClick={() => void keepCard(id)}>

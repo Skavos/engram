@@ -4,7 +4,7 @@ import { Rating } from 'ts-fsrs';
 import { shortId } from '../../core/improve';
 import { db } from '../db';
 import { parseImport } from '../importSchema';
-import { acceptRevision, addDrafts, createCard, createDeck, discardDraft, recordReview } from '../repo';
+import { acceptRevision, addDrafts, createCard, createDeck, discardDraft, discardSuggestions, openSuggestions, recordReview } from '../repo';
 import { exportBackup, restoreBackup } from '../backup';
 
 beforeEach(async () => {
@@ -74,4 +74,62 @@ it('keeps the complete cards of an answer that breaks off, and reads the rest th
   const rest = parseImport(`${JSON.stringify(b)}]\n\`\`\``);
   expect(rest).toEqual({ ok: true, cards: [b] });
   expect(parseImport(`[{"front": "kaputt" "back": "x"}, ${JSON.stringify(b)}]`).ok).toBe(false);
+});
+
+/** Decks Biologie (cards A, B, C) and Chemie (card D), each with waiting suggestions and one new card. */
+async function manySuggestions() {
+  const decks = [await createDeck('Biologie', 'theorie'), await createDeck('Chemie', 'theorie')];
+  const add = async (deck: number, fronts: string[], answer: (ids: string[]) => unknown[]) => {
+    const ids: string[] = [];
+    for (const front of fronts) {
+      const c = await createCard({ deckId: decks[deck]!.id, front, back: 'x', weight: 2 });
+      await recordReview(c.id, Rating.Good, 's', 1000);
+      ids.push(c.id);
+    }
+    const r = parseImport(JSON.stringify(answer(ids.map(shortId))));
+    if (!r.ok) throw new Error('parse');
+    await addDrafts(decks[deck]!.id, r.cards);
+    return ids;
+  };
+  const bio = await add(0, ['A', 'B', 'C'], ([a, b, c]) => [
+    { id: a, front: 'A neu', back: 'x' },
+    { id: b, front: 'B1', back: '1' },
+    { id: b, front: 'B2', back: '2' },
+    { id: b, front: 'B3', back: '3' },
+    { id: c, front: 'C1', back: '1' },
+    { id: c, front: 'C2', back: '2' },
+    { front: 'Ganz neu', back: 'y' },
+  ]);
+  const chem = await add(1, ['D'], ([d]) => [{ id: d, front: 'D neu', back: 'x' }, { front: 'Auch neu', back: 'y' }]);
+  return { decks, bio, chem };
+}
+const fronts = async () => (await drafts()).map((d) => d.front).sort();
+
+it('drops the remaining suggestions; new cards wait on, cards and schedule stay', async () => {
+  await manySuggestions();
+  const before = [await db.cards.toArray(), await db.reviewLogs.toArray()];
+  expect(await openSuggestions()).toMatchObject({ begun: 0, ids: { length: 7 } });
+  await discardSuggestions();
+  expect(await fronts()).toEqual(['Auch neu', 'Ganz neu']);
+  expect([await db.cards.toArray(), await db.reviewLogs.toArray()]).toEqual(before);
+  expect((await openSuggestions()).ids).toEqual([]);
+});
+
+it('keeps the other parts once one part of a split card was taken', async () => {
+  const { bio } = await manySuggestions();
+  await acceptRevision((await drafts()).find((d) => d.front === 'B1')!);
+  const before = await db.cards.toArray();
+  expect(before.find((c) => c.id === bio[1])!.suspended).toBe(true);
+  expect(await openSuggestions()).toMatchObject({ begun: 2, ids: { length: 4 } });
+  await discardSuggestions();
+  // C was split as well, but nothing of it was taken: it is still learned as it is.
+  expect(await fronts()).toEqual(['Auch neu', 'B2', 'B3', 'Ganz neu']);
+  expect(await db.cards.toArray()).toEqual(before);
+});
+
+it('while checking one deck only its suggestions go; what lost its card counts as new', async () => {
+  const { decks, bio } = await manySuggestions();
+  await db.cards.delete(bio[0]!);
+  await discardSuggestions(decks[0]!.id);
+  expect(await fronts()).toEqual(['A neu', 'Auch neu', 'D neu', 'Ganz neu']);
 });

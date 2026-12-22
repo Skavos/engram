@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { isLeech } from '../../core/leech';
 import { isNew } from '../../core/scheduler';
 import { enoughTopics, tooManyTopics, topicName, type TopicGroup } from '../../core/topics';
 import type { Card } from '../../core/types';
@@ -13,7 +12,15 @@ import { TopicInput } from './TopicInput';
 import { Link, Notice, noticeAction, QuietButton, Row, SecondaryButton } from './ui';
 import { WeightDots } from './WeightDots';
 
-export function CardList({ cards, topics }: { cards: Card[]; /** Name the topic of each card. */ topics?: boolean }) {
+interface CardListProps {
+  cards: Card[];
+  /** Cards that keep slipping (core/leech). */
+  slipping: ReadonlyMap<string, number>;
+  /** Name the topic of each card. */
+  topics?: boolean;
+}
+
+export function CardList({ cards, slipping, topics }: CardListProps) {
   return (
     <ul className="mt-2 divide-y divide-line">
       {cards.map((c) => (
@@ -22,7 +29,7 @@ export function CardList({ cards, topics }: { cards: Card[]; /** Name the topic 
             <span className="flex-1">
               <span className={`block ${c.suspended ? 'text-muted' : ''}`}>{plainPreview(c.front, 90)}</span>
               <span className="block text-sm text-muted">
-                {[topics && c.topic && topicName(c.topic), c.suspended ? 'ausgesetzt' : isLeech(c) ? 'hakt' : null].filter(Boolean).join(', ')}
+                {[topics && c.topic && topicName(c.topic), c.suspended ? 'ausgesetzt' : slipping.has(c.id) ? 'hakt' : null].filter(Boolean).join(', ')}
               </span>
             </span>
             <WeightDots weight={c.weight} />
@@ -45,7 +52,7 @@ function stateOf(g: TopicGroup<Card>): string {
 const activeFirst = (cards: Card[]) => [...cards].sort((a, b) => Number(a.suspended) - Number(b.suspended));
 
 /** A big deck by topic: how much there is, how well it sits, and a round through just this one. */
-export function TopicList({ deckId, groups }: { deckId: string; groups: TopicGroup<Card>[] }) {
+export function TopicList({ deckId, groups, slipping }: { deckId: string; groups: TopicGroup<Card>[]; slipping: ReadonlyMap<string, number> }) {
   const [open, setOpen] = useState<string | null>(null);
   const named = groups.filter((g) => g.key).length;
   return (
@@ -81,7 +88,7 @@ export function TopicList({ deckId, groups }: { deckId: string; groups: TopicGro
               Themen aufräumen
             </Link>
           )}
-          <CardList cards={activeFirst(g.cards)} />
+          <CardList slipping={slipping} cards={activeFirst(g.cards)} />
         </Row>
       ))}
     </div>

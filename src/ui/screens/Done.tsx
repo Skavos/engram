@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { isLeech } from '../../core/leech';
 import { db } from '../../db/db';
 import { plainPreview } from '../markdown';
 import { NOTHING_LEFT_TEXT } from '../../core/queue';
@@ -15,7 +14,7 @@ import { WeekDots } from '../components/WeekDots';
 import { Disclosure, Link, PrimaryButton, QuietButton, SecondaryButton, Slab } from '../components/ui';
 import { CuePicker } from '../components/CuePicker';
 import { planLine, shouldAskForCue } from '../../core/habit';
-import { getSettings, updateSettings } from '../../db/repo';
+import { getSettings, slippingOf, updateSettings } from '../../db/repo';
 
 const pct = (v: number | null) => (v === null ? '–' : `${Math.round(v * 100)} %`);
 
@@ -134,7 +133,7 @@ export function Done() {
           </p>
         )}
         <AskCue />
-        <Slipping ids={summary.leechIds} />
+        <Slipping ids={summary.missedIds ?? []} />
       </main>
 
       <footer className="sticky bottom-0 -mx-6 bg-paper px-6 pb-[var(--edge-bottom)] pt-4">
@@ -221,7 +220,11 @@ function FinalButtons({ nothingLeft, onMore }: { nothingLeft: boolean; onMore: (
  */
 function Slipping({ ids }: { ids: string[] }) {
   const [open, setOpen] = useState(false);
-  const cards = useLiveQuery(async () => (await db.cards.bulkGet(ids)).filter((c) => !!c && isLeech(c)), [ids.join()]);
+  const cards = useLiveQuery(async () => {
+    const missed = (await db.cards.bulkGet(ids)).filter((c) => !!c);
+    const slips = await slippingOf(missed);
+    return missed.filter((c) => slips.has(c.id));
+  }, [ids.join()]);
   if (!cards || cards.length === 0) return null;
   return (
     <div className="mt-8">
@@ -233,9 +236,9 @@ function Slipping({ ids }: { ids: string[] }) {
           <p className="mt-2 text-sm text-muted">Umformulieren hilft meist mehr als wiederholen.</p>
           <ul className="mt-2 divide-y divide-line">
             {cards.map((c) => (
-              <li key={c!.id}>
-                <Link to={{ name: 'cardEdit', id: c!.id }} className="flex min-h-12 items-center py-3">
-                  {plainPreview(c!.front, 90)}
+              <li key={c.id}>
+                <Link to={{ name: 'cardEdit', id: c.id }} className="flex min-h-12 items-center py-3">
+                  {plainPreview(c.front, 90)}
                 </Link>
               </li>
             ))}

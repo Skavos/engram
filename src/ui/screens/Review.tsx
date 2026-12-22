@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type DraftCard } from '../../db/db';
-import { acceptDraft, acceptRevision, discardDraft, dropDoubleDrafts, undoDecision, setDraftTopic, updateDraft, type Decision } from '../../db/repo';
+import { acceptDraft, acceptRevision, discardDraft, discardSuggestions, dropDoubleDrafts, openSuggestions, undoDecision, setDraftTopic, updateDraft, type Decision } from '../../db/repo';
 import { BATCH } from '../../core/checking';
 import type { Weight } from '../../core/types';
 import { CardAnswer, CardPrompt } from '../components/CardFace';
@@ -34,6 +34,7 @@ export function Review({ route, deckId }: { route: Route; deckId?: string }) {
   /** Decisions of this batch, for „Rückgängig“. */
   const [history, setHistory] = useState<Decision[]>([]);
   const [improving, setImproving] = useState<string | null>(null);
+  const open = useLiveQuery(() => openSuggestions(deckId), [deckId]);
   /** Undefined while loading. */
   const checked = useLiveQuery(() => nextCheckedRound(), [done]);
 
@@ -58,6 +59,13 @@ export function Review({ route, deckId }: { route: Route; deckId?: string }) {
       setTaken((n) => n - 1);
     }
     setDone((n) => n - 1);
+  };
+
+  const discardRest = () => {
+    if (!open) return;
+    const what = open.ids.length === 1 ? '1 übrigen Vorschlag' : `${open.ids.length} übrige Vorschläge`;
+    const stays = open.begun > 0 ? ' Von schon aufgeteilten Karten bleiben die restlichen Teile zum Prüfen.' : '';
+    if (window.confirm(`${what} verwerfen? Deine Karten bleiben, wie sie sind.${stays}`)) void discardSuggestions(deckId);
   };
 
   if (!drafts || !decks) return <Page route={route}>{null}</Page>;
@@ -158,6 +166,7 @@ export function Review({ route, deckId }: { route: Route; deckId?: string }) {
       position={position}
       total={batch?.length ?? 0}
       onUndo={history.length > 0 ? () => void undo() : undefined}
+      onDiscardRest={open && open.ids.length > 0 ? discardRest : undefined}
       onDecided={(card, old) => {
         setHistory((h) => [...h, { draft: current, old, card }]);
         if (current.revises) setImproving(current.deckId);
@@ -180,6 +189,7 @@ function DraftView({
   position,
   total,
   onUndo,
+  onDiscardRest,
   onDecided,
 }: {
   route: Route;
@@ -189,6 +199,7 @@ function DraftView({
   position: number;
   total: number;
   onUndo?: () => void;
+  onDiscardRest?: () => void;
   onDecided: (accepted?: Card, old?: Card) => void;
 }) {
   const [noteOpen, setNoteOpen] = useState(false);
@@ -284,6 +295,7 @@ function DraftView({
               <Menu
                 items={[
                   ...(draft.keeps ? [] : [{ label: 'Karte bearbeiten', onSelect: () => setEditing(true) }]),
+                  ...(onDiscardRest ? [{ label: 'Übrige Vorschläge verwerfen', onSelect: onDiscardRest }] : []),
                   { label: 'Prüfen beenden', onSelect: () => navigate({ name: 'home' }) },
                 ]}
               />

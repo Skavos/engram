@@ -1,10 +1,9 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
-import { addDrafts, getSettings } from '../../db/repo';
+import { addDrafts, getSettings, slippingOf } from '../../db/repo';
 import { parseImport, type ImportCard } from '../../db/importSchema';
-import { cardsToImprove, improvePrompt, MAX_CARDS, oftenForgotten } from '../../core/improve';
-import { isLeech } from '../../core/leech';
+import { cardsToImprove, improvePrompt, MAX_CARDS } from '../../core/improve';
 import { toneOf } from '../../core/tones';
 import { navigate, type Route } from '../router';
 import { Problems, useChat } from '../components/ChatExchange';
@@ -14,10 +13,7 @@ import { Chip, Header, Link, Notice, noticeAction, Page, PrimaryButton, Slab } f
 export function Improve({ route, deckId }: { route: Route; deckId: string }) {
   const deck = useLiveQuery(async () => (await db.decks.get(deckId)) ?? null, [deckId]);
   const cards = useLiveQuery(() => db.cards.where('deckId').equals(deckId).toArray(), [deckId]);
-  const forgotten = useLiveQuery(async () => {
-    const own = await db.cards.where('deckId').equals(deckId).toArray();
-    return oftenForgotten(own, await db.reviewLogs.where('cardId').anyOf(own.map((c) => c.id)).toArray());
-  }, [deckId]);
+  const slips = useLiveQuery(async () => slippingOf(await db.cards.where('deckId').equals(deckId).toArray()), [deckId]);
   const waiting = useLiveQuery(async () => new Set((await db.drafts.where('deckId').equals(deckId).toArray()).flatMap((d) => d.revises ?? [])), [deckId]);
   const settings = useLiveQuery(() => getSettings());
   const [onlySlipping, setOnlySlipping] = useState(false);
@@ -30,12 +26,12 @@ export function Improve({ route, deckId }: { route: Route; deckId: string }) {
     if (added > 0) navigate({ name: 'review' });
     else setNothing(true);
   };
-  const usable = cardsToImprove(cards ?? [], waiting ?? new Set());
-  const slipping = usable.filter(isLeech);
+  const usable = cardsToImprove(cards ?? [], waiting ?? new Set(), slips ?? new Map());
+  const slipping = usable.filter((c) => slips?.has(c.id));
   const only = onlySlipping && slipping.length > 0;
   const wanted = only ? slipping : usable;
   const picked = wanted.slice(0, MAX_CARDS);
-  const prompt = improvePrompt(deck?.name ?? '', picked, forgotten ?? new Map());
+  const prompt = improvePrompt(deck?.name ?? '', picked, slips ?? new Map());
 
   const parse = (raw: string) => parseImport(raw, { allowEmpty: true });
   const problem = (e: string[]) => {
@@ -55,7 +51,7 @@ export function Improve({ route, deckId }: { route: Route; deckId: string }) {
   });
   const gemini = useGemini({ settings, prompt, parse, onItems: take, onProblem: problem });
 
-  if (!cards || !forgotten || !waiting || !settings || deck === undefined) return <Page route={route}>{null}</Page>;
+  if (!cards || !slips || !waiting || !settings || deck === undefined) return <Page route={route}>{null}</Page>;
   if (!deck) {
     return (
       <Page route={route}>

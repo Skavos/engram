@@ -1,5 +1,4 @@
 import { activeTime } from './goal';
-import { isLeech } from './leech';
 import { isNew, Rating, REQUEST_RETENTION, State } from './scheduler';
 import { addDays, learningDayKey, learningDayStart, learningDaysBetween } from './time';
 import type { Card, ReviewLogEntry } from './types';
@@ -29,7 +28,7 @@ export interface LearningBalance {
 }
 
 type BalanceLog = Pick<ReviewLogEntry, 'review' | 'rating' | 'state' | 'durationMs'>;
-type BalanceCard = Pick<Card, 'fsrs' | 'suspended' | 'lapseBaseline'>;
+type BalanceCard = Pick<Card, 'id' | 'fsrs' | 'suspended'>;
 
 export function recallVerdict(rate: number, target = REQUEST_RETENTION): RecallVerdict {
   if (rate < target - RECALL_TOLERANCE) return 'low';
@@ -42,6 +41,7 @@ export function learningBalance(
   cards: readonly BalanceCard[],
   now: Date,
   cpm: number,
+  slipping: ReadonlyMap<string, number> = new Map(),
 ): LearningBalance {
   const since = learningDayStart(addDays(now, -(BALANCE_DAYS - 1)));
   const recent = logs.filter((l) => l.review >= since && l.review <= now && (l.rating !== Rating.Manual || !!l.durationMs));
@@ -72,7 +72,7 @@ export function learningBalance(
     byDay.size > 0 ? [...byDay.values()].reduce((t, d) => t + activeTime(d, cpm), 0) / byDay.size / 60_000 : null;
 
   const learned = cards.filter((c) => !c.suspended && !isNew(c.fsrs));
-  const leechShare = learned.length > 0 ? learned.filter(isLeech).length / learned.length : null;
+  const leechShare = learned.length > 0 ? learned.filter((c) => slipping.has(c.id)).length / learned.length : null;
 
   return { recall, daysPerWeek, minutesPerDay, leechShare };
 }
