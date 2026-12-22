@@ -33,12 +33,16 @@ export function CardList({ cards, topics }: { cards: Card[]; /** Name the topic 
   );
 }
 
+/** Counts what a round would ask, as the line below the deck's name does. */
 function stateOf(g: TopicGroup<Card>): string {
   const active = g.cards.filter((c) => !c.suspended);
-  if (active.length === 0) return 'ausgesetzt';
-  if (active.every((c) => isNew(c.fsrs))) return 'noch nicht gelernt';
-  return `etwa ${Math.round((g.recall ?? 0) * 100)} % abrufbar`;
+  if (active.length === 0) return `${g.cards.length} ausgesetzt`;
+  const count = `${active.length} ${active.length === 1 ? 'Karte' : 'Karten'}`;
+  if (active.every((c) => isNew(c.fsrs))) return `${count}, noch nicht gelernt`;
+  return `${count}, etwa ${Math.round((g.recall ?? 0) * 100)} % abrufbar`;
 }
+
+const activeFirst = (cards: Card[]) => [...cards].sort((a, b) => Number(a.suspended) - Number(b.suspended));
 
 /** A big deck by topic: how much there is, how well it sits, and a round through just this one. */
 export function TopicList({ deckId, groups }: { deckId: string; groups: TopicGroup<Card>[] }) {
@@ -61,8 +65,9 @@ export function TopicList({ deckId, groups }: { deckId: string; groups: TopicGro
         <Row
           key={g.key}
           small
+          stacked
           name={g.name || 'Ohne Thema'}
-          value={`${g.cards.length} ${g.cards.length === 1 ? 'Karte' : 'Karten'}, ${stateOf(g)}`}
+          value={stateOf(g)}
           open={open === g.key}
           onToggle={() => setOpen((o) => (o === g.key ? null : g.key))}
         >
@@ -76,7 +81,7 @@ export function TopicList({ deckId, groups }: { deckId: string; groups: TopicGro
               Themen aufräumen
             </Link>
           )}
-          <CardList cards={g.cards} />
+          <CardList cards={activeFirst(g.cards)} />
         </Row>
       ))}
     </div>

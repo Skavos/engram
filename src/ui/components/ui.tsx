@@ -338,6 +338,7 @@ export function Row({
   name,
   value,
   small,
+  stacked,
   open,
   onToggle,
   children,
@@ -346,6 +347,8 @@ export function Row({
   value?: string;
   /** Where the rows only accompany something bigger, e.g. the card above them. */
   small?: boolean;
+  /** Value below the name in every row: for names of any length, so that no single row wraps. */
+  stacked?: boolean;
   open: boolean;
   onToggle: () => void;
   children: ReactNode;
@@ -354,7 +357,7 @@ export function Row({
     <section className="border-b border-line">
       <h2>
         <button type="button" aria-expanded={open} onClick={onToggle} className={`flex w-full items-center gap-3 text-left ${small ? 'min-h-14 py-2' : 'min-h-16 py-3'}`}>
-          <span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3">
+          <span className={`flex min-w-0 flex-1 ${stacked ? 'flex-col' : 'flex-wrap items-baseline justify-between gap-x-3'}`}>
             <span className={small ? '' : 'value min-w-0'}>{name}</span>
             <span className={`text-sm text-muted ${small ? 'min-w-0 max-w-full truncate' : ''}`}>{value}</span>
           </span>
