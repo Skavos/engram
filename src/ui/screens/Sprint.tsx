@@ -13,12 +13,14 @@ import {
 import { cardTime, shownMinutes } from '../../core/goal';
 import type { Card, Deck } from '../../core/types';
 import { isLeech } from '../../core/leech';
-import { recordReview, setSuspended, uid } from '../../db/repo';
+import { recordPractice, recordReview, setSuspended, uid } from '../../db/repo';
 import { toneOf, type Tone } from '../../core/tones';
 import { deckMetric, deckOutlook, fullRound, goalBudget, loadDayContext, sessionQueue } from '../plan';
 import { navigate } from '../router';
 import { beginRound } from '../round';
-import { getFreshCards, setLastSummary } from '../sessionStore';
+import { isPractice, withAnswer } from '../../core/checking';
+import { checkedToday, saveChecked } from '../checked';
+import { setLastSummary } from '../sessionStore';
 import { Markdown } from '../components/Markdown';
 import { CardAnswer, CardPrompt, revealsInPlace, successesOf } from '../components/CardFace';
 import { Disclosure, GradeButton, Menu, PrimaryButton, QuietButton } from '../components/ui';
@@ -43,6 +45,8 @@ interface Loaded {
   planned: number;
   /** Progress never steps back (a missed card coming back adds to the queue). */
   progress: number;
+  /** Known answers that left the schedule alone. */
+  practised: number;
   /** Gentle re-entry after a pause – the end screen welcomes the return. */
   reentry: boolean;
 }
@@ -123,7 +127,7 @@ export function Sprint({ deckId, kind }: { deckId: string; kind: SessionKind }) 
           ctx = { ...ctx, now: new Date() };
         }
       }
-      const { cards, mode } = sessionQueue(ctx, deck, kind, kind === 'fresh' ? getFreshCards() : []);
+      const { cards, mode } = sessionQueue(ctx, deck, kind);
       if (cards.length === 0) return alive && setState('empty');
       const deckCards = ctx.cards.filter((c) => c.deckId === deck.id);
       if (!alive) return;
@@ -139,6 +143,7 @@ export function Sprint({ deckId, kind }: { deckId: string; kind: SessionKind }) 
         activeMs: 0,
         planned: plannedCards(cards.length, kind === 'goal' ? goalBudget(ctx) : null, ctx.cpm),
         progress: 0,
+        practised: 0,
         reentry: mode === 'reentry',
       });
     })();
@@ -162,6 +167,7 @@ export function Sprint({ deckId, kind }: { deckId: string; kind: SessionKind }) 
       deckName: s.deck.name,
       kind: session.kind,
       answered: session.answers.length,
+      practised: s.practised,
       minutes: shownMinutes(s.activeMs),
       returned: s.reentry,
       metricLabel: s.before.label,
@@ -199,13 +205,20 @@ export function Sprint({ deckId, kind }: { deckId: string; kind: SessionKind }) 
       progress={s.progress}
       fineGrades={s.fineGrades}
       onRate={async (grade, durationMs) => {
-        const updated = await recordReview(card.id, grade, s.session.id, Math.round(durationMs));
+        const now = new Date();
+        const checked = checkedToday(now);
+        const practice = isPractice(card, grade, checked);
+        const ms = Math.round(durationMs);
+        const updated = practice
+          ? await recordPractice(card.id, s.session.id, ms, now)
+          : await recordReview(card.id, grade, s.session.id, ms, now);
+        if (checked.length > 0) saveChecked(withAnswer(checked, card.id, grade), now);
         s.cards.set(updated.id, updated);
         const activeMs = s.activeMs + cardTime(durationMs, s.cpm);
         let session = recordAnswer(s.session, card.id, grade);
         // Time is up: end after this card (one final repeat of a missed card at most).
         if (s.budgetMs !== null && activeMs >= s.budgetMs) session = wrapUp(session);
-        const next = { ...s, session, activeMs, progress: progressAfter(s.progress, session.answers.length, s.planned) };
+        const next = { ...s, session, activeMs, practised: s.practised + (practice ? 1 : 0), progress: progressAfter(s.progress, session.answers.length, s.planned) };
         if (isFinished(session)) finish(next, session);
         else setState(next);
       }}

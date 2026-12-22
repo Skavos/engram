@@ -1,7 +1,8 @@
 import { nextTone } from '../core/tones';
-import { newFsrsCard, rate, type Grade } from '../core/scheduler';
+import { newFsrsCard, rate, Rating, type Grade } from '../core/scheduler';
 import { learningDayKey, learningDayStart } from '../core/time';
 import { DEFAULT_DAILY_MINUTES } from '../core/goal';
+import { sameKey, surplusCards } from '../core/duplicates';
 import { toSuggestions } from '../core/improve';
 import { contentChanged } from '../core/leech';
 import { noteKey } from '../core/siblings';
@@ -151,6 +152,13 @@ export async function deleteCard(id: string): Promise<void> {
   });
 }
 
+/** Removes cards that exist twice in a deck; the best-learned one of each stays. */
+export async function deleteDoubles(deckId: string): Promise<void> {
+  await db.transaction('rw', [db.cards, db.reviewLogs], async () => {
+    for (const c of surplusCards(await db.cards.where('deckId').equals(deckId).toArray())) await deleteCard(c.id);
+  });
+}
+
 /* ---------- Reviews ---------- */
 
 export async function recordReview(
@@ -169,6 +177,36 @@ export async function recordReview(
     await db.reviewLogs.add({ ...log, cardId, deckId: card.deckId, sessionId, durationMs });
     await updateSettings({ lastActiveAt: now });
     return updated;
+  });
+}
+
+/**
+ * An answer that says nothing about long-term memory (core/checking): learning time and the learning day
+ * count, the schedule stays. Rating „Manual“ keeps it out of recall rate and parameter fitting.
+ */
+export async function recordPractice(cardId: string, sessionId: string, durationMs: number, now = new Date()): Promise<Card> {
+  return db.transaction('rw', [db.cards, db.reviewLogs, db.settings], async () => {
+    const card = await db.cards.get(cardId);
+    if (!card) throw new Error('Karte nicht gefunden');
+    const { state, due, stability, difficulty, elapsed_days, scheduled_days, learning_steps } = card.fsrs;
+    await db.reviewLogs.add({
+      rating: Rating.Manual,
+      state,
+      due,
+      stability,
+      difficulty,
+      elapsed_days,
+      last_elapsed_days: elapsed_days,
+      scheduled_days,
+      learning_steps,
+      review: now,
+      cardId,
+      deckId: card.deckId,
+      sessionId,
+      durationMs,
+    });
+    await updateSettings({ lastActiveAt: now });
+    return card;
   });
 }
 
@@ -192,29 +230,65 @@ export async function activeDayKeys(since: Date): Promise<Set<string>> {
 
 /* ---------- Import → Prüfen ---------- */
 
-export async function addDrafts(deckId: string, items: ImportCard[], now = new Date()): Promise<number> {
-  // Answers to „Karten verbessern“ carry the ids of existing cards, wherever they are pasted.
-  const suggestions = toSuggestions(items, items.some((it) => it.id) ? await db.cards.toArray() : [], deckId);
-  const drafts: DraftCard[] = suggestions.map((it, i) => ({
-    id: uid(),
-    deckId: it.deckId,
-    ...(it.revises ? { revises: it.revises } : {}),
-    ...(it.split ? { split: true } : {}),
-    ...(it.why ? { why: it.why } : {}),
-    front: it.front,
-    back: it.back,
-    source: it.source,
-    topic: it.topic,
-    ...typeFields(it.type, it.steps),
-    importedAt: new Date(now.getTime() + i), // keeps import order
-  }));
-  await db.transaction('rw', db.drafts, async () => {
+/** Returns how many cards now wait to be checked, and how many of the answer were there already. */
+export async function addDrafts(deckId: string, items: ImportCard[], now = new Date()): Promise<{ added: number; known: number }> {
+  return db.transaction('rw', [db.drafts, db.cards], async () => {
+    const [cards, waiting] = await Promise.all([db.cards.toArray(), db.drafts.toArray()]);
+    // Answers to „Karten verbessern“ carry the ids of existing cards, wherever they are pasted.
+    const suggestions = toSuggestions(items, cards, deckId);
+    const have = new Set(cards.map((c) => c.deckId + sameKey(c)));
+    // The same answer pasted twice: what waits is replaced, so the deck chosen last counts.
+    const waitingByText = new Map(waiting.filter((d) => !d.revises).map((d) => [sameKey(d), d.id]));
+    const replaced = new Set<string>();
+    const drafts: DraftCard[] = [];
+    let known = 0;
+    for (const it of suggestions) {
+      if (!it.revises || it.split) {
+        const key = it.deckId + sameKey(it);
+        if (have.has(key)) {
+          known++;
+          continue;
+        }
+        have.add(key);
+        const old = waitingByText.get(sameKey(it));
+        if (old && !it.revises) replaced.add(old);
+      }
+      drafts.push({
+        id: uid(),
+        deckId: it.deckId,
+        ...(it.revises ? { revises: it.revises } : {}),
+        ...(it.split ? { split: true } : {}),
+        ...(it.why ? { why: it.why } : {}),
+        front: it.front,
+        back: it.back,
+        source: it.source,
+        topic: it.topic,
+        ...typeFields(it.type, it.steps),
+        importedAt: new Date(now.getTime() + drafts.length), // keeps import order
+      });
+    }
     // A newer suggestion for the same card replaces the one still waiting.
-    const again = new Set(drafts.map((d) => d.revises).filter(Boolean));
-    if (again.size) await db.drafts.filter((d) => !!d.revises && again.has(d.revises)).delete();
+    const again = new Set(drafts.flatMap((d) => d.revises ?? []));
+    for (const d of waiting) if (d.revises && again.has(d.revises)) replaced.add(d.id);
+    await db.drafts.bulkDelete([...replaced]);
     await db.drafts.bulkAdd(drafts);
+    return { added: drafts.length, known };
   });
-  return drafts.length;
+}
+
+/** Clears out what waits twice, or is a card already – left over from answers pasted twice. */
+export async function dropDoubleDrafts(): Promise<void> {
+  await db.transaction('rw', [db.drafts, db.cards], async () => {
+    const seen = new Set((await db.cards.toArray()).map((c) => c.deckId + sameKey(c)));
+    const double: string[] = [];
+    for (const d of await db.drafts.orderBy('importedAt').toArray()) {
+      if (d.revises && !d.split) continue;
+      const key = d.deckId + sameKey(d);
+      if (seen.has(key)) double.push(d.id);
+      else seen.add(key);
+    }
+    await db.drafts.bulkDelete(double);
+  });
 }
 
 /**

@@ -14,6 +14,12 @@ export function durationText(minutes: number): string {
   return minutes < 90 ? `${minutes} Min.` : `${String(Math.round(minutes / 30) / 2).replace('.', ',')} Std.`;
 }
 
+/** The button for a round of cards accepted in „Prüfen“. */
+export function checkedLabel(r: { count: number; total: number }): string {
+  if (r.total > r.count) return `${r.count} von ${r.total} geprüften Karten lernen`;
+  return r.count === 1 ? 'Die geprüfte Karte lernen' : `${r.count} geprüfte Karten lernen`;
+}
+
 /** The button for a round through the whole deck. */
 export function roundLabel(r: { count: number; started: boolean }): string {
   if (r.started) return `Weiter durchgehen (noch ${r.count})`;

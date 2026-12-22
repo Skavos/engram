@@ -1,23 +1,25 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
-import { deleteDeck, updateDeck } from '../../db/repo';
+import { deleteDeck, deleteDoubles, updateDeck } from '../../db/repo';
 import { pruneMedia } from '../../db/media';
 import { plainPreview } from '../markdown';
 import { navigate, type Route } from '../router';
-import { Chip, Field, Header, inputClass, Link, Menu, Page, PrimaryButton, QuietButton, SecondaryButton, Slab } from '../components/ui';
+import { Chip, Field, Header, inputClass, Link, Menu, Notice, noticeAction, Page, PrimaryButton, QuietButton, SecondaryButton, Slab } from '../components/ui';
 import { TONE_LABEL, toneOf, TONES } from '../../core/tones';
 import { CurveAxis, Curves } from '../components/Curves';
 import { deckOutlook, deckRound } from '../plan';
 import { durationText, roundLabel } from '../labels';
 import { WeightDots } from '../components/WeightDots';
 import { ExamRow } from '../components/ExamRow';
+import { surplusCards } from '../../core/duplicates';
 import { isLeech } from '../../core/leech';
 
 export function DeckDetail({ route, id }: { route: Route; id: string }) {
   const deck = useLiveQuery(() => db.decks.get(id), [id]);
   const cards = useLiveQuery(() => db.cards.where('deckId').equals(id).sortBy('createdAt'), [id]);
-  const round = useLiveQuery(() => deckRound(id), [id]);
+  const today = useLiveQuery(() => deckRound(id), [id]);
+  const round = today?.round;
   const [renaming, setRenaming] = useState(false);
   const [name, setName] = useState('');
   const [filter, setFilter] = useState('');
@@ -30,6 +32,7 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
   const paused = (cards ?? []).filter((c) => c.suspended).length;
   const active = (cards?.length ?? 0) - paused;
   const slipping = (cards ?? []).filter(isLeech).length;
+  const doubles = surplusCards(cards ?? []).length;
   const shown = (cards ?? []).filter(
     (c) =>
       (!onlySlipping || isLeech(c)) &&
@@ -101,6 +104,11 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
           <p className="mt-2 text-center text-sm text-muted">Etwa {durationText(round.minutes)}, Pause jederzeit möglich</p>
         </div>
       )}
+      {!!today?.resting && (
+        <p className="pb-5 text-center text-sm text-muted">
+          {today.resting === 1 ? '1 Karte pausiert' : `${today.resting} Karten pausieren`} heute wegen des Prüfens.
+        </p>
+      )}
       </Slab>
 
       {renaming && (
@@ -136,6 +144,26 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
             Fertig
           </PrimaryButton>
         </form>
+      )}
+
+      {doubles > 0 && (
+        <div className="mt-6">
+          <Notice
+            action={
+              <button
+                type="button"
+                className={noticeAction}
+                onClick={() => {
+                  if (window.confirm('Doppelte Karten löschen? Von jeder bleibt die, die du am weitesten gelernt hast.')) void deleteDoubles(id);
+                }}
+              >
+                Entfernen
+              </button>
+            }
+          >
+            {doubles === 1 ? '1 Karte ist doppelt.' : `${doubles} Karten sind doppelt.`}
+          </Notice>
+        </div>
       )}
 
       {(cards?.length ?? 0) > 8 && (

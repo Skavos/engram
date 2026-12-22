@@ -61,6 +61,7 @@ export function useChat({
   attach,
   onCards,
   onProblem,
+  onLeave,
   check,
   allowEmpty,
 }: {
@@ -72,6 +73,8 @@ export function useChat({
   attach: string;
   onCards: (cards: ImportCard[]) => Promise<void>;
   onProblem: (errors: string[]) => void;
+  /** Out of a started exchange. */
+  onLeave: () => void;
   /** Something to settle first. */
   check?: () => string | null;
   allowEmpty?: boolean;
@@ -135,6 +138,12 @@ export function useChat({
     await onCards(held);
   };
 
+  const leave = () => {
+    setNow(null);
+    onProblem([]);
+    onLeave();
+  };
+
   const body = (
     <section className="mt-6">
       <p role="status">
@@ -151,9 +160,16 @@ export function useChat({
       )}
       <div className="mt-2">
         {now || manual ? (
-          <Disclosure open={manual} onToggle={() => setManual((v) => !v)}>
-            Von Hand einfügen
-          </Disclosure>
+          <>
+            <Disclosure open={manual} onToggle={() => setManual((v) => !v)}>
+              Von Hand einfügen
+            </Disclosure>
+            {now && (
+              <button type="button" className="block min-h-12 text-sm underline underline-offset-4" onClick={() => void copy()}>
+                Prompt nochmal kopieren
+              </button>
+            )}
+          </>
         ) : (
           <Disclosure open={show} onToggle={() => setShow((v) => !v)}>
             Prompt ansehen
@@ -187,8 +203,8 @@ export function useChat({
         <PrimaryButton className="w-full" onClick={() => void (now ? paste() : copy())}>
           {!now ? 'Prompt kopieren' : held.length > 0 ? 'Rest einfügen' : 'Antwort einfügen'}
         </PrimaryButton>
-        <QuietButton className="mt-1 w-full" onClick={() => void (now ? copy() : paste())}>
-          {now ? 'Prompt nochmal kopieren' : 'Antwort einfügen'}
+        <QuietButton className="mt-1 w-full" onClick={() => void (now ? leave() : paste())}>
+          {now ? 'Abbrechen' : 'Antwort einfügen'}
         </QuietButton>
       </div>
     );

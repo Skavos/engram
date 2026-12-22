@@ -44,9 +44,9 @@ export function learningBalance(
   cpm: number,
 ): LearningBalance {
   const since = learningDayStart(addDays(now, -(BALANCE_DAYS - 1)));
-  const recent = logs.filter((l) => l.review >= since && l.review <= now && l.rating !== Rating.Manual);
+  const recent = logs.filter((l) => l.review >= since && l.review <= now && (l.rating !== Rating.Manual || !!l.durationMs));
 
-  const reviews = recent.filter((l) => l.state === State.Review);
+  const reviews = recent.filter((l) => l.state === State.Review && l.rating !== Rating.Manual);
   const recalled = reviews.filter((l) => l.rating !== Rating.Again).length;
   const recall =
     reviews.length >= MIN_RECALL_SAMPLES

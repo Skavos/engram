@@ -4,7 +4,7 @@
  */
 import { CURVE_DAYS, forgettingCurves, type Curve } from '../core/curves';
 import { Rating, State } from '../core/scheduler';
-import { addDays, calendarDaysBetween, learningDayKey } from '../core/time';
+import { addDays, calendarDaysBetween, learningDayKey, learningDayStart } from '../core/time';
 import { examTarget, isFinalSprint } from '../core/priority';
 import { forecastExamRecall, type Forecast, type ForecastInput } from '../core/forecast';
 import {
@@ -34,6 +34,8 @@ import type { SessionKind } from '../core/session';
 import type { Card, Deck, ReviewLogEntry, Settings } from '../core/types';
 import { db } from '../db/db';
 import { activeDayKeys, getSettings, recentDurations, todayLogs } from '../db/repo';
+import { CHECKED_ROUND, openChecked, restingIds, type CheckedCard } from '../core/checking';
+import { checkedToday } from './checked';
 import { roundStart } from './round';
 
 export const BACKUP_HINT_DAYS = 14;
@@ -56,16 +58,22 @@ export interface DayContext {
   reentry: boolean;
   /** Cards rated Good/Easy today – excluded from extra rounds. */
   goodToday: Set<string>;
+  /** Accepted in „Prüfen“ today. */
+  checked: CheckedCard[];
+  /** Not in today's usual rounds because of „Prüfen“ (core/checking). */
+  resting: Set<string>;
 }
-
 export async function loadDayContext(now = new Date()): Promise<DayContext> {
-  const [settings, decks, cards, logsToday, durations] = await Promise.all([
+  const [settings, decks, cards, logsToday, durations, waiting] = await Promise.all([
     getSettings(),
     db.decks.toArray(),
     db.cards.toArray(),
     todayLogs(now),
     recentDurations(),
+    // Only for the day the suggestions came: a forgotten pile must not take cards out of learning.
+    db.drafts.where('importedAt').aboveOrEqual(learningDayStart(now)).toArray(),
   ]);
+  const checked = checkedToday(now);
   const cpm = cardsPerMinute(durations);
   const goal = dailyGoal(settings.dailyMinutes, cpm);
   const newToday = logsToday.filter((l) => l.state === State.New).length;
@@ -96,6 +104,8 @@ export async function loadDayContext(now = new Date()): Promise<DayContext> {
     newAllowed: Math.max(0, newCardsPerDay(goal) - newToday),
     reentry: isReentry(lastBeforeToday, now),
     goodToday,
+    checked,
+    resting: restingIds(waiting.flatMap((d) => d.revises ?? []), checked),
   };
 }
 
@@ -112,9 +122,15 @@ export function cardsOf(ctx: DayContext, deckId: string): Card[] {
   return ctx.cards.filter((c) => c.deckId === deckId);
 }
 
+/** Cards the usual rounds may take today. Right before the exam nothing rests. */
+function availableCards(ctx: DayContext, deck: Deck): Card[] {
+  const cards = cardsOf(ctx, deck.id);
+  return ctx.resting.size === 0 || inFinalSprint(deck, ctx.now) ? cards : cards.filter((c) => !ctx.resting.has(c.id));
+}
+
 export function goalQueue(ctx: DayContext, deck: Deck): { cards: Card[]; mode: QueueMode } {
   return buildDayQueue({
-    cards: cardsOf(ctx, deck.id),
+    cards: availableCards(ctx, deck),
     now: ctx.now,
     exam: deckExam(deck, ctx.now),
     reentry: ctx.reentry,
@@ -138,7 +154,7 @@ function goalBlockMinutes(ctx: DayContext, count: number): number {
 
 export function extraQueue(ctx: DayContext, deck: Deck): Card[] {
   return buildExtraRound({
-    cards: cardsOf(ctx, deck.id),
+    cards: availableCards(ctx, deck),
     now: ctx.now,
     exam: deckExam(deck, ctx.now),
     doneToday: ctx.goodToday,
@@ -149,19 +165,39 @@ export function sessionQueue(
   ctx: DayContext,
   deck: Deck,
   kind: SessionKind,
-  freshIds: readonly string[] = [],
 ): { cards: Card[]; mode: QueueMode } {
   if (kind === 'goal') return goalQueue(ctx, deck);
   if (kind === 'all') return { cards: fullRound(ctx, deck).cards, mode: 'normal' };
-  if (kind === 'fresh') return { cards: freshQueue(ctx, deck, freshIds), mode: 'normal' };
+  if (kind === 'fresh') return { cards: checkedQueue(ctx, deck), mode: 'normal' };
   return { cards: extraQueue(ctx, deck), mode: 'normal' };
 }
 
-/** First learning of just-accepted cards: same topic back to back (§3.6), no warm-up needed. */
-export function freshQueue(ctx: DayContext, deck: Deck, ids: readonly string[]): Card[] {
-  const wanted = new Set(ids);
-  const cards = cardsOf(ctx, deck.id).filter((c) => wanted.has(c.id) && !c.suspended);
-  return layoutSession(cards, ctx.now, { warmup: false });
+/** The next round of cards accepted today: same topic back to back (§3.6), no warm-up needed. */
+function checkedQueue(ctx: DayContext, deck: Deck): Card[] {
+  return layoutSession(openChecked(cardsOf(ctx, deck.id), ctx.checked).slice(0, CHECKED_ROUND), ctx.now, { warmup: false });
+}
+
+export interface CheckedRound {
+  deck: Deck;
+  /** Cards in the next round … */
+  count: number;
+  /** … out of all still open in this deck. */
+  total: number;
+  minutes: number;
+}
+
+/** One deck at a time, the one with the most checked cards first. */
+function checkedRoundOf(ctx: DayContext): CheckedRound | null {
+  const best = ctx.decks
+    .map((deck) => ({ deck, open: openChecked(cardsOf(ctx, deck.id), ctx.checked) }))
+    .sort((a, b) => b.open.length - a.open.length)[0];
+  if (!best || best.open.length === 0) return null;
+  const count = Math.min(CHECKED_ROUND, best.open.length);
+  return { deck: best.deck, count, total: best.open.length, minutes: estimateMinutes(count, ctx.cpm) };
+}
+
+export async function nextCheckedRound(now = new Date()): Promise<CheckedRound | null> {
+  return checkedRoundOf(await loadDayContext(now));
 }
 
 export interface FullRound {
@@ -179,10 +215,10 @@ export function fullRound(ctx: DayContext, deck: Deck): FullRound {
     const logs = ctx.logsToday.filter((l) => l.deckId === deck.id && l.review >= since);
     for (const l of logs.sort((a, b) => a.review.getTime() - b.review.getTime())) {
       if (l.rating === Rating.Again) missed.add(l.cardId);
-      else missed.delete(l.cardId);
+      else if (l.rating !== Rating.Manual) missed.delete(l.cardId);
     }
   }
-  return { cards: buildFullRound({ cards: cardsOf(ctx, deck.id), now: ctx.now, since, missed }), started: !!since };
+  return { cards: buildFullRound({ cards: availableCards(ctx, deck), now: ctx.now, since, missed }), started: !!since };
 }
 
 export interface RoundInfo {
@@ -197,14 +233,18 @@ function roundInfo(ctx: DayContext, deck: Deck): RoundInfo | null {
   return cards.length ? { count: cards.length, minutes: estimateMinutes(cards.length, ctx.cpm), started } : null;
 }
 
-/** For the deck screen: a finished round can be started again. */
-export async function deckRound(deckId: string, now = new Date()): Promise<RoundInfo | null> {
+/** For the deck screen: a finished round can be started again. `resting`: cards that sit out today. */
+export async function deckRound(deckId: string, now = new Date()): Promise<{ round: RoundInfo | null; resting: number } | null> {
   const ctx = await loadDayContext(now);
   const deck = ctx.decks.find((d) => d.id === deckId);
   if (!deck) return null;
   const open = roundInfo(ctx, deck);
-  const all = cardsOf(ctx, deckId).filter((c) => !c.suspended).length;
-  return open ?? (all ? { count: all, minutes: estimateMinutes(all, ctx.cpm), started: false } : null);
+  const active = (cards: Card[]) => cards.filter((c) => !c.suspended).length;
+  const all = active(availableCards(ctx, deck));
+  return {
+    round: open ?? (all ? { count: all, minutes: estimateMinutes(all, ctx.cpm), started: false } : null),
+    resting: active(cardsOf(ctx, deckId)) - all,
+  };
 }
 
 /** What is left of a round that was interrupted (end screen). */
@@ -257,6 +297,8 @@ export interface DashboardPlan {
   week: WeekRhythm;
   backupHint: 'never' | 'old' | null;
   pendingDrafts: number;
+  /** Accepted today, not learned yet. */
+  checked: CheckedRound | null;
   /** Wenn-dann-Plan (core/habit). */
   studyCue?: string;
 }
@@ -322,7 +364,8 @@ export async function loadDashboard(now = new Date()): Promise<DashboardPlan> {
   return {
     hasCards: ctx.cards.length > 0,
     goalMinutesLeft: ctx.timeLeftMs === 0 ? 0 : shownMinutes(ctx.timeLeftMs),
-    goalReached,
+    // Nothing on offer only because cards wait to be checked is not „geschafft“.
+    goalReached: goalReached && (ctx.timeLeftMs === 0 || ctx.resting.size === 0 || options.length > 0),
     reentry: ctx.reentry && !goalReached,
     options,
     outlook: Object.fromEntries(options.map((o) => [o.deck.id, deckOutlook(o.deck, cardsOf(ctx, o.deck.id), now)])),
@@ -330,6 +373,7 @@ export async function loadDashboard(now = new Date()): Promise<DashboardPlan> {
     week: weekRhythm(activeDays, now),
     backupHint,
     pendingDrafts,
+    checked: checkedRoundOf(ctx),
     studyCue: ctx.settings.studyCue,
   };
 }

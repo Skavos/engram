@@ -1,36 +1,37 @@
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type DraftCard } from '../../db/db';
-import { acceptDraft, acceptRevision, discardDraft, updateDraft } from '../../db/repo';
+import { acceptDraft, acceptRevision, discardDraft, dropDoubleDrafts, updateDraft } from '../../db/repo';
 import type { Weight } from '../../core/types';
 import { CardAnswer, CardPrompt } from '../components/CardFace';
 import { CardSides } from '../components/CardSides';
 import { IndexCard, NameTab } from '../components/IndexCard';
 import { Markdown } from '../components/Markdown';
 import { Header, Menu, Page, PrimaryButton, QuietButton, Row, SecondaryButton, TextArea } from '../components/ui';
-import { WEIGHT_LABEL } from '../labels';
+import { checkedLabel, WEIGHT_LABEL } from '../labels';
 import { toneOf, type Tone } from '../../core/tones';
 import { navigate, type Route } from '../router';
-import { setFreshCards } from '../sessionStore';
-import { estimateMinutes, DEFAULT_CARDS_PER_MINUTE } from '../../core/goal';
+import { addChecked } from '../checked';
+import { nextCheckedRound } from '../plan';
 import type { Card } from '../../core/types';
 
 const BATCH = 10;
 export function Review({ route }: { route: Route }) {
-  const drafts = useLiveQuery(() => db.drafts.orderBy('importedAt').toArray());
+  const [clean, setClean] = useState(false);
+  useEffect(() => void dropDoubleDrafts().finally(() => setClean(true)), []);
+  const drafts = useLiveQuery(async () => (clean ? db.drafts.orderBy('importedAt').toArray() : undefined), [clean]);
   const decks = useLiveQuery(() => db.decks.toArray());
   const [batch, setBatch] = useState<string[] | null>(null);
   const [done, setDone] = useState(0);
-  const [accepted, setAccepted] = useState<Card[]>([]);
-  /** Reworded cards: nothing new to learn, they keep their schedule. */
-  const [revised, setRevised] = useState(0);
+  const [taken, setTaken] = useState(0);
   const [improving, setImproving] = useState<string | null>(null);
+  /** Undefined while loading. */
+  const checked = useLiveQuery(() => nextCheckedRound(), [done]);
 
   const startBatch = (list: DraftCard[]) => {
     setBatch(list.slice(0, BATCH).map((d) => d.id));
     setDone(0);
-    setAccepted([]);
-    setRevised(0);
+    setTaken(0);
   };
 
   useEffect(() => {
@@ -56,67 +57,62 @@ export function Review({ route }: { route: Route }) {
 
   if (!current) {
     const left = drafts.length;
-    // Learn what was just accepted while it is fresh – one deck at a time (the biggest share).
-    const byDeck = new Map<string, Card[]>();
-    for (const c of accepted) byDeck.set(c.deckId, [...(byDeck.get(c.deckId) ?? []), c]);
-    const learn = [...byDeck.values()].sort((a, b) => b.length - a.length)[0] ?? [];
-    const learnNow = () => {
-      setFreshCards(learn.map((c) => c.id));
-      navigate({ name: 'sprint', deckId: learn[0]!.deckId, kind: 'fresh' });
-    };
     const next = () => startBatch(drafts);
-    const taken = accepted.length + revised;
+    const learn = checked && (
+      <>
+        {checkedLabel(checked)} ({checked.minutes} Min.)
+      </>
+    );
+    const learnNow = () => checked && navigate({ name: 'sprint', deckId: checked.deck.id, kind: 'fresh' });
     return (
       <Page
         route={route}
         nav={false}
         footer={
-          <div className="space-y-2">
-            {learn.length > 0 ? (
-              <PrimaryButton big className="w-full" onClick={learnNow}>
-                Jetzt lernen (etwa {estimateMinutes(learn.length * 2, DEFAULT_CARDS_PER_MINUTE)} Min.)
-              </PrimaryButton>
-            ) : left > 0 ? (
-              <PrimaryButton big className="w-full" onClick={next}>
-                Nächste {Math.min(BATCH, left)} prüfen
-              </PrimaryButton>
-            ) : null}
-            {learn.length > 0 && left > 0 && (
-              <SecondaryButton className="w-full" onClick={next}>
-                Erst die nächsten {Math.min(BATCH, left)} prüfen
-              </SecondaryButton>
-            )}
-            {learn.length === 0 && left === 0 ? (
-              <>
+          checked === undefined ? null : (
+            <div className="space-y-2">
+              {/* Checking on comes first: some distance between reading and recalling makes learning stick. */}
+              {left > 0 ? (
+                <>
+                  <PrimaryButton big className="w-full" onClick={next}>
+                    {left === 1 ? 'Die letzte prüfen' : `Nächste ${Math.min(BATCH, left)} prüfen`}
+                  </PrimaryButton>
+                  {learn && (
+                    <SecondaryButton className="w-full" onClick={learnNow}>
+                      {learn}
+                    </SecondaryButton>
+                  )}
+                </>
+              ) : learn ? (
+                <PrimaryButton big className="w-full" onClick={learnNow}>
+                  {learn}
+                </PrimaryButton>
+              ) : (
                 <PrimaryButton big className="w-full" onClick={() => navigate({ name: 'home' })}>
                   Fertig
                 </PrimaryButton>
-                {improving && (
+              )}
+              {left > 0 || learn ? (
+                <QuietButton className="w-full" onClick={() => navigate({ name: 'home' })}>
+                  Später
+                </QuietButton>
+              ) : (
+                improving && (
                   <QuietButton className="w-full" onClick={() => navigate({ name: 'improve', deckId: improving })}>
                     Weitere Karten verbessern
                   </QuietButton>
-                )}
-              </>
-            ) : (
-              <QuietButton className="w-full" onClick={() => navigate({ name: 'home' })}>
-                Später
-              </QuietButton>
-            )}
-          </div>
+                )
+              )}
+            </div>
+          )
         }
       >
         <div className="pt-16">
-          <p className="headline">
+          <h1 className="headline">
             {taken === 0 ? 'Nichts übernommen.' : `${taken} ${taken === 1 ? 'Karte' : 'Karten'} übernommen.`}
-          </p>
+          </h1>
           <p className="mt-2 text-muted">
-            {learn.length > 0
-              ? revised > 0
-                ? 'Die neuen am besten gleich einmal lernen.'
-                : 'Am besten gleich einmal lernen.'
-              : left > 0
-                ? `Noch ${left} im Stapel.`
-                : 'Alles durchgesehen.'}
+            {left > 0 ? `Noch ${left} im Stapel.${checked ? ' Mit etwas Abstand zum Lesen bringt das Lernen mehr.' : ''}` : 'Alles durchgesehen.'}
           </p>
         </div>
       </Page>
@@ -135,10 +131,12 @@ export function Review({ route }: { route: Route }) {
       position={position}
       total={batch?.length ?? 0}
       onDecided={(card) => {
-        setDone((n) => n + 1);
         if (current.revises) setImproving(current.deckId);
-        if (card && current.revises && !current.split) setRevised((n) => n + 1);
-        else if (card) setAccepted((a) => [...a, card]);
+        if (card) {
+          addChecked({ id: card.id, revised: card.id === current.revises }, new Date());
+          setTaken((n) => n + 1);
+        }
+        setDone((n) => n + 1);
       }}
     />
   );

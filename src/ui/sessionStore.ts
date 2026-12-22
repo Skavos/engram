@@ -7,6 +7,8 @@ export interface SessionSummary {
   deckName: string;
   kind: SessionKind;
   answered: number;
+  /** Known answers that did not count for the schedule (core/checking). */
+  practised: number;
   minutes: number;
   /** First session after a pause of ≥ 3 days (re-entry). */
   returned: boolean;
@@ -24,16 +26,6 @@ export interface SessionSummary {
 
 const KEY = 'engram.summary';
 let last: SessionSummary | null = null;
-/** Cards just accepted in „Prüfen“, for a „fresh“ session right after. */
-let fresh: string[] = [];
-
-export function setFreshCards(ids: string[]): void {
-  fresh = ids.slice();
-}
-
-export function getFreshCards(): string[] {
-  return fresh;
-}
 
 export function setLastSummary(s: SessionSummary): void {
   last = s;

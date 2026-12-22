@@ -5,14 +5,14 @@ import { db } from '../../db/db';
 import { plainPreview } from '../markdown';
 import { NOTHING_LEFT_TEXT } from '../../core/queue';
 import { WEEK_TARGET_DAYS, type WeekRhythm } from '../../core/stats';
-import { extraQueue, loadDayContext, nextGoalBlock, roundLeft, tomorrowPreview, weekNow, type PlanOption } from '../plan';
-import { roundLabel } from '../labels';
+import { extraQueue, loadDayContext, nextCheckedRound, nextGoalBlock, roundLeft, tomorrowPreview, weekNow, type CheckedRound, type PlanOption } from '../plan';
+import { checkedLabel, roundLabel } from '../labels';
 import { navigate } from '../router';
 import { getLastSummary } from '../sessionStore';
 import { CurveAxis, Curves, RISE_MS } from '../components/Curves';
 import { Stat } from '../components/Stat';
 import { WeekDots } from '../components/WeekDots';
-import { Disclosure, Link, PrimaryButton, QuietButton, Slab } from '../components/ui';
+import { Disclosure, Link, PrimaryButton, QuietButton, SecondaryButton, Slab } from '../components/ui';
 import { CuePicker } from '../components/CuePicker';
 import { planLine, shouldAskForCue } from '../../core/habit';
 import { getSettings, updateSettings } from '../../db/repo';
@@ -50,12 +50,17 @@ export function Done() {
   const [nextBlock, setNextBlock] = useState<PlanOption | null | undefined>(undefined);
   /** Cards still open if a round through the whole deck was interrupted. */
   const [left, setLeft] = useState(0);
+  const [checked, setChecked] = useState<CheckedRound | null>(null);
   const draftsLeft = useLiveQuery(() => db.drafts.count()) ?? 0;
 
   useEffect(() => {
     void tomorrowPreview().then(setTomorrow);
     void weekNow().then(setWeek);
-    if (summary?.kind === 'fresh') setNextBlock(null);
+    if (summary?.kind === 'fresh')
+      void nextCheckedRound().then((round) => {
+        setChecked(round);
+        setNextBlock(null);
+      });
     else if (summary)
       void Promise.all([nextGoalBlock(summary.deckId), summary.kind === 'all' ? roundLeft(summary.deckId) : 0]).then(([block, open]) => {
         setLeft(open);
@@ -114,6 +119,11 @@ export function Done() {
             </Stat>
           )}
         </dl>
+        {summary.practised > 0 && (
+          <p className="mt-6 text-sm text-muted">
+            Umformulierte Karten behalten ihren Abstand, du hattest die Antwort gerade erst gelesen.
+          </p>
+        )}
         {tomorrow && !nextBlock && (
           <p className="mt-6 text-sm text-muted">
             {tomorrow.cards === 0
@@ -154,11 +164,23 @@ export function Done() {
             </QuietButton>
           </>
         ) : (
-          summary.kind === 'fresh' && draftsLeft > 0 ? (
+          summary.kind === 'fresh' && (checked || draftsLeft > 0) ? (
             <>
-              <PrimaryButton className="w-full" onClick={() => navigate({ name: 'review' }, { replace: true })}>
-                Weiter prüfen ({draftsLeft})
-              </PrimaryButton>
+              {checked && (
+                <PrimaryButton className="w-full" onClick={() => navigate({ name: 'sprint', deckId: checked.deck.id, kind: 'fresh' }, { replace: true })}>
+                  {checkedLabel(checked)}
+                </PrimaryButton>
+              )}
+              {draftsLeft > 0 &&
+                (checked ? (
+                  <SecondaryButton className="mt-2 w-full" onClick={() => navigate({ name: 'review' }, { replace: true })}>
+                    Weiter prüfen ({draftsLeft})
+                  </SecondaryButton>
+                ) : (
+                  <PrimaryButton className="w-full" onClick={() => navigate({ name: 'review' }, { replace: true })}>
+                    Weiter prüfen ({draftsLeft})
+                  </PrimaryButton>
+                ))}
               <QuietButton className="mt-1 w-full" onClick={() => navigate({ name: 'home' }, { replace: true })}>
                 Später
               </QuietButton>

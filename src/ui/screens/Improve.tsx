@@ -23,8 +23,8 @@ export function Improve({ route, deckId }: { route: Route; deckId: string }) {
   const [busy, setBusy] = useState(false);
 
   const take = async (answer: ImportCard[]) => {
-    const n = await addDrafts(deckId, answer);
-    if (n > 0) navigate({ name: 'review' });
+    const { added } = await addDrafts(deckId, answer);
+    if (added > 0) navigate({ name: 'review' });
     else setNothing(true);
   };
   const usable = hardestFirst((cards ?? []).filter(canImprove));
@@ -40,6 +40,7 @@ export function Improve({ route, deckId }: { route: Route; deckId: string }) {
     hint: 'Füg den Prompt in Claude oder Gemini ein, die Karten sind schon dabei. Die Antwort fügst du dann hier ein.',
     attach: 'Kopiert. Jetzt im Chat einfügen und abschicken, dann die Antwort kopieren und hier einfügen.',
     allowEmpty: true,
+    onLeave: () => navigate({ name: 'deck', id: deckId }),
     onCards: take,
     onProblem: (e) => {
       setNothing(false);

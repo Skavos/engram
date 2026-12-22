@@ -7,7 +7,7 @@ import { fileToBase64, GEMINI_CUT, GeminiError, generateCards, MAX_FILE_BYTES, t
 import { toneOf } from '../../core/tones';
 import { navigate, type Route } from '../router';
 import { Problems, useChat } from '../components/ChatExchange';
-import { AddButton, Chip, Header, inputClass, Link, Menu, noticeAction, Page, PrimaryButton, QuietButton, Segmented, Slab } from '../components/ui';
+import { AddButton, Chip, Header, inputClass, Link, Menu, Notice, noticeAction, Page, PrimaryButton, QuietButton, Segmented, Slab } from '../components/ui';
 import { NewDeckForm } from './Decks';
 
 type Mode = 'gemini' | 'chat';
@@ -35,6 +35,7 @@ export function Import({ route, deckId }: { route: Route; deckId?: string }) {
   const decks = useLiveQuery(() => db.decks.orderBy('name').toArray());
   const settings = useLiveQuery(() => getSettings());
   const cardCount = useLiveQuery(() => db.cards.count());
+  const waiting = useLiveQuery(() => db.drafts.count()) ?? 0;
   const [picked, setPickedState] = useState<string | undefined>(() => deckId ?? lastDeck());
   const setPicked = (id: string) => {
     setPickedState(id);
@@ -51,12 +52,14 @@ export function Import({ route, deckId }: { route: Route; deckId?: string }) {
 
   const target = decks?.some((d) => d.id === picked) ? picked : decks?.length === 1 ? decks[0]!.id : undefined;
   const toDrafts = async (cards: ImportCard[]) => {
-    await addDrafts(target!, cards);
+    const { added } = await addDrafts(target!, cards);
+    if (added === 0) return setErrors([cards.length === 1 ? 'Diese Karte hast du schon.' : 'Diese Karten hast du alle schon.']);
     setMaterial('');
     setFile(null);
     navigate({ name: 'review' });
   };
 
+  const back: Route = deckId ? { name: 'deck', id: deckId } : { name: 'home' };
   const deck = decks?.find((d) => d.id === target);
   const prompt = importPrompt(deck?.kind);
   const chat = useChat({
@@ -66,6 +69,7 @@ export function Import({ route, deckId }: { route: Route; deckId?: string }) {
     attach: 'Kopiert. Jetzt im Chat einfügen, Skript anhängen, dann die Antwort kopieren und hier einfügen.',
     onCards: toDrafts,
     onProblem: setErrors,
+    onLeave: () => navigate(back),
     check: () => (target ? null : NO_DECK),
   });
 
@@ -136,6 +140,7 @@ export function Import({ route, deckId }: { route: Route; deckId?: string }) {
             app is still empty, after that in the menu. */}
         <Header
           title="Karten importieren"
+          back={back}
           menu={cardCount > 0 && <Menu items={[{ label: 'Aus Anki übernehmen', onSelect: () => navigate({ name: 'anki' }) }]} />}
         />
         <button
@@ -153,6 +158,19 @@ export function Import({ route, deckId }: { route: Route; deckId?: string }) {
         </button>
       </Slab>
 
+      {waiting > 0 && (
+        <div className="mt-5">
+          <Notice
+            action={
+              <Link to={{ name: 'review' }} className={noticeAction}>
+                Prüfen
+              </Link>
+            }
+          >
+            {waiting === 1 ? '1 Karte wartet' : `${waiting} Karten warten`} schon aufs Prüfen.
+          </Notice>
+        </div>
+      )}
       {choose && (
         <section className="fade-in mt-5">
           {!adding && (

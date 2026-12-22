@@ -48,7 +48,7 @@ Pro Schritt geprüft: Will ich das? Sehe ich die Aktion? Passt sie zu meinem Zie
 |---|---|---|
 | 1. App öffnen, Sprint starten | **1** | Eine Hauptaktion; Karte 1 nach ≈ 0,8 s. Mit Lernmoment steht der Plan direkt unter der Begrüßung. |
 | 2. Karte bewerten | **2** je Karte (Lösung zeigen, Gewusst/Noch nicht) | Erklärung +1; Bearbeiten/Aussetzen über ⋯ (+2). |
-| 3. Importieren und 10er-Block prüfen | **3** + 1 je Karte (Import → Prompt kopieren → … → Antwort einfügen; je Karte Gewicht) | „Jetzt lernen“ danach mit 1 Tipp. Unverändert gut. |
+| 3. Importieren und 10er-Block prüfen | **3** + 1 je Karte (Import → Prompt kopieren → … → Antwort einfügen; je Karte Gewicht) | „N geprüfte Karten lernen“ danach mit 1 Tipp. Unverändert gut. |
 | 4. Fach mit Klausurdatum anlegen, Prognose verstehen | **3** + Eingaben (Fächer → Neues Fach → Anlegen) | Prognose auf der Startseite („etwa N % abrufbar“) und live am Minuten-Regler. |
 | 5. Nach einer Woche Pause wieder einsteigen | **1** | Keine Rückstandszahl, sichere Karten zuerst, Ende mit „Schön, dass du wieder da bist.“ |
 | 6. Backup sichern / einspielen | **2** / **2** + Datei + Bestätigung | Hinweis auf der Startseite nach 14 Tagen, ein Tipp sichert. |

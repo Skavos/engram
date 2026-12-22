@@ -6,7 +6,7 @@ import { REENTRY_HINT } from '../../core/reentry';
 import { planLine } from '../../core/habit';
 import { WEEK_TARGET_DAYS } from '../../core/stats';
 import { inFinalSprint, loadDashboard, nextExamForecast, type DashboardPlan } from '../plan';
-import { durationText, roundLabel } from '../labels';
+import { checkedLabel, durationText, roundLabel } from '../labels';
 import { navigate, type Route } from '../router';
 import { Link, Notice, noticeAction, Page, PrimaryButton, QuietButton, SecondaryButton } from '../components/ui';
 import { examUnasked } from '../components/ExamRow';
@@ -94,7 +94,18 @@ export function Dashboard({ route }: { route: Route }) {
             {plan.backupHint === 'old' ? 'Deine letzte Sicherung ist schon eine Weile her.' : 'Deine Karten liegen nur auf diesem Handy.'}
           </Notice>
         )}
-        {plan.pendingDrafts > 0 && (
+        {plan.checked && chosen && (
+          <Notice
+            action={
+              <Link to={{ name: 'sprint', deckId: plan.checked.deck.id, kind: 'fresh' }} className={noticeAction}>
+                Lernen
+              </Link>
+            }
+          >
+            {plan.checked.total === 1 ? '1 geprüfte Karte wartet' : `${plan.checked.total} geprüfte Karten warten`} aufs Lernen.
+          </Notice>
+        )}
+        {plan.pendingDrafts > 0 && (chosen || plan.checked || !plan.hasCards) && (
           <Notice
             action={
               <Link to={{ name: 'review' }} className={noticeAction}>
@@ -106,7 +117,7 @@ export function Dashboard({ route }: { route: Route }) {
           </Notice>
         )}
         {/* Asked once per deck, and only when nothing else is waiting here. */}
-        {!plan.backupHint && plan.pendingDrafts === 0 && chosen && examUnasked(chosen.deck) && (
+        {!plan.backupHint && plan.pendingDrafts === 0 && !plan.checked && chosen && examUnasked(chosen.deck) && (
           <Notice
             action={
               <Link to={{ name: 'deck', id: chosen.deck.id }} className={noticeAction}>
@@ -195,6 +206,27 @@ export function Dashboard({ route }: { route: Route }) {
                       </SecondaryButton>
                     )}
                   </div>
+                </>
+              ) : plan.checked ? (
+                <>
+                  <p className="value pt-4">{plan.checked.deck.name}</p>
+                  <p className="min-h-5 text-sm text-muted">Dauert etwa {plan.checked.minutes === 1 ? '1 Minute' : `${plan.checked.minutes} Minuten`}</p>
+                  <PrimaryButton
+                    big
+                    className="mt-4 w-full"
+                    onClick={() => navigate({ name: 'sprint', deckId: plan.checked!.deck.id, kind: 'fresh' })}
+                  >
+                    {checkedLabel(plan.checked)}
+                  </PrimaryButton>
+                </>
+              ) : plan.pendingDrafts > 0 ? (
+                <>
+                  <p className="value pt-4">
+                    {plan.pendingDrafts === 1 ? '1 Karte wartet' : `${plan.pendingDrafts} Karten warten`} aufs Prüfen
+                  </p>
+                  <PrimaryButton big className="mt-4 w-full" onClick={() => navigate({ name: 'review' })}>
+                    Karten prüfen
+                  </PrimaryButton>
                 </>
               ) : (
                 <>
