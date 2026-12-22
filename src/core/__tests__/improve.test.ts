@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newFsrsCard } from '../scheduler';
-import { canImprove, hardestFirst, improvePrompt, shortId, toSuggestions } from '../improve';
+import { canImprove, cardsToImprove, hardestFirst, improvePrompt, shortId, toSuggestions } from '../improve';
 import type { Card } from '../types';
 
 const T0 = new Date('2026-12-01T10:00:00Z');
@@ -22,6 +22,11 @@ describe('Karten verbessern: Auswahl', () => {
     expect(canImprove(card(1))).toBe(true);
     expect(canImprove(card(1, { suspended: true }))).toBe(false);
     expect(canImprove(card(1, { back: 'Siehe ![](<herz.png>)' }))).toBe(false);
+  });
+
+  it('takes each card once and none that already waits with a suggestion', () => {
+    const twin = card(4, { front: 'Frage 1', back: 'Antwort 1' });
+    expect(cardsToImprove([card(1), card(2), card(3), twin], new Set([id(2)])).map((c) => c.id)).toEqual([id(1), id(3)]);
   });
 
   it('puts the hardest first: forgotten most often since the last edit, then by difficulty', () => {

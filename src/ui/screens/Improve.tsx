@@ -4,16 +4,17 @@ import { db } from '../../db/db';
 import { addDrafts, getSettings } from '../../db/repo';
 import { parseImport, type ImportCard } from '../../db/importSchema';
 import { GEMINI_CUT, GeminiError, generateCards } from '../../ai/gemini';
-import { canImprove, hardestFirst, improvePrompt, MAX_CARDS } from '../../core/improve';
+import { cardsToImprove, improvePrompt, MAX_CARDS } from '../../core/improve';
 import { isLeech } from '../../core/leech';
 import { toneOf } from '../../core/tones';
 import { navigate, type Route } from '../router';
 import { Problems, useChat } from '../components/ChatExchange';
-import { Chip, Header, Notice, Page, PrimaryButton, QuietButton, Segmented, Slab } from '../components/ui';
+import { Chip, Header, Link, Notice, noticeAction, Page, PrimaryButton, QuietButton, Segmented, Slab } from '../components/ui';
 
 export function Improve({ route, deckId }: { route: Route; deckId: string }) {
   const deck = useLiveQuery(async () => (await db.decks.get(deckId)) ?? null, [deckId]);
   const cards = useLiveQuery(() => db.cards.where('deckId').equals(deckId).toArray(), [deckId]);
+  const waiting = useLiveQuery(async () => new Set((await db.drafts.where('deckId').equals(deckId).toArray()).flatMap((d) => d.revises ?? [])), [deckId]);
   const settings = useLiveQuery(() => getSettings());
   const [onlySlipping, setOnlySlipping] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
@@ -27,7 +28,7 @@ export function Improve({ route, deckId }: { route: Route; deckId: string }) {
     if (added > 0) navigate({ name: 'review' });
     else setNothing(true);
   };
-  const usable = hardestFirst((cards ?? []).filter(canImprove));
+  const usable = cardsToImprove(cards ?? [], waiting ?? new Set());
   const slipping = usable.filter(isLeech);
   const only = onlySlipping && slipping.length > 0;
   const wanted = only ? slipping : usable;
@@ -48,7 +49,7 @@ export function Improve({ route, deckId }: { route: Route; deckId: string }) {
     },
   });
 
-  if (!cards || !settings || deck === undefined) return <Page route={route}>{null}</Page>;
+  if (!cards || !waiting || !settings || deck === undefined) return <Page route={route}>{null}</Page>;
   if (!deck) {
     return (
       <Page route={route}>
@@ -104,13 +105,28 @@ export function Improve({ route, deckId }: { route: Route; deckId: string }) {
         <p className="headline">{picked.length === 1 ? '1 Karte' : `${picked.length || 'Keine'} Karten`}</p>
         <p className="mt-1 text-sm text-muted">
           {picked.length === 0
-            ? 'Karten mit Bild bleiben, wie sie sind.'
+            ? waiting.size > 0
+              ? 'Prüf erst die Vorschläge, die schon da sind.'
+              : 'Karten mit Bild bleiben, wie sie sind.'
             : wanted.length > MAX_CARDS
               ? `Die schwierigsten von ${wanted.length}`
               : wanted.length > 1 && 'Die schwierigsten zuerst'}
         </p>
       </Slab>
 
+      {waiting.size > 0 && (
+        <div className="mt-5">
+          <Notice
+            action={
+              <Link to={{ name: 'review' }} className={noticeAction}>
+                Prüfen
+              </Link>
+            }
+          >
+            {waiting.size === 1 ? '1 Karte mit Vorschlag wartet' : `${waiting.size} Karten mit Vorschlag warten`} schon aufs Prüfen.
+          </Notice>
+        </div>
+      )}
       {slipping.length > 0 && (
         <div className="mt-5 flex flex-wrap gap-2">
           <Chip disabled={busy} active={!only} onClick={() => setOnlySlipping(false)}>

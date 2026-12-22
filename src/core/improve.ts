@@ -1,3 +1,4 @@
+import { surplusCards } from './duplicates';
 import { contentChanged, lapsesSinceBaseline } from './leech';
 import type { Card, CardSource, CardType } from './types';
 
@@ -22,6 +23,12 @@ type Difficulty = Pick<Card, 'fsrs' | 'suspended' | 'lapseBaseline'>;
 /** Hardest first: most often forgotten since the last edit, then FSRS' own difficulty. */
 export function hardestFirst<C extends Difficulty>(cards: readonly C[]): C[] {
   return [...cards].sort((a, b) => lapsesSinceBaseline(b) - lapsesSinceBaseline(a) || b.fsrs.difficulty - a.fsrs.difficulty);
+}
+
+/** What goes into the prompt: each card once, and none whose last suggestion still waits to be checked. */
+export function cardsToImprove<C extends Card>(cards: readonly C[], waiting: ReadonlySet<string>): C[] {
+  const double = new Set(surplusCards(cards).map((c) => c.id));
+  return hardestFirst(cards.filter((c) => canImprove(c) && !waiting.has(c.id) && !double.has(c.id)));
 }
 
 const SHORT = 8;
