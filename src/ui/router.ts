@@ -11,7 +11,9 @@ export type Route =
   | { name: 'deck'; id: string }
   | { name: 'cardNew'; deckId: string }
   | { name: 'cardEdit'; id: string }
-  | { name: 'import'; deckId?: string }
+  /** Where new cards begin; `deckId`: opened from that deck. */
+  | { name: 'create'; deckId?: string }
+  | { name: 'import'; deckId: string }
   | { name: 'anki' }
   | { name: 'improve'; deckId: string }
   | { name: 'check'; deckId: string }
@@ -40,7 +42,9 @@ export function parseHash(hash: string): Route {
       if (b === 'new' && c) return { name: 'cardNew', deckId: c };
       return b ? { name: 'cardEdit', id: b } : { name: 'decks' };
     case 'import':
-      return { name: 'import', deckId: b };
+      return b ? { name: 'import', deckId: b } : { name: 'create' };
+    case 'create':
+      return { name: 'create', deckId: b };
     case 'review':
       return { name: 'review', deckId: b };
     case 'anki':
@@ -75,7 +79,9 @@ export function href(r: Route): string {
     case 'cardEdit':
       return `#/card/${e(r.id)}`;
     case 'import':
-      return r.deckId ? `#/import/${e(r.deckId)}` : '#/import';
+      return `#/import/${e(r.deckId)}`;
+    case 'create':
+      return r.deckId ? `#/create/${e(r.deckId)}` : '#/create';
     case 'review':
       return r.deckId ? `#/review/${e(r.deckId)}` : '#/review';
     case 'anki':

@@ -75,8 +75,8 @@ export function Review({ route, deckId }: { route: Route; deckId?: string }) {
       <Page route={route}>
         <Header title="Karten prüfen" />
         <p className="mt-8 text-muted">Nichts zu prüfen.</p>
-        <PrimaryButton className="mt-6 w-full" onClick={() => navigate({ name: 'import' })}>
-          Karten importieren
+        <PrimaryButton className="mt-6 w-full" onClick={() => navigate({ name: 'create' })}>
+          Karten erstellen
         </PrimaryButton>
       </Page>
     );

@@ -21,7 +21,7 @@ export function Topics({ route, deckId }: { route: Route; deckId: string }) {
   const [errors, setErrors] = useState<string[]>([]);
   const [plan, setPlan] = useState<TopicPlan | null>(null);
   const [open, setOpen] = useState<string | null>(null);
-  const { hasKey, way, setWay } = useWay(data?.settings);
+  const { hasKey, way, setWay } = useWay(data?.settings, `topics/${deckId}`);
 
   const deck = data?.deck;
   const cards = data?.cards ?? [];

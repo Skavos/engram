@@ -13,6 +13,7 @@ const Done = screen(() => import('./screens/Done').then((m) => m.Done));
 const Decks = screen(() => import('./screens/Decks').then((m) => m.Decks));
 const DeckDetail = screen(() => import('./screens/DeckDetail').then((m) => m.DeckDetail));
 const CardEditor = screen(() => import('./screens/CardEditor').then((m) => m.CardEditor));
+const Create = screen(() => import('./screens/Create').then((m) => m.Create));
 const Import = screen(() => import('./screens/Import').then((m) => m.Import));
 const Review = screen(() => import('./screens/Review').then((m) => m.Review));
 const AnkiImport = screen(() => import('./screens/AnkiImport').then((m) => m.AnkiImport));
@@ -72,7 +73,10 @@ export function App() {
       view = <CardEditor key={route.id} route={route} id={route.id} />;
       break;
     case 'import':
-      view = <Import route={route} deckId={route.deckId} />;
+      view = <Import key={route.deckId} route={route} deckId={route.deckId} />;
+      break;
+    case 'create':
+      view = <Create key={route.deckId ?? ''} route={route} deckId={route.deckId} />;
       break;
     case 'review':
       view = <Review key={route.deckId ?? 'all'} route={route} deckId={route.deckId} />;

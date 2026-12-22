@@ -4,7 +4,7 @@ import { db } from '../../db/db';
 import { deleteDeck, deleteDoubles, slippingOf, updateDeck } from '../../db/repo';
 import { pruneMedia } from '../../db/media';
 import { navigate, type Route } from '../router';
-import { Chip, Field, Header, inputClass, Link, Menu, Notice, noticeAction, Page, PrimaryButton, QuietButton, SecondaryButton, Slab } from '../components/ui';
+import { Chip, Field, Header, inputClass, Link, Menu, Notice, noticeAction, Page, PrimaryButton, SecondaryButton, Slab } from '../components/ui';
 import { TONE_LABEL, toneOf, TONES } from '../../core/tones';
 import { CurveAxis, Curves } from '../components/Curves';
 import { deckOutlook, deckRound } from '../plan';
@@ -66,7 +66,7 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
   // A long list is no overview; searching still goes through all cards.
   const byTopic = !searching && groups.length > 1 && (cards?.length ?? 0) > FEW;
 
-  const ImportButton = cards?.length === 0 ? PrimaryButton : SecondaryButton;
+  const CreateButton = cards?.length === 0 ? PrimaryButton : SecondaryButton;
   const outlook = deckOutlook(deck, cards ?? [], new Date());
 
   return (
@@ -74,13 +74,10 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
       route={route}
       tone={toneOf(deck)}
       footer={
-        <div className="flex flex-wrap gap-2">
-          {/* Most cards come from an import. Filled only while there is nothing to learn yet. */}
-          <ImportButton className="min-w-fit flex-1 !px-3" onClick={() => navigate({ name: 'import', deckId: id })}>
-            Karten importieren
-          </ImportButton>
-          <QuietButton className="!px-3" onClick={() => navigate({ name: 'cardNew', deckId: id })}>Karte anlegen</QuietButton>
-        </div>
+        // Filled only while there is nothing to learn yet.
+        <CreateButton className="w-full" onClick={() => navigate({ name: 'create', deckId: id })}>
+          Karten erstellen
+        </CreateButton>
       }
     >
       <Slab>
@@ -251,7 +248,7 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
         </>
       )}
       {cards && cards.length === 0 && (
-        <p className="mt-8 text-muted">Noch keine Karten. Leg eine an oder importiere welche aus deinem Skript.</p>
+        <p className="mt-8 text-muted">Noch keine Karten.</p>
       )}
     </Page>
   );

@@ -197,8 +197,8 @@ function FinalButtons({ nothingLeft, onMore }: { nothingLeft: boolean; onMore: (
           Fertig für heute
         </PrimaryButton>
         {nothingLeft ? (
-          <QuietButton className="mt-1 w-full" onClick={() => navigate({ name: 'import' })}>
-            Karten importieren
+          <QuietButton className="mt-1 w-full" onClick={() => navigate({ name: 'create' })}>
+            Karten erstellen
           </QuietButton>
         ) : (
           <QuietButton className="mt-1 w-full" onClick={onMore}>

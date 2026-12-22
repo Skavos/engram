@@ -149,7 +149,7 @@ const NAV: Array<{ label: string; route: Route; match: string[]; icon: ReactNode
   {
     label: 'Fächer',
     route: { name: 'decks' },
-    match: ['decks', 'deck', 'cardNew', 'cardEdit', 'improve'],
+    match: ['decks', 'deck', 'cardNew', 'cardEdit', 'improve', 'check', 'topics'],
     icon: icon(
       <>
         <rect x="4" y="8" width="16" height="12" rx="2.5" />
@@ -158,10 +158,10 @@ const NAV: Array<{ label: string; route: Route; match: string[]; icon: ReactNode
     ),
   },
   {
-    label: 'Import',
-    route: { name: 'import' },
-    match: ['import', 'review', 'anki'],
-    icon: icon(<path d="M12 4v10m0 0l-4-4m4 4l4-4M5 15v2.5A2.5 2.5 0 007.5 20h9a2.5 2.5 0 002.5-2.5V15" />),
+    label: 'Erstellen',
+    route: { name: 'create' },
+    match: ['create', 'import', 'review', 'anki'],
+    icon: icon(<path d="M12 5v14M5 12h14" />),
   },
   {
     label: 'Einstellungen',
@@ -349,9 +349,10 @@ export function Row({
   small?: boolean;
   /** Value below the name in every row: for names of any length, so that no single row wraps. */
   stacked?: boolean;
-  open: boolean;
+  /** Left out: tapping leads on to another screen instead of opening something here. */
+  open?: boolean;
   onToggle: () => void;
-  children: ReactNode;
+  children?: ReactNode;
 }) {
   return (
     <section className="border-b border-line">
@@ -361,7 +362,7 @@ export function Row({
             <span className={small ? '' : 'value min-w-0'}>{name}</span>
             <span className={`text-sm text-muted ${small ? 'min-w-0 max-w-full truncate' : ''}`}>{value}</span>
           </span>
-          <Chevron open={open} />
+          <Chevron open={!!open} />
         </button>
       </h2>
       {open && <div className="fade-in pb-6">{children}</div>}

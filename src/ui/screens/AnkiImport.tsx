@@ -232,7 +232,7 @@ export function AnkiImport({ route }: { route: Route }) {
   if (again === undefined) return <Page route={route}>{null}</Page>;
   return (
     <Page route={route} footer={footer}>
-      <Header title="Aus Anki übernehmen" back={phase.kind === 'saving' ? undefined : { name: 'import' }} />
+      <Header title="Aus Anki übernehmen" back={phase.kind === 'saving' ? undefined : { name: 'create' }} />
       {body}
       {fileInput}
     </Page>

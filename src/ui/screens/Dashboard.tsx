@@ -220,8 +220,8 @@ export function Dashboard({ route }: { route: Route }) {
               ) : (
                 <>
                   <p className="pt-4">{NOTHING_LEFT_TEXT}</p>
-                  <PrimaryButton big className="mt-6 w-full" onClick={() => navigate({ name: 'import' })}>
-                    Karten importieren
+                  <PrimaryButton big className="mt-6 w-full" onClick={() => navigate({ name: 'create' })}>
+                    Karten erstellen
                   </PrimaryButton>
                 </>
               )}
@@ -261,8 +261,8 @@ function EmptyStart() {
       </div>
       <p className="value mt-6">Jede Linie ist eine Karte.</p>
       <p className="mt-1 text-muted">Sie fällt, wenn du vergisst. Mit jeder Wiederholung wird sie flacher.</p>
-      <PrimaryButton big className="mt-6 w-full" onClick={() => navigate({ name: 'import' })}>
-        Karten importieren
+      <PrimaryButton big className="mt-6 w-full" onClick={() => navigate({ name: 'create' })}>
+        Karten erstellen
       </PrimaryButton>
       <SecondaryButton className="mt-2 w-full" onClick={() => navigate({ name: 'decks' })}>
         Fach anlegen

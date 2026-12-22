@@ -3,7 +3,7 @@ import type { CheckEntry } from '../core/check';
 import { IMPORTANCE_RULES, knownCards, MATERIAL_RULES, topicRules } from '../core/material';
 import { knownTopics, type TopicAnswer } from '../core/topics';
 
-/** §4 prompt template – shown with a copy button on „Karten importieren“. */
+/** §4 prompt template – shown with a copy button on „Aus Skript oder Folien“. */
 export const IMPORT_PROMPT = `Erstelle aus dem angehängten Material Lernkarten als JSON-Array.
 Format: [{"front": "...", "back": "...", "source": {"doc": "Dateiname", "page": 12}, "topic": "..."}]
 Regeln: eine Idee pro Karte; Frage verlangt aktives Abrufen (kein Ja/Nein, kein Multiple Choice);
@@ -22,9 +22,9 @@ Zusätzlich zwei weitere Kartentypen (für Mathe/Informatik), gemischt mit den n
    3–6 Schritte, jeder Schritt eine Zeile mit LaTeX ($...$).`;
 
 /** What a script does not say by itself: what counts, how topics are called, how important a card is, what is there already. */
-export function importPrompt(deckKind: 'theorie' | 'mint' | undefined, have: ReadonlyArray<{ front: string; topic?: string }> = []): string {
+export function importPrompt(deckKind: 'theorie' | 'mint' | undefined, have: ReadonlyArray<{ front: string; topic?: string }> = [], deckName?: string): string {
   const known = knownCards(have);
-  return `${IMPORT_PROMPT}${deckKind === 'mint' ? `\n${MINT_PROMPT_ADDON}` : ''}
+  return `${IMPORT_PROMPT}${deckKind === 'mint' ? `\n${MINT_PROMPT_ADDON}` : ''}${deckName ? `\n\nFach: ${deckName}` : ''}
 
 ${MATERIAL_RULES}
 

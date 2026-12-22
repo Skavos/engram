@@ -76,7 +76,7 @@ export function CardEditor({ route, id, deckId }: { route: Route; id?: string; d
   );
   const back: Route = { name: 'deck', id: form.deckId };
   // Every way out leads back to where the card was opened: a round, a filtered list, the end of a round.
-  const leave = id && history.length > 1 ? () => history.back() : undefined;
+  const leave = history.length > 1 ? () => history.back() : undefined;
 
   const save = async () => {
     if (!valid || saving) return;

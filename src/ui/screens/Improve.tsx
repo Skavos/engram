@@ -19,11 +19,11 @@ export function Improve({ route, deckId }: { route: Route; deckId: string }) {
   const [scope, setScope] = useState<'active' | 'slipping' | 'all'>('active');
   const [errors, setErrors] = useState<string[]>([]);
   const [nothing, setNothing] = useState(false);
-  const { hasKey, way, setWay } = useWay(settings);
+  const { hasKey, way, setWay } = useWay(settings, `improve/${deckId}`);
 
   const take = async (answer: ImportCard[]) => {
     const { added } = await addDrafts(deckId, answer);
-    if (added > 0) navigate({ name: 'review' });
+    if (added > 0) navigate({ name: 'review', deckId });
     else setNothing(true);
   };
   const usable = cardsToImprove(cards ?? [], waiting ?? new Set(), slips ?? new Map());
@@ -96,7 +96,7 @@ export function Improve({ route, deckId }: { route: Route; deckId: string }) {
         <div className="mt-5">
           <Notice
             action={
-              <Link to={{ name: 'review' }} className={noticeAction}>
+              <Link to={{ name: 'review', deckId }} className={noticeAction}>
                 Prüfen
               </Link>
             }

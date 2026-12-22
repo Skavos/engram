@@ -29,7 +29,7 @@ export function Check({ route, deckId }: { route: Route; deckId: string }) {
   const [errors, setErrors] = useState<string[]>([]);
   const [material, setMaterial] = useState(NO_MATERIAL);
   const [result, setResult] = useState<StoredOverview | null>(() => readOverview(deckId));
-  const { hasKey, way, setWay } = useWay(data?.settings);
+  const { hasKey, way, setWay } = useWay(data?.settings, `check/${deckId}`);
 
   const deck = data?.deck;
   const cards = data?.cards ?? [];

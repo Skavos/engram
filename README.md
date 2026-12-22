@@ -18,7 +18,7 @@ npm run build    # Typecheck + Produktions-Build nach dist/
    Häkchen bei **Einschließlich Zeitplanung** und **Einschließlich Medien** (gern auch *Stapelprofile* –
    darin stecken die FSRS-Parameter).
 2. Datei aufs Handy bringen (z. B. Google Drive) und in der App unter
-   *Import → ⋯ → Aus Anki übernehmen* die Datei auswählen. Dafür kurz online sein.
+   *Erstellen → ⋯ → Aus Anki übernehmen* die Datei auswählen. Dafür kurz online sein.
 
 Übernommen werden Fächer (oberster Stapel), Themen, Lernstand (Stabilität, Schwierigkeit, Fälligkeit),
 der ganze Verlauf, ausgesetzte Karten, Bilder, Tabellen, Formeln, Lückentexte und Bildverdeckungen.

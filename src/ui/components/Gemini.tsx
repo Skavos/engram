@@ -2,13 +2,14 @@ import { useRef, useState, type ReactNode } from 'react';
 import { fileToBase64, GEMINI_CUT, GeminiError, generateCards, MAX_FILE_BYTES, type Material } from '../../ai/gemini';
 import type { ParseResult } from '../../db/importSchema';
 import type { Settings } from '../../core/types';
+import { goesOn } from './ChatExchange';
 import { inputClass, noticeAction, QuietButton, Segmented } from './ui';
 
 export type Way = 'gemini' | 'chat';
 
-/** Gemini is offered as soon as there is a key; otherwise there is only the way over the chat. */
-export function useWay(settings: Settings | undefined) {
-  const [picked, setWay] = useState<Way | null>(null);
+/** Gemini is offered as soon as there is a key, unless an exchange with the chat is under way (`place` as in useChat). */
+export function useWay(settings: Settings | undefined, place: string) {
+  const [picked, setWay] = useState<Way | null>(() => (goesOn(place) ? 'chat' : null));
   const hasKey = !!settings?.geminiApiKey && !!settings.geminiModel;
   return { hasKey, way: (picked ?? (hasKey ? 'gemini' : 'chat')) as Way, setWay };
 }

@@ -65,11 +65,11 @@ src/ui/tokens.css
    - Karten, die heute schon mit „Gewusst“ oder „Sofort da“ bewertet wurden, kommen nicht nochmal dran (Ausnahme: Endspurt, siehe 3.3).
    - Karten mit sehr hohem R (> 0,95) überspringen, weil eine Wiederholung dann kaum etwas bringt. Diese Begründung **nicht** als Verbot formulieren.
    - Frühe Wiederholungen ganz normal mit ts-fsrs und der real verstrichenen Zeit bewerten. Das Modell kommt damit korrekt zurecht.
-   - Ist wirklich nichts Sinnvolles mehr übrig, ruhig anzeigen: „Für heute ist alles Wichtige erledigt – neue Karten importieren?“
+   - Ist wirklich nichts Sinnvolles mehr übrig, ruhig anzeigen: „Für heute ist alles Wichtige erledigt – neue Karten erstellen?“
 
 ## 4. Karten erstellen (Active Curation)
 **Phase 1 – ohne API:**
-- Screen „Karten importieren“ zeigt einen **fertigen Prompt mit Kopier-Button** (siehe unten). Ich kopiere ihn in Claude/Gemini-Chat, hänge mein Skript/Folien an und füge das JSON-Ergebnis zurück in die App ein.
+- Screen „Aus Skript oder Folien“ (unter „Erstellen“) zeigt einen **fertigen Prompt mit Kopier-Button** (siehe unten). Ich kopiere ihn in Claude/Gemini-Chat, hänge mein Skript/Folien an und füge das JSON-Ergebnis zurück in die App ein.
 - Import-JSON wird mit Zod validiert. Fehler verständlich anzeigen.
 - **Kein Direktimport.** Importierte Karten landen in „Prüfen“ und werden in 10er-Batches durchgegangen: Karte + Quelle sehen → 1 Tap Gewicht (1× / 2× / 3× / Verwerfen) → optional ein eigener Satz („in eigenen Worten“ oder „eigenes Beispiel“), der als `explanation` gespeichert wird. Erst dann aktiv.
 
@@ -185,7 +185,10 @@ Kurz prüfen und im Commit/PR-Text abhaken: Abschnitt 5 eingehalten? Etwas aus A
     - Eine neue Wichtigkeit allein lässt die Karte nicht pausieren.
   - Prompts mit Material (4, `core/material.ts`): Die Vorlage bleibt unverändert, dahinter steht, was zählt: Lernziele und Klausuren vor Mitschrift vor Folien vor Skript. Sonst gilt jede Fußnote als Lücke. Eigene Hinweise statt Formular (auf Wunsch): Der Prompt endet mit „Meine Hinweise dazu“, dort tippt oder spricht man weiter, und das geht allen Regeln vor.
   - Wichtigkeit vorschlagen (4, auf Wunsch): Import und „Fehlende Karten finden“ schlagen 1/2/3 mit Beleg aus dem Material vor (`DraftCard.weight?`). Beim Prüfen ist dieser Knopf gefüllt, der Beleg steht darüber; alle drei bleiben ein Tipp.
-  - Ausweg beim Import (5): Zurück-Pfeil, nach „Prompt kopieren“ auch „Abbrechen“; warten schon Karten aufs Prüfen, steht das dort mit „Prüfen“.
+  - „Erstellen“ statt „Import“ (4/5, auf Wunsch, `Create.tsx`): Der Reiter umfasst alle Wege zu neuen Karten und beginnt neutral, ohne vorgewähltes Fach: „Aus Skript oder Folien“ oder „Selbst schreiben“, erst danach das Fach. Vom Fach aus steht es schon fest.
+    - Beim Prompt lässt sich das Fach nicht mehr wechseln, es steht in der Adresse (`#/import/<Fach>`) und im Prompt. Grund: Nach einem Wechsel stand noch „Kopiert“ da, in der Zwischenablage lag aber der Prompt des alten Fachs.
+    - Jedes Fach hat seinen eigenen Stand (`engram.chat:<Ort>`, einen Tag). Wer den Weg neu öffnet, beginnt bei „Prompt kopieren“; nur nach einem Neustart der App mitten im Austausch und über „Einfügen“ unter „Erstellen“ geht es beim Einfügen weiter. Karten aus einer abgebrochenen Antwort gehen nie verloren.
+    - Ausweg: Zurück-Pfeil, nach „Prompt kopieren“ auch „Abbrechen“. Was aufs Prüfen wartet, steht unter „Erstellen“ mit „Prüfen“.
   - Karten, die haken (`slippingCards`, auf Wunsch): nach mindestens 7 Tagen Abstand mindestens 2-mal und bei mindestens jeder fünften solchen Wiederholung vergessen, gezählt aus dem Verlauf seit der letzten Bearbeitung bzw. „Passt so“. Fehler aus der Anfangszeit zählen nicht. Eine leise Zeile auf dem Abschluss-Screen, ein Hinweis im Editor, ein Filter im Fach; nie rot, nie als Zähler auf dem Dashboard.
   - Ausgesetzte Karten ansehen (5, auf Wunsch): Filter „Ausgesetzt (N)“ im Fach. Karten, deren Teile gelernt werden (`splitUp` in `core/siblings.ts`), stehen hinten mit „aufgeteilt“, vorn die übrigen: zurückgestellte, zusammengelegte und aus Anki. Aus dem Editor geht es immer dorthin zurück, wo die Karte geöffnet wurde; der Filter bleibt.
   - Quelle (5): Beim Lernen ausgeblendet (nur „Erklärung ›“, falls vorhanden); in Prüfen und im Editor bleibt sie sichtbar.
@@ -202,7 +205,7 @@ Kurz prüfen und im Commit/PR-Text abhaken: Abschnitt 5 eingehalten? Etwas aus A
     - Keine tägliche Erinnerung: ohne Server nicht zu einer festen Zeit zuverlässig; der Wenn-dann-Plan ersetzt sie.
     - Kein „Vorab raten“ (Material kommt erst nach der Vorlesung) und keine Pause nach überraschenden Fehlern („Noch nicht“ fällt erst nach dem Lesen der Antwort) – ausprobiert und auf Wunsch wieder entfernt.
   - Kein Stichwort-Feld vor dem Aufdecken (5, auf Wunsch): ungenutzt und auf dem Handy mühsam; verdeckter Abruf (innerlich festlegen) wirkt fürs Behalten so gut wie geschriebener (Smith, Roediger & Karpicke 2013). Die 1,5-s-Verzögerung von „Antwort zeigen“ bleibt.
-  - Anki-Import (4, auf Wunsch): Import → ⋯ → „Aus Anki übernehmen“ liest `.apkg`/`.colpkg` (neues und altes Format) und den Textexport.
+  - Anki-Import (4, auf Wunsch): Erstellen → ⋯ → „Aus Anki übernehmen“ liest `.apkg`/`.colpkg` (neues und altes Format) und den Textexport.
     - Anki-Karten gehen **ohne Prüf-Schritt** direkt in die Fächer: Es sind eigene, schon gelernte Karten, keine KI-Rohkarten (6.4 bleibt für KI-Karten bestehen).
     - Lernstand (S, D, Fälligkeit), Verlauf und Aussetzung wie in Anki; fehlt der FSRS-Zustand, wird der Verlauf mit ts-fsrs nachgerechnet. Tag `Klausurfrage` → Gewicht 3, sonst 1. Oberster Stapel = Fach, Unterstapel bzw. kleine Kopfzeile = Thema.
     - `Card.ankiKey?` (Notiz-GUID#Karte): Ein zweiter Import ergänzt neue Karten und in Anki geänderte Texte; Lernstand und eigene Korrekturen in der App bleiben (`ankiHash?` = Text beim letzten Import). Kam eine Karte zuerst nur als Text, holt das Stapelpaket Lernstand und Bilder nach, solange sie hier noch nicht gelernt wurde.
@@ -211,9 +214,9 @@ Kurz prüfen und im Commit/PR-Text abhaken: Abschnitt 5 eingehalten? Etwas aus A
     - Tabelle `media` (Dexie v2) für Bilder (> 200 KB auf ≤ 1600 px WebP); Backup-Version 2 enthält sie, Version 1 bleibt lesbar.
     - Abhängigkeiten: `sql.js` (SQLite lesen), `fflate` (ZIP), `fzstd` (Zstandard im neuen Anki-Format) – nur beim Import geladen, WASM nicht vorab gecacht.
     - Test-Dateien enthalten nur erfundene Inhalte, nie eigene Karten (öffentliches Repo).
-  - Lückentext und Bildverdeckung selbst anlegen (auf Wunsch): „Karte anlegen“ → Lückentext (Satz tippen, Wörter antippen; je Lücke eine Karte) oder Bild verdecken (Bild wählen, Flächen ziehen; je Fläche eine Karte). Ergebnis sind normale Karten, kein neuer Kartentyp und keine Syntax zum Lernen. Bilder gehen auch in normale Karten (Symbol im Textfeld).
+  - Lückentext und Bildverdeckung selbst anlegen (auf Wunsch): „Selbst schreiben“ → Lückentext (Satz tippen, Wörter antippen; je Lücke eine Karte) oder Bild verdecken (Bild wählen, Flächen ziehen; je Fläche eine Karte). Ergebnis sind normale Karten, kein neuer Kartentyp und keine Syntax zum Lernen. Bilder gehen auch in normale Karten (Symbol im Textfeld).
   - Geschwisterkarten (3.6/3.7): Karten aus demselben Satz oder Bild (`noteId?` bzw. Anki-Notiz) verraten sich gegenseitig die Lösung. Eine Session nimmt deshalb zuerst eine Karte je Notiz und hält Geschwister ≥ 5 Karten auseinander, wo möglich; auf einen anderen Tag verschoben wird nichts. Gilt vor der Regel „3 Karten desselben Themas am Stück“.
-  - Platzierung nach Häufigkeit (5, auf Wunsch): „Aus Anki übernehmen“ (ein- bis zweimal überhaupt) steht im ⋯-Menü des Imports und nur als sichtbare Zeile, solange die App leer ist; die Anleitung ist nach dem ersten Anki-Import zugeklappt. Einstellungen: Backup als erste Zeile nach der Lernzeit, Speicher-Status darin, „Backup einspielen“ nur als Text-Button. Tabelle in `docs/UX-LEITFADEN.md` §6.
+  - Platzierung nach Häufigkeit (5, auf Wunsch): „Aus Anki übernehmen“ (ein- bis zweimal überhaupt) steht im ⋯-Menü von „Erstellen“ und nur als sichtbare Zeile, solange die App leer ist; die Anleitung ist nach dem ersten Anki-Import zugeklappt. Einstellungen: Backup als erste Zeile nach der Lernzeit, Speicher-Status darin, „Backup einspielen“ nur als Text-Button. Tabelle in `docs/UX-LEITFADEN.md` §6.
   - Klausurdatum (5): nicht mehr im ⋯-Menü, sondern als antippbare Zeile unter dem Fachnamen. Pro Fach einmal gefragt: Datum, „Noch nicht bekannt“ oder „Keine Klausur“ (`Deck.examStatus?: 'unknown' | 'none'`), danach nie wieder von selbst. Auf der Startseite weist höchstens eine ruhige Zeile darauf hin, und nur, wenn dort sonst nichts ansteht.
   - Klare Schriftrollen (5, auf Wunsch, nach CRAP: Kontrast, Wiederholung, Ausrichtung, Nähe): Gabarito (für eine Lernplattform gezeichnet, OFL) nur für Überschriften, Namen und Kennzahlen; Atkinson Hyperlegible Next für alles, was man liest. Beide lokal, offline. Nur diese Rollen: `headline` (40 px, eine pro Screen), `value` (20 px, Namen und Kennzahlen), Fließtext 16 px, Erklärendes 14 px gedämpft; Navigation 13 px. Zwei Textfarben (`ink`, `muted`; `faint` nur für Platzhalter). Jede Kennzahl auf dem Abschluss nutzt `Stat` (Bezeichnung, Wert, Detail).
   - Wörter statt Zeichen (5, auf Wunsch): in der Oberfläche kein „·“, „≈“, „→“ oder „✓“, sondern Komma, „etwa“, „vorher 71 %“. Auch kein Gedankenstrich als Füllung: Komma oder neuer Satz (gilt auch für die Texte aus 3.5 und 3.7).
@@ -239,7 +242,7 @@ Kurz prüfen und im Commit/PR-Text abhaken: Abschnitt 5 eingehalten? Etwas aus A
     - Prüfen: „Übernehmen als Normal / Wichtig / Sehr wichtig“ oder „Verwerfen“, damit klar ist, dass der Tipp übernimmt.
   - Textprüfung (5, auf Wunsch, Dez. 2026): Kein Satz ohne Information („Gut gemacht“, „Bereit für heute?“, „Kurz durchatmen“ sind weg), Begriffe sagen, was gemeint ist („Wann du lernst“ statt „Lernmoment“).
     - Der Abruf am Klausurtag nennt auf dem Abschluss „ohne weiteres Lernen“, weil die Startseite denselben Tag mit Weiterlernen zeigt und beide Zahlen sich sonst widersprechen.
-    - Im Fach ist „Karten importieren“ der größere Knopf und „Karte anlegen“ der leise, weil fast alle Karten importiert werden. Gefüllt ist er nur in einem leeren Fach, sonst ist „Alle durchgehen“ die Hauptaktion.
+    - Im Fach führt ein Knopf „Karten erstellen“ zu beiden Wegen. Gefüllt ist er nur in einem leeren Fach, sonst ist „Alle durchgehen“ die Hauptaktion.
     - Nur noch ein Knopf für die Sicherung: Am Handy führten beide zum selben Download.
     - Gleiches heißt gleich: In der Oberfläche immer „Runde“ (starten, beenden, geschafft), nie „Sprint“ oder „Block“; diese Wörter stehen nur noch hier und im Code. „Frage“ und „Antwort“, nicht „Lösung“ (nur „Lösungsweg“). Das Feld `explanation` heißt überall „Erklärung“, nicht „Notiz“. „Hakt immer wieder“ auch als Filter, „Klausur“ statt „Test“, „Sicherung speichern“ an jeder Stelle.
   - Verlässlichkeit (3/7, auf Wunsch, Dez. 2026, `src/db/__tests__/reliable.test.ts`): geprüft mit einem simulierten Lerner über Monate, der den echten Plan und die echte Datenbank benutzt.
