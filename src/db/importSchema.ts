@@ -1,4 +1,7 @@
 import { z } from 'zod';
+import type { CheckEntry } from '../core/check';
+import { IMPORTANCE_RULES, MATERIAL_RULES, topicRules } from '../core/material';
+import type { TopicAnswer } from '../core/topics';
 
 /** §4 prompt template – shown with a copy button on „Karten importieren“. */
 export const IMPORT_PROMPT = `Erstelle aus dem angehängten Material Lernkarten als JSON-Array.
@@ -18,8 +21,17 @@ Zusätzlich zwei weitere Kartentypen (für Mathe/Informatik), gemischt mit den n
 2. „Lösungsweg“ (einige wenige, nur wo das Material einen Rechenweg zeigt): {"type": "steps", "front": "<Aufgabe>", "steps": ["Schritt 1", "Schritt 2", "…", "letzter Schritt"], "back": "<Kernidee in 1 Satz>", "source": {...}, "topic": "..."}
    3–6 Schritte, jeder Schritt eine Zeile mit LaTeX ($...$).`;
 
-export function importPrompt(deckKind: 'theorie' | 'mint' | undefined): string {
-  return deckKind === 'mint' ? `${IMPORT_PROMPT}\n${MINT_PROMPT_ADDON}` : IMPORT_PROMPT;
+/** What a script does not say by itself: what counts, how topics are called, how important a card is. */
+export function importPrompt(deckKind: 'theorie' | 'mint' | undefined, topics: readonly string[] = []): string {
+  return `${IMPORT_PROMPT}${deckKind === 'mint' ? `\n${MINT_PROMPT_ADDON}` : ''}
+
+${MATERIAL_RULES}
+
+Außerdem:
+- Geh den Prüfungsstoff Abschnitt für Abschnitt bis zum Ende durch und lass nichts davon aus. Jeder Inhalt bekommt genau eine Karte.
+- Jede Karte bekommt zusätzlich "importance" (1, 2 oder 3) und, wo nötig, "why".
+${topicRules(topics)}
+${IMPORTANCE_RULES}`;
 }
 
 const text = (label: string) =>
@@ -30,10 +42,16 @@ const pageSchema = z
   .transform((v) => Number(v))
   .pipe(z.number().int().positive());
 
+const reason = z.string().trim().min(1).optional().catch(undefined);
+const importance = z
+  .union([z.number(), z.string().regex(/^[123]$/).transform(Number)])
+  .pipe(z.union([z.literal(1), z.literal(2), z.literal(3)]));
+
 export const importCardSchema = z.object({
   /** Only in answers to „Karten verbessern“ (core/improve). */
   id: z.union([z.string().trim(), z.number().transform(String)]).optional().catch(undefined),
-  why: z.string().trim().min(1).optional().catch(undefined),
+  why: reason,
+  importance: importance.optional().catch(undefined),
   front: text('front'),
   back: text('back'),
   source: z
@@ -55,7 +73,7 @@ export const importCardSchema = z.object({
 export type ImportCard = z.infer<typeof importCardSchema>;
 
 /** `cut`: the answer broke off in the middle; `cards` are the complete ones before that. */
-export type ParseResult = { ok: true; cards: ImportCard[]; cut?: true } | { ok: false; errors: string[] };
+export type ParseResult<T = ImportCard> = { ok: true; cards: T[]; cut?: true } | { ok: false; errors: string[] };
 
 /** Strips ```json fences and chatter around the array. */
 function extractJson(raw: string): string {
@@ -66,8 +84,8 @@ function extractJson(raw: string): string {
   return start >= 0 && end > start ? body.slice(start, end + 1) : body.trim();
 }
 
-/** Every complete top-level `{…}` that is a card, braces inside texts (LaTeX) respected. */
-function completeObjects(raw: string): unknown[] {
+/** Every complete top-level `{…}` that is an entry, braces inside texts (LaTeX) respected. */
+function completeObjects(raw: string, isEntry: (o: object) => boolean): unknown[] {
   const out: unknown[] = [];
   let depth = 0;
   let start = -1;
@@ -83,7 +101,7 @@ function completeObjects(raw: string): unknown[] {
     } else if (ch === '}' && depth > 0 && --depth === 0) {
       try {
         const o: unknown = JSON.parse(raw.slice(start, i + 1));
-        if (o && typeof o === 'object' && 'front' in o) out.push(o);
+        if (o && typeof o === 'object' && isEntry(o)) out.push(o);
       } catch {
         return []; // broken inside, not just cut off: better say so than lose a card silently
       }
@@ -92,16 +110,24 @@ function completeObjects(raw: string): unknown[] {
   return out;
 }
 
-/** `allowEmpty`: an answer to „Karten verbessern“ may say that nothing needs to change. */
-export function parseImport(raw: string, { allowEmpty = false } = {}): ParseResult {
+interface ParseOptions<T> {
+  schema: z.ZodType<T>;
+  /** Tells an entry from other braces when the answer broke off. */
+  isEntry: (o: object) => boolean;
+  /** How an entry is called in messages. */
+  noun: string;
+  allowEmpty?: boolean;
+}
+
+function parseList<T>(raw: string, { schema, isEntry, noun, allowEmpty }: ParseOptions<T>): ParseResult<T> {
   if (!raw.trim()) return { ok: false, errors: ['Bitte füge zuerst das JSON aus dem Chat ein.'] };
   let data: unknown;
   let cut = false;
   try {
     data = JSON.parse(extractJson(raw));
   } catch {
-    // Long answers can break off, and „weiter“ then starts in the middle: keep every complete card.
-    const whole = completeObjects(raw);
+    // Long answers can break off, and „weiter“ then starts in the middle: keep every complete entry.
+    const whole = completeObjects(raw, isEntry);
     if (!whole.length) {
       return {
         ok: false,
@@ -112,16 +138,58 @@ export function parseImport(raw: string, { allowEmpty = false } = {}): ParseResu
     cut = !/\]\s*(```[\s\S]*)?$/.test(raw);
   }
   if (!Array.isArray(data)) {
-    return { ok: false, errors: ['Erwartet wird eine Liste von Karten: [ {…}, {…} ].'] };
+    return { ok: false, errors: [`Erwartet wird eine Liste: [ {…}, {…} ].`] };
   }
   if (data.length === 0 && !allowEmpty) return { ok: false, errors: ['In der Liste sind keine Karten.'] };
 
-  const cards: ImportCard[] = [];
+  const cards: T[] = [];
   const errors: string[] = [];
   data.forEach((item, i) => {
-    const r = importCardSchema.safeParse(item);
+    const r = schema.safeParse(item);
     if (r.success) cards.push(r.data);
-    else errors.push(`Karte ${i + 1}: ${r.error.issues.map((x) => x.message).join(' ')}`);
+    else errors.push(`${noun} ${i + 1}: ${r.error.issues.map((x) => x.message).join(' ')}`);
   });
   return errors.length ? { ok: false, errors } : { ok: true, cards, ...(cut ? { cut } : {}) };
 }
+
+/** `allowEmpty`: an answer to „Karten verbessern“ may say that nothing needs to change. */
+export function parseImport(raw: string, { allowEmpty = false } = {}): ParseResult {
+  // Easily mixed up after a while in the chat; „front fehlt“ would not help.
+  if (/"overview"\s*:/.test(raw)) return { ok: false, errors: ['Das ist die Antwort auf „Abdeckung prüfen“. Füg sie dort ein.'] };
+  return parseList(raw, { schema: importCardSchema, isEntry: (o) => 'front' in o, noun: 'Karte', allowEmpty });
+}
+
+/* ---------- „Abdeckung prüfen“ and „Themen ordnen“ ---------- */
+
+const overviewSchema = z.object({
+  overview: z.array(
+    z.object({
+      topic: text('topic'),
+      state: z.string().transform((s) => (/^gut|vollst/i.test(s.trim()) ? 'gut' : /^fehl/i.test(s.trim()) ? 'fehlt' : 'teilweise') as 'gut' | 'teilweise' | 'fehlt'),
+      missing: reason,
+    }),
+  ),
+  read: z.array(z.string().trim().min(1)).catch([]),
+});
+const idText = z.union([z.string().trim().min(1), z.number().transform(String)]);
+const remarkSchemas = {
+  same: z.object({ id: idText, same: idText, why: reason }),
+  importance: z.object({ id: idText, importance, why: reason }),
+};
+
+const checkSchema = z.unknown().transform((o, ctx): CheckEntry => {
+  const has = (k: string) => !!o && typeof o === 'object' && k in o;
+  const schema = has('overview') ? overviewSchema : has('same') ? remarkSchemas.same : has('front') || !has('importance') ? importCardSchema : remarkSchemas.importance;
+  const r = schema.safeParse(o);
+  if (r.success) return r.data;
+  ctx.addIssue({ code: 'custom', message: r.error.issues.map((x) => x.message).join(' ') });
+  return z.NEVER;
+});
+
+export const parseCheck = (raw: string): ParseResult<CheckEntry> =>
+  parseList(raw, { schema: checkSchema, isEntry: (o) => 'overview' in o || 'front' in o || 'id' in o, noun: 'Eintrag' });
+
+const topicSchema = z.object({ topic: text('topic'), cards: z.array(idText) });
+
+export const parseTopics = (raw: string): ParseResult<TopicAnswer> =>
+  parseList(raw, { schema: topicSchema, isEntry: (o) => 'topic' in o && 'cards' in o, noun: 'Thema' });

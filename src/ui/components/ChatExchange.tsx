@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { parseImport, type ImportCard } from '../../db/importSchema';
+import type { ParseResult } from '../../db/importSchema';
 import { Disclosure, inputClass, Notice, PrimaryButton, QuietButton } from './ui';
 
 async function copyText(text: string): Promise<void> {
@@ -20,21 +20,21 @@ async function copyText(text: string): Promise<void> {
  * it is remembered (for a day): that the prompt is out, and the part of an answer that broke off.
  */
 const KEY = 'engram.chat';
-interface Exchange {
+interface Exchange<T> {
   /** The screen (and deck) it belongs to. */
   place: string;
   at: number;
-  cards: ImportCard[];
+  cards: T[];
 }
-function readExchange(place: string): Exchange | null {
+function readExchange<T>(place: string): Exchange<T> | null {
   try {
-    const x = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Exchange | null;
+    const x = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Exchange<T> | null;
     return x?.place === place && Date.now() - x.at < 24 * 3600_000 ? x : null;
   } catch {
     return null;
   }
 }
-function writeExchange(x: Exchange | null) {
+function writeExchange(x: Exchange<unknown> | null) {
   try {
     if (x) localStorage.setItem(KEY, JSON.stringify(x));
     else localStorage.removeItem(KEY);
@@ -43,10 +43,14 @@ function writeExchange(x: Exchange | null) {
   }
 }
 
-/** Continued answers sometimes repeat the last card. */
-function join(a: ImportCard[], b: ImportCard[]): ImportCard[] {
-  const seen = new Set(a.map((c) => `${c.front}\n${c.back}`));
-  return [...a, ...b.filter((c) => !seen.has(`${c.front}\n${c.back}`))];
+/** Continued answers sometimes repeat the last entry. */
+function join<T>(a: T[], b: T[]): T[] {
+  const key = (x: T) => {
+    const { front, back } = x as { front?: string; back?: string };
+    return front === undefined ? JSON.stringify(x) : `${front}\n${back}`;
+  };
+  const seen = new Set(a.map(key));
+  return [...a, ...b.filter((x) => !seen.has(key(x)))];
 }
 
 /**
@@ -54,37 +58,37 @@ function join(a: ImportCard[], b: ImportCard[]): ImportCard[] {
  * is copied the answer is. The answer is usually on the clipboard already – one tap instead of
  * long-press and paste; the text field is only the fallback.
  */
-export function useChat({
+export function useChat<T>({
   place,
   prompt,
+  parse,
   hint,
   attach,
   onCards,
   onProblem,
   onLeave,
   check,
-  allowEmpty,
 }: {
   place: string;
   prompt: string;
+  parse: (raw: string) => ParseResult<T>;
   /** What to do with the prompt. */
   hint: string;
   /** The same once it is copied. */
   attach: string;
-  onCards: (cards: ImportCard[]) => Promise<void>;
+  onCards: (cards: T[]) => Promise<void>;
   onProblem: (errors: string[]) => void;
   /** Out of a started exchange. */
   onLeave: () => void;
   /** Something to settle first. */
   check?: () => string | null;
-  allowEmpty?: boolean;
 }) {
-  const [now, setNowState] = useState(() => readExchange(place));
+  const [now, setNowState] = useState(() => readExchange<T>(place));
   const [show, setShow] = useState(false);
   const [manual, setManual] = useState(false);
   const [raw, setRaw] = useState('');
   const ref = useRef<HTMLTextAreaElement>(null);
-  const setNow = (x: Exchange | null) => {
+  const setNow = (x: Exchange<T> | null) => {
     setNowState(x);
     writeExchange(x);
   };
@@ -106,7 +110,7 @@ export function useChat({
   };
   const submit = async (text: string) => {
     if (text.trim() === prompt.trim()) return onProblem(['Das ist noch der Prompt. Kopier im Chat die Antwort.']);
-    const r = parseImport(text, { allowEmpty });
+    const r = parse(text);
     if (!r.ok) {
       onProblem(r.errors);
       return;
@@ -148,14 +152,14 @@ export function useChat({
     <section className="mt-6">
       <p role="status">
         {held.length > 0
-          ? `Die Antwort bricht nach ${held.length} ${held.length === 1 ? 'Karte' : 'Karten'} ab. Schreib im Chat „weiter“ und füg den Rest auch ein.`
+          ? `Die Antwort bricht nach ${held.length} ${held.length === 1 ? 'Eintrag' : 'Einträgen'} ab. Schreib im Chat „weiter“ und füg den Rest auch ein.`
           : now
             ? attach
             : hint}
       </p>
       {held.length > 0 && (
         <button type="button" className="min-h-12 text-sm underline underline-offset-4" onClick={() => void takeHeld()}>
-          Nur diese prüfen
+          Ohne den Rest weitermachen
         </button>
       )}
       <div className="mt-2">

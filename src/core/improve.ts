@@ -1,6 +1,6 @@
 import { surplusCards } from './duplicates';
 import { contentChanged, lapsesSinceBaseline } from './leech';
-import type { Card, CardSource, CardType } from './types';
+import type { Card, CardSource, CardType, Weight } from './types';
 
 /**
  * „Karten verbessern“: cards go to a language model and come back as suggestions, which are checked
@@ -38,7 +38,7 @@ export function shortId(id: string): string {
   return id.slice(0, SHORT);
 }
 
-function findCard<C extends Pick<Card, 'id' | 'deckId'>>(short: string | undefined, cards: readonly C[], deckId: string): C | undefined {
+export function findCard<C extends Pick<Card, 'id' | 'deckId'>>(short: string | undefined, cards: readonly C[], deckId: string): C | undefined {
   if (!short) return undefined;
   // A model numbering its cards 1, 2, 3 on its own must never hit one.
   const hits = cards.filter((c) => c.id === short || (short.length >= SHORT && c.id.startsWith(short)));
@@ -94,6 +94,7 @@ export interface AnswerCard {
   topic?: string;
   type?: CardType;
   steps?: string[];
+  importance?: Weight;
 }
 
 export interface Suggestion {
@@ -109,9 +110,12 @@ export interface Suggestion {
   revises?: string;
   /** … or is one of several parts of. */
   split?: boolean;
+  /** … or makes superfluous: this card asks the same and stays. */
+  keeps?: string;
+  importance?: Weight;
 }
 
-type Original = Pick<Card, 'id' | 'deckId' | 'front' | 'back' | 'steps' | 'cardType' | 'source' | 'topic'>;
+type Original = Pick<Card, 'id' | 'deckId' | 'front' | 'back' | 'steps' | 'cardType' | 'source' | 'topic'> & Partial<Pick<Card, 'weight'>>;
 
 /** Sorts an answer into changed cards, parts of a split card and new cards; unchanged ones drop out. */
 export function toSuggestions(items: readonly AnswerCard[], cards: readonly Original[], deckId: string): Suggestion[] {
@@ -138,7 +142,7 @@ export function toSuggestions(items: readonly AnswerCard[], cards: readonly Orig
     // A model may leave out what it did not touch.
     s.type ??= card.cardType;
     if (s.type === 'steps') s.steps ??= card.steps;
-    return contentChanged(card, s) ? s : null;
+    return contentChanged(card, s) || (s.importance && card.weight && s.importance !== card.weight) ? s : null;
   });
   return out
     .filter((s): s is Suggestion => s !== null)

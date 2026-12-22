@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { Card, CardSource, CardType, Deck, ReviewLogEntry, Settings } from '../core/types';
+import type { Card, CardSource, CardType, Deck, ReviewLogEntry, Settings, Weight } from '../core/types';
 
 /** Imported card waiting in „Prüfen“ (§4: no direct import into the active pool). */
 export interface DraftCard {
@@ -15,7 +15,11 @@ export interface DraftCard {
   revises?: string;
   /** … or one of several parts of it. */
   split?: boolean;
-  /** The model's reason for the change. */
+  /** … or reason to pause it, because this card (shown here) asks the same. */
+  keeps?: string;
+  /** Suggested importance; the learner decides. */
+  weight?: Weight;
+  /** The model's reason for the change or the importance. */
   why?: string;
   importedAt: Date;
 }

@@ -4,7 +4,8 @@ import type { SessionKind } from '../core/session';
 
 export type Route =
   | { name: 'home' }
-  | { name: 'sprint'; deckId: string; kind: SessionKind }
+  /** `topic`: a round through one topic only (core/topics key). */
+  | { name: 'sprint'; deckId: string; kind: SessionKind; topic?: string }
   | { name: 'done' }
   | { name: 'decks' }
   | { name: 'deck'; id: string }
@@ -13,6 +14,8 @@ export type Route =
   | { name: 'import'; deckId?: string }
   | { name: 'anki' }
   | { name: 'improve'; deckId: string }
+  | { name: 'check'; deckId: string }
+  | { name: 'topics'; deckId: string }
   | { name: 'review'; deckId?: string }
   | { name: 'settings' };
 
@@ -23,10 +26,10 @@ export function isCalm(r: Route): boolean {
 
 export function parseHash(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
-  const [a, b, c] = parts;
+  const [a, b, c, d] = parts;
   switch (a) {
     case 'sprint':
-      return b ? { name: 'sprint', deckId: b, kind: c === 'extra' || c === 'fresh' || c === 'all' ? c : 'goal' } : { name: 'home' };
+      return b ? { name: 'sprint', deckId: b, kind: c === 'extra' || c === 'fresh' || c === 'all' ? c : 'goal', topic: d } : { name: 'home' };
     case 'done':
       return { name: 'done' };
     case 'decks':
@@ -44,6 +47,9 @@ export function parseHash(hash: string): Route {
       return { name: 'anki' };
     case 'improve':
       return b ? { name: 'improve', deckId: b } : { name: 'decks' };
+    case 'check':
+    case 'topics':
+      return b ? { name: a, deckId: b } : { name: 'decks' };
     case 'settings':
       return { name: 'settings' };
     default:
@@ -57,7 +63,7 @@ export function href(r: Route): string {
     case 'home':
       return '#/';
     case 'sprint':
-      return `#/sprint/${e(r.deckId)}/${r.kind}`;
+      return `#/sprint/${e(r.deckId)}/${r.kind}${r.topic ? `/${e(r.topic)}` : ''}`;
     case 'done':
       return '#/done';
     case 'decks':
@@ -76,6 +82,9 @@ export function href(r: Route): string {
       return '#/anki';
     case 'improve':
       return `#/improve/${e(r.deckId)}`;
+    case 'check':
+    case 'topics':
+      return `#/${r.name}/${e(r.deckId)}`;
     case 'settings':
       return '#/settings';
   }

@@ -110,7 +110,7 @@ function useWakeLock() {
   }, []);
 }
 
-export function Sprint({ deckId, kind }: { deckId: string; kind: SessionKind }) {
+export function Sprint({ deckId, kind, topic }: { deckId: string; kind: SessionKind; topic?: string }) {
   const [state, setState] = useState<Loaded | null | 'empty'>(null);
   useWakeLock();
 
@@ -121,13 +121,13 @@ export function Sprint({ deckId, kind }: { deckId: string; kind: SessionKind }) 
       const deck = ctx.decks.find((d) => d.id === deckId);
       if (!deck) return alive && setState('empty');
       if (kind === 'all') {
-        const round = fullRound(ctx, deck);
+        const round = fullRound(ctx, deck, topic);
         if (!round.started || round.cards.length === 0) {
-          beginRound(deck.id, new Date());
+          beginRound(deck.id, new Date(), topic);
           ctx = { ...ctx, now: new Date() };
         }
       }
-      const { cards, mode } = sessionQueue(ctx, deck, kind);
+      const { cards, mode } = sessionQueue(ctx, deck, kind, topic);
       if (cards.length === 0) return alive && setState('empty');
       const deckCards = ctx.cards.filter((c) => c.deckId === deck.id);
       if (!alive) return;
@@ -150,7 +150,7 @@ export function Sprint({ deckId, kind }: { deckId: string; kind: SessionKind }) 
     return () => {
       alive = false;
     };
-  }, [deckId, kind]);
+  }, [deckId, kind, topic]);
 
   const finish = useCallback((s: Loaded, session: SessionState) => {
     const after = deckMetric(s.deck, [...s.cards.values()], new Date());
@@ -165,6 +165,7 @@ export function Sprint({ deckId, kind }: { deckId: string; kind: SessionKind }) 
       curveEnd: then.end,
       deckId: s.deck.id,
       deckName: s.deck.name,
+      topic,
       kind: session.kind,
       answered: session.answers.length,
       practised: s.practised,
@@ -181,7 +182,7 @@ export function Sprint({ deckId, kind }: { deckId: string; kind: SessionKind }) 
       }),
     });
     navigate({ name: 'done' }, { replace: true });
-  }, []);
+  }, [topic]);
 
   if (state === null) return <div className="min-h-full" />;
   const id = state === 'empty' ? undefined : currentCardId(state.session);

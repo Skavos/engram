@@ -6,6 +6,8 @@ export interface SessionSummary {
   deckId: string;
   deckName: string;
   kind: SessionKind;
+  /** Only this topic was gone through. */
+  topic?: string;
   answered: number;
   /** Known answers that did not count for the schedule (core/checking). */
   practised: number;

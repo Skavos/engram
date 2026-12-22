@@ -62,7 +62,7 @@ export function Done() {
         setNextBlock(null);
       });
     else if (summary)
-      void Promise.all([nextGoalBlock(summary.deckId), summary.kind === 'all' ? roundLeft(summary.deckId) : 0]).then(([block, open]) => {
+      void Promise.all([nextGoalBlock(summary.deckId), summary.kind === 'all' ? roundLeft(summary.deckId, new Date(), summary.topic) : 0]).then(([block, open]) => {
         setLeft(open);
         setNextBlock(block);
       });
@@ -140,7 +140,7 @@ export function Done() {
           <>
             <PrimaryButton
               className="w-full"
-              onClick={() => navigate({ name: 'sprint', deckId: summary.deckId, kind: 'all' }, { replace: true })}
+              onClick={() => navigate({ name: 'sprint', deckId: summary.deckId, kind: 'all', topic: summary.topic }, { replace: true })}
             >
               {roundLabel({ count: left, started: true })}
             </PrimaryButton>

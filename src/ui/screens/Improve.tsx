@@ -1,15 +1,15 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
 import { addDrafts, getSettings } from '../../db/repo';
 import { parseImport, type ImportCard } from '../../db/importSchema';
-import { GEMINI_CUT, GeminiError, generateCards } from '../../ai/gemini';
 import { cardsToImprove, improvePrompt, MAX_CARDS } from '../../core/improve';
 import { isLeech } from '../../core/leech';
 import { toneOf } from '../../core/tones';
 import { navigate, type Route } from '../router';
 import { Problems, useChat } from '../components/ChatExchange';
-import { Chip, Header, Link, Notice, noticeAction, Page, PrimaryButton, QuietButton, Segmented, Slab } from '../components/ui';
+import { useGemini, useWay, WaySwitch } from '../components/Gemini';
+import { Chip, Header, Link, Notice, noticeAction, Page, PrimaryButton, Slab } from '../components/ui';
 
 export function Improve({ route, deckId }: { route: Route; deckId: string }) {
   const deck = useLiveQuery(async () => (await db.decks.get(deckId)) ?? null, [deckId]);
@@ -19,9 +19,7 @@ export function Improve({ route, deckId }: { route: Route; deckId: string }) {
   const [onlySlipping, setOnlySlipping] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const [nothing, setNothing] = useState(false);
-  const [mode, setMode] = useState<'gemini' | 'chat' | null>(null);
-  const abort = useRef<AbortController | null>(null);
-  const [busy, setBusy] = useState(false);
+  const { hasKey, way, setWay } = useWay(settings);
 
   const take = async (answer: ImportCard[]) => {
     const { added } = await addDrafts(deckId, answer);
@@ -35,19 +33,23 @@ export function Improve({ route, deckId }: { route: Route; deckId: string }) {
   const picked = wanted.slice(0, MAX_CARDS);
   const prompt = improvePrompt(deck?.name ?? '', picked);
 
+  const parse = (raw: string) => parseImport(raw, { allowEmpty: true });
+  const problem = (e: string[]) => {
+    setNothing(false);
+    setErrors(e);
+  };
+
   const chat = useChat({
     place: `improve/${deckId}`,
     prompt,
     hint: 'Füg den Prompt in Claude oder Gemini ein, die Karten sind schon dabei. Die Antwort fügst du dann hier ein.',
     attach: 'Kopiert. Jetzt im Chat einfügen und abschicken, dann die Antwort kopieren und hier einfügen.',
-    allowEmpty: true,
+    parse,
     onLeave: () => navigate({ name: 'deck', id: deckId }),
     onCards: take,
-    onProblem: (e) => {
-      setNothing(false);
-      setErrors(e);
-    },
+    onProblem: problem,
   });
+  const gemini = useGemini({ settings, prompt, parse, onItems: take, onProblem: problem });
 
   if (!cards || !waiting || !settings || deck === undefined) return <Page route={route}>{null}</Page>;
   if (!deck) {
@@ -59,40 +61,12 @@ export function Improve({ route, deckId }: { route: Route; deckId: string }) {
     );
   }
 
-  const hasKey = !!settings.geminiApiKey && !!settings.geminiModel;
-  const way = mode ?? (hasKey ? 'gemini' : 'chat');
-
-  const askGemini = async () => {
-    setBusy(true);
-    setErrors([]);
-    setNothing(false);
-    const ac = new AbortController();
-    abort.current = ac;
-    try {
-      const text = await generateCards({ key: settings.geminiApiKey!, model: settings.geminiModel!, prompt, material: {}, signal: ac.signal });
-      const r = parseImport(text, { allowEmpty: true });
-      if (!r.ok) setErrors(['Gemini hat geantwortet, aber nicht alles passt:', ...r.errors]);
-      else if (r.cut) setErrors([GEMINI_CUT]);
-      else await take(r.cards);
-    } catch (e) {
-      setErrors([e instanceof GeminiError ? e.message : 'Das hat nicht geklappt. Bitte nochmal versuchen.']);
-    } finally {
-      setBusy(false);
-      abort.current = null;
-    }
-  };
-
   const footer = !picked.length ? undefined : way === 'chat' ? (
     chat.footer
-  ) : busy ? (
-    <div className="text-center">
-      <p className="text-sm text-muted">Gemini liest. Bei vielen Karten dauert das ein paar Minuten.</p>
-      <QuietButton className="mt-1 w-full" onClick={() => abort.current?.abort()}>
-        Abbrechen
-      </QuietButton>
-    </div>
+  ) : gemini.busy ? (
+    gemini.waiting('Gemini liest. Bei vielen Karten dauert das ein paar Minuten.')
   ) : (
-    <PrimaryButton className="w-full" onClick={() => void askGemini()}>
+    <PrimaryButton className="w-full" onClick={() => void gemini.ask()}>
       Vorschläge holen
     </PrimaryButton>
   );
@@ -129,26 +103,15 @@ export function Improve({ route, deckId }: { route: Route; deckId: string }) {
       )}
       {slipping.length > 0 && (
         <div className="mt-5 flex flex-wrap gap-2">
-          <Chip disabled={busy} active={!only} onClick={() => setOnlySlipping(false)}>
+          <Chip disabled={gemini.busy} active={!only} onClick={() => setOnlySlipping(false)}>
             Alle {usable.length}
           </Chip>
-          <Chip disabled={busy} active={only} onClick={() => setOnlySlipping(true)}>
+          <Chip disabled={gemini.busy} active={only} onClick={() => setOnlySlipping(true)}>
             Nur was hakt ({slipping.length})
           </Chip>
         </div>
       )}
-      {hasKey && picked.length > 0 && (
-        <Segmented
-          className="mt-5"
-          label="Weg wählen"
-          value={way}
-          onChange={setMode}
-          options={[
-            { value: 'gemini', label: 'Mit Gemini', disabled: busy },
-            { value: 'chat', label: 'Über Chat', disabled: busy },
-          ]}
-        />
-      )}
+      {hasKey && picked.length > 0 && <WaySwitch way={way} onChange={setWay} busy={gemini.busy} />}
       {nothing && (
         <div className="mt-5" role="status">
           <Notice>Nichts zu verbessern. Die Karten bleiben, wie sie sind.</Notice>

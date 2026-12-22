@@ -3,11 +3,11 @@ import { newFsrsCard, rate, Rating, type Grade } from '../core/scheduler';
 import { learningDayKey, learningDayStart } from '../core/time';
 import { DEFAULT_DAILY_MINUTES } from '../core/goal';
 import { sameKey, surplusCards } from '../core/duplicates';
-import { toSuggestions } from '../core/improve';
+import { toSuggestions, type AnswerCard, type Suggestion } from '../core/improve';
+import { knownTopics, sameTopic } from '../core/topics';
 import { contentChanged } from '../core/leech';
 import { noteKey } from '../core/siblings';
 import type { Card, CardSource, CardType, Deck, DeckKind, ReviewLogEntry, Settings, Weight } from '../core/types';
-import type { ImportCard } from './importSchema';
 import { db, type DraftCard } from './db';
 
 export const uid = (): string => crypto.randomUUID();
@@ -60,6 +60,13 @@ export async function deleteDeck(id: string): Promise<void> {
     await db.reviewLogs.where('deckId').equals(id).delete();
     await db.drafts.where('deckId').equals(id).delete();
     await db.decks.delete(id);
+  });
+}
+
+/** „Themen ordnen“: only the topic changes, everything else about the cards stays. */
+export async function setTopics(topics: ReadonlyArray<{ name: string; ids: readonly string[] }>): Promise<void> {
+  await db.transaction('rw', db.cards, async () => {
+    for (const t of topics) await db.cards.where('id').anyOf([...t.ids]).modify({ topic: t.name });
   });
 }
 
@@ -231,11 +238,17 @@ export async function activeDayKeys(since: Date): Promise<Set<string>> {
 /* ---------- Import → Prüfen ---------- */
 
 /** Returns how many cards now wait to be checked, and how many of the answer were there already. */
-export async function addDrafts(deckId: string, items: ImportCard[], now = new Date()): Promise<{ added: number; known: number }> {
+/** `remarks`: suggestions about existing cards whose text stays (core/check). */
+export async function addDrafts(deckId: string, items: AnswerCard[], now = new Date(), remarks: Suggestion[] = []): Promise<{ added: number; known: number }> {
   return db.transaction('rw', [db.drafts, db.cards], async () => {
     const [cards, waiting] = await Promise.all([db.cards.toArray(), db.drafts.toArray()]);
     // Answers to „Karten verbessern“ carry the ids of existing cards, wherever they are pasted.
-    const suggestions = toSuggestions(items, cards, deckId);
+    const suggestions = [...toSuggestions(items, cards, deckId), ...remarks];
+    const topics = new Map<string, string[]>();
+    const topicsOf = (id: string) => {
+      if (!topics.has(id)) topics.set(id, knownTopics([...cards, ...waiting].filter((c) => c.deckId === id)));
+      return topics.get(id)!;
+    };
     const have = new Set(cards.map((c) => c.deckId + sameKey(c)));
     // The same answer pasted twice: what waits is replaced, so the deck chosen last counts.
     const waitingByText = new Map(waiting.filter((d) => !d.revises).map((d) => [sameKey(d), d.id]));
@@ -258,11 +271,13 @@ export async function addDrafts(deckId: string, items: ImportCard[], now = new D
         deckId: it.deckId,
         ...(it.revises ? { revises: it.revises } : {}),
         ...(it.split ? { split: true } : {}),
+        ...(it.keeps ? { keeps: it.keeps } : {}),
+        ...(it.importance ? { weight: it.importance } : {}),
         ...(it.why ? { why: it.why } : {}),
         front: it.front,
         back: it.back,
         source: it.source,
-        topic: it.topic,
+        topic: sameTopic(it.topic, topicsOf(it.deckId)),
         ...typeFields(it.type, it.steps),
         importedAt: new Date(now.getTime() + drafts.length), // keeps import order
       });
@@ -279,9 +294,16 @@ export async function addDrafts(deckId: string, items: ImportCard[], now = new D
 /** Clears out what waits twice, or is a card already – left over from answers pasted twice. */
 export async function dropDoubleDrafts(): Promise<void> {
   await db.transaction('rw', [db.drafts, db.cards], async () => {
-    const seen = new Set((await db.cards.toArray()).map((c) => c.deckId + sameKey(c)));
+    const cards = await db.cards.toArray();
+    const seen = new Set(cards.map((c) => c.deckId + sameKey(c)));
+    const active = new Set(cards.filter((c) => !c.suspended).map((c) => c.id));
     const double: string[] = [];
     for (const d of await db.drafts.orderBy('importedAt').toArray()) {
+      // A remark about cards that are gone or paused by now has nothing left to say.
+      if ((d.keeps && !(active.has(d.keeps) && active.has(d.revises!))) || (d.revises && d.weight && !active.has(d.revises))) {
+        double.push(d.id);
+        continue;
+      }
       if (d.revises && !d.split) continue;
       const key = d.deckId + sameKey(d);
       if (seen.has(key)) double.push(d.id);
@@ -302,6 +324,11 @@ export async function acceptRevision(draft: DraftCard): Promise<Card | undefined
     if (!(await db.drafts.get(draft.id))) return undefined;
     const old = draft.revises ? await db.cards.get(draft.revises) : undefined;
     if (!old) return undefined;
+    if (draft.keeps) {
+      await setSuspended(old.id, true);
+      await db.drafts.delete(draft.id);
+      return { ...old, suspended: true };
+    }
     const input: CardInput = {
       deckId: old.deckId,
       front: draft.front,
@@ -311,7 +338,7 @@ export async function acceptRevision(draft: DraftCard): Promise<Card | undefined
       topic: draft.topic,
       cardType: draft.cardType,
       steps: draft.steps,
-      weight: old.weight,
+      weight: (!draft.split && draft.weight) || old.weight,
     };
     let card: Card;
     if (draft.split) {
@@ -348,7 +375,7 @@ export async function acceptDraft(draft: DraftCard, weight: Weight, explanation?
   });
 }
 
-export async function updateDraft(id: string, patch: Partial<Pick<DraftCard, 'front' | 'back' | 'steps'>>): Promise<void> {
+export async function updateDraft(id: string, patch: Partial<Pick<DraftCard, 'front' | 'back' | 'steps' | 'topic'>>): Promise<void> {
   await db.drafts.update(id, patch);
 }
 

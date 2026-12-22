@@ -14,6 +14,8 @@ const CardEditor = screen(() => import('./screens/CardEditor').then((m) => m.Car
 const Import = screen(() => import('./screens/Import').then((m) => m.Import));
 const Review = screen(() => import('./screens/Review').then((m) => m.Review));
 const AnkiImport = screen(() => import('./screens/AnkiImport').then((m) => m.AnkiImport));
+const Check = screen(() => import('./screens/Check').then((m) => m.Check));
+const Topics = screen(() => import('./screens/Topics').then((m) => m.Topics));
 const Improve = screen(() => import('./screens/Improve').then((m) => m.Improve));
 const Settings = screen(() => import('./screens/Settings').then((m) => m.Settings));
 
@@ -49,7 +51,7 @@ export function App() {
       view = <Dashboard route={route} />;
       break;
     case 'sprint':
-      view = <Sprint key={`${route.deckId}:${route.kind}`} deckId={route.deckId} kind={route.kind} />;
+      view = <Sprint key={`${route.deckId}:${route.kind}:${route.topic ?? ''}`} deckId={route.deckId} kind={route.kind} topic={route.topic} />;
       break;
     case 'done':
       view = <Done />;
@@ -77,6 +79,12 @@ export function App() {
       break;
     case 'improve':
       view = <Improve key={route.deckId} route={route} deckId={route.deckId} />;
+      break;
+    case 'check':
+      view = <Check key={route.deckId} route={route} deckId={route.deckId} />;
+      break;
+    case 'topics':
+      view = <Topics key={route.deckId} route={route} deckId={route.deckId} />;
       break;
     case 'settings':
       view = <Settings route={route} />;

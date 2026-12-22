@@ -3,17 +3,20 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
 import { deleteDeck, deleteDoubles, updateDeck } from '../../db/repo';
 import { pruneMedia } from '../../db/media';
-import { plainPreview } from '../markdown';
 import { navigate, type Route } from '../router';
 import { Chip, Field, Header, inputClass, Link, Menu, Notice, noticeAction, Page, PrimaryButton, QuietButton, SecondaryButton, Slab } from '../components/ui';
 import { TONE_LABEL, toneOf, TONES } from '../../core/tones';
 import { CurveAxis, Curves } from '../components/Curves';
 import { deckOutlook, deckRound } from '../plan';
 import { durationText, roundLabel } from '../labels';
-import { WeightDots } from '../components/WeightDots';
+import { CardList, TopicList } from '../components/TopicList';
+import { topicGroups } from '../../core/topics';
 import { ExamRow } from '../components/ExamRow';
 import { surplusCards } from '../../core/duplicates';
 import { isLeech } from '../../core/leech';
+
+/** So few cards are seen at a glance. */
+const FEW = 8;
 
 export function DeckDetail({ route, id }: { route: Route; id: string }) {
   const deck = useLiveQuery(() => db.decks.get(id), [id]);
@@ -39,6 +42,11 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
       (!onlySlipping || isLeech(c)) &&
       (!filter.trim() || `${c.front} ${c.back} ${c.topic ?? ''}`.toLowerCase().includes(filter.toLowerCase())),
   );
+
+  const searching = onlySlipping || !!filter.trim();
+  const groups = topicGroups(cards ?? [], new Date());
+  // A long list is no overview; searching still goes through all cards.
+  const byTopic = !searching && groups.length > 1 && (cards?.length ?? 0) > FEW;
 
   const outlook = deckOutlook(deck, cards ?? [], new Date());
 
@@ -69,7 +77,13 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
                   setRenaming(true);
                 },
               },
-              ...(active > 0 ? [{ label: 'Karten verbessern', onSelect: () => navigate({ name: 'improve', deckId: id }) }] : []),
+              ...(active > 0
+                ? [
+                    { label: 'Abdeckung prüfen', onSelect: () => navigate({ name: 'check', deckId: id }) },
+                    { label: 'Karten verbessern', onSelect: () => navigate({ name: 'improve', deckId: id }) },
+                    { label: 'Themen ordnen', onSelect: () => navigate({ name: 'topics', deckId: id }) },
+                  ]
+                : []),
               {
                 label: 'Fach löschen',
                 onSelect: () => {
@@ -172,7 +186,7 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
         </div>
       )}
 
-      {(cards?.length ?? 0) > 8 && (
+      {(cards?.length ?? 0) > FEW && (
         <input
           className={`${inputClass} mt-6`}
           placeholder="Karten durchsuchen"
@@ -195,21 +209,18 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
         </div>
       )}
 
-      <ul className="mt-2 divide-y divide-line">
-        {shown.map((c) => (
-          <li key={c.id}>
-            <Link to={{ name: 'cardEdit', id: c.id }} className="flex min-h-14 items-start gap-3 py-3">
-              <span className="flex-1">
-                <span className={`block ${c.suspended ? 'text-muted' : ''}`}>{plainPreview(c.front, 90)}</span>
-                <span className="block text-sm text-muted">
-                  {[c.topic?.replaceAll(' · ', ', '), c.suspended ? 'ausgesetzt' : isLeech(c) ? 'hakt' : null].filter(Boolean).join(', ')}
-                </span>
-              </span>
-              <WeightDots weight={c.weight} />
+      {byTopic ? (
+        <TopicList deckId={id} groups={groups} />
+      ) : (
+        <>
+          {!searching && (cards?.length ?? 0) > FEW && (
+            <Link to={{ name: 'topics', deckId: id }} className={`${noticeAction} mt-2`}>
+              Nach Themen ordnen
             </Link>
-          </li>
-        ))}
-      </ul>
+          )}
+          <CardList cards={shown} topics />
+        </>
+      )}
       {cards && cards.length === 0 && (
         <p className="mt-8 text-muted">Noch keine Karten. Leg eine an oder importiere welche aus deinem Skript.</p>
       )}

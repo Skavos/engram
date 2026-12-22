@@ -33,7 +33,9 @@ import {
 } from '../core/stats';
 import type { SessionKind } from '../core/session';
 import type { Card, Deck, ReviewLogEntry, Settings } from '../core/types';
-import { db } from '../db/db';
+import { contentChanged } from '../core/leech';
+import { topicKey } from '../core/topics';
+import { db, type DraftCard } from '../db/db';
 import { activeDayKeys, getSettings, recentDurations, todayLogs } from '../db/repo';
 import { CHECKED_ROUND, openChecked, restingIds, type CheckedCard } from '../core/checking';
 import { checkedToday } from './checked';
@@ -64,6 +66,12 @@ export interface DayContext {
   /** Not in today's usual rounds because of „Prüfen“ (core/checking). */
   resting: Set<string>;
 }
+/** A new importance alone is no reason to hold a card back. */
+function changes(d: DraftCard, cards: readonly Card[]): boolean {
+  const card = cards.find((c) => c.id === d.revises);
+  return !!card && contentChanged(card, d);
+}
+
 export async function loadDayContext(now = new Date()): Promise<DayContext> {
   const [settings, decks, cards, logsToday, durations, waiting] = await Promise.all([
     getSettings(),
@@ -106,7 +114,7 @@ export async function loadDayContext(now = new Date()): Promise<DayContext> {
     reentry: isReentry(lastBeforeToday, now),
     goodToday,
     checked,
-    resting: restingIds(waiting.flatMap((d) => d.revises ?? []), checked),
+    resting: restingIds(waiting.flatMap((d) => (d.revises && changes(d, cards) ? d.revises : [])), checked),
   };
 }
 
@@ -185,9 +193,10 @@ export function sessionQueue(
   ctx: DayContext,
   deck: Deck,
   kind: SessionKind,
+  topic?: string,
 ): { cards: Card[]; mode: QueueMode } {
   if (kind === 'goal') return goalQueue(ctx, deck);
-  if (kind === 'all') return { cards: fullRound(ctx, deck).cards, mode: 'normal' };
+  if (kind === 'all') return { cards: fullRound(ctx, deck, topic).cards, mode: 'normal' };
   if (kind === 'fresh') return { cards: checkedQueue(ctx, deck), mode: 'normal' };
   return { cards: extraQueue(ctx, deck), mode: 'normal' };
 }
@@ -227,9 +236,11 @@ export interface FullRound {
   started: boolean;
 }
 
-/** „Alle durchgehen“: the rest of today's round through the deck, or all of it if there is none. */
-export function fullRound(ctx: DayContext, deck: Deck): FullRound {
-  const since = roundStart(deck.id, ctx.now);
+const inTopic = (cards: Card[], topic?: string) => (topic ? cards.filter((c) => topicKey(c.topic) === topic) : cards);
+
+/** „Alle durchgehen“: the rest of today's round through the deck (or one topic), or all of it if there is none. */
+export function fullRound(ctx: DayContext, deck: Deck, topic?: string): FullRound {
+  const since = roundStart(deck.id, ctx.now, topic);
   const missed = new Set<string>();
   if (since) {
     const logs = ctx.logsToday.filter((l) => l.deckId === deck.id && l.review >= since);
@@ -238,7 +249,7 @@ export function fullRound(ctx: DayContext, deck: Deck): FullRound {
       else if (l.rating !== Rating.Manual) missed.delete(l.cardId);
     }
   }
-  return { cards: buildFullRound({ cards: availableCards(ctx, deck), now: ctx.now, since, missed }), started: !!since };
+  return { cards: buildFullRound({ cards: inTopic(availableCards(ctx, deck), topic), now: ctx.now, since, missed }), started: !!since };
 }
 
 export interface RoundInfo {
@@ -248,30 +259,30 @@ export interface RoundInfo {
 }
 
 /** Null once today's round is complete or if there is nothing to go through. */
-function roundInfo(ctx: DayContext, deck: Deck): RoundInfo | null {
-  const { cards, started } = fullRound(ctx, deck);
+function roundInfo(ctx: DayContext, deck: Deck, topic?: string): RoundInfo | null {
+  const { cards, started } = fullRound(ctx, deck, topic);
   return cards.length ? { count: cards.length, minutes: estimateMinutes(cards.length, ctx.cpm), started } : null;
 }
 
 /** For the deck screen: a finished round can be started again. `resting`: cards that sit out today. */
-export async function deckRound(deckId: string, now = new Date()): Promise<{ round: RoundInfo | null; resting: number } | null> {
+export async function deckRound(deckId: string, now = new Date(), topic?: string): Promise<{ round: RoundInfo | null; resting: number } | null> {
   const ctx = await loadDayContext(now);
   const deck = ctx.decks.find((d) => d.id === deckId);
   if (!deck) return null;
-  const open = roundInfo(ctx, deck);
+  const open = roundInfo(ctx, deck, topic);
   const active = (cards: Card[]) => cards.filter((c) => !c.suspended).length;
-  const all = active(availableCards(ctx, deck));
+  const all = active(inTopic(availableCards(ctx, deck), topic));
   return {
     round: open ?? (all ? { count: all, minutes: estimateMinutes(all, ctx.cpm), started: false } : null),
-    resting: active(cardsOf(ctx, deckId)) - all,
+    resting: active(inTopic(cardsOf(ctx, deckId), topic)) - all,
   };
 }
 
 /** What is left of a round that was interrupted (end screen). */
-export async function roundLeft(deckId: string, now = new Date()): Promise<number> {
+export async function roundLeft(deckId: string, now = new Date(), topic?: string): Promise<number> {
   const ctx = await loadDayContext(now);
   const deck = ctx.decks.find((d) => d.id === deckId);
-  return deck ? fullRound(ctx, deck).cards.length : 0;
+  return deck ? fullRound(ctx, deck, topic).cards.length : 0;
 }
 
 export interface PlanOption {

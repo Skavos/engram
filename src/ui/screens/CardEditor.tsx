@@ -9,6 +9,7 @@ import { clozeCards } from '../../core/cloze';
 import { isLeech } from '../../core/leech';
 import type { Card, CardType, Weight } from '../../core/types';
 import { CardSides } from '../components/CardSides';
+import { TopicInput } from '../components/TopicInput';
 import { ClozeInput } from '../components/ClozeInput';
 import { ChoiceTabs, IndexCard, NameTab } from '../components/IndexCard';
 import { OcclusionInput, type Area } from '../components/OcclusionInput';
@@ -242,7 +243,7 @@ export function CardEditor({ route, id, deckId }: { route: Route; id?: string; d
         </div>
       </Row>
       <Row name="Thema" value={form.topic || 'keins'} {...row('topic')}>
-        <input aria-label="Thema" className={inputClass} value={form.topic ?? ''} onChange={(e) => set({ topic: e.target.value })} />
+        <TopicInput deckId={form.deckId} value={form.topic ?? ''} onChange={(topic) => set({ topic })} />
       </Row>
       {decks && decks.length > 1 && (
         <Row name="Fach" value={deck?.name} {...row('deck')}>

@@ -98,6 +98,8 @@ const backupSchema = z.object({
       steps: z.array(z.string()).optional(),
       revises: z.string().optional(),
       split: z.boolean().optional(),
+      keeps: z.string().optional(),
+      weight: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
       why: z.string().optional(),
       importedAt: date,
     }),

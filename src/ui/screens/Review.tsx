@@ -5,6 +5,9 @@ import { acceptDraft, acceptRevision, discardDraft, dropDoubleDrafts, undoDecisi
 import { BATCH } from '../../core/checking';
 import type { Weight } from '../../core/types';
 import { CardAnswer, CardPrompt } from '../components/CardFace';
+import { contentChanged } from '../../core/leech';
+import { topicName } from '../../core/topics';
+import { TopicInput } from '../components/TopicInput';
 import { CardSides } from '../components/CardSides';
 import { IndexCard, NameTab } from '../components/IndexCard';
 import { Markdown } from '../components/Markdown';
@@ -158,10 +161,11 @@ export function Review({ route, deckId }: { route: Route; deckId?: string }) {
       onDecided={(card, old) => {
         setHistory((h) => [...h, { draft: current, old, card }]);
         if (current.revises) setImproving(current.deckId);
-        if (card) {
+        // Only what was new or reads differently now is worth learning right away.
+        if (card && !card.suspended && (!old || card.id !== old.id || contentChanged(old, card))) {
           addChecked({ id: card.id, revised: card.id === current.revises }, new Date());
-          setTaken((n) => n + 1);
         }
+        if (card) setTaken((n) => n + 1);
         setDone((n) => n + 1);
       }}
     />
@@ -188,6 +192,8 @@ function DraftView({
   onDecided: (accepted?: Card, old?: Card) => void;
 }) {
   const [noteOpen, setNoteOpen] = useState(false);
+  const [topicOpen, setTopicOpen] = useState(false);
+  const [topic, setTopic] = useState(draft.topic ?? '');
   const [note, setNote] = useState('');
   const [editing, setEditing] = useState(false);
   // undefined while loading, null: there is no old card (any more) – then this is simply a new one.
@@ -221,21 +227,26 @@ function DraftView({
         ) : old === undefined ? null : old ? (
           <div>
             <PrimaryButton big className="w-full" onClick={() => void takeRevision()}>
-              Übernehmen
+              {draft.keeps ? 'Nur diese behalten' : 'Übernehmen'}
             </PrimaryButton>
             <QuietButton className="mt-1 w-full" onClick={() => void decide('discard')}>
-              {draft.split ? 'Verwerfen' : 'Alte behalten'}
+              {draft.keeps ? 'Beide behalten' : draft.split ? 'Verwerfen' : contentChanged(old, draft) ? 'Alte behalten' : 'So lassen'}
             </QuietButton>
           </div>
         ) : (
           <div>
+            {draft.weight && draft.why && <p className="text-center text-sm">{`${WEIGHT_LABEL[draft.weight]}: ${draft.why}`}</p>}
             <p className="text-center text-sm text-muted">Übernehmen als</p>
             <div className="mt-2 grid grid-cols-3 gap-2">
-              {([1, 2, 3] as Weight[]).map((w) => (
-                <SecondaryButton key={w} big className="!px-2 leading-tight" onClick={() => void decide(w)}>
-                  {WEIGHT_LABEL[w]}
-                </SecondaryButton>
-              ))}
+              {([1, 2, 3] as Weight[]).map((w) => {
+                // What the material speaks for is filled; every choice stays one tap.
+                const Button = w === draft.weight ? PrimaryButton : SecondaryButton;
+                return (
+                  <Button key={w} big className="!px-2 leading-tight" onClick={() => void decide(w)}>
+                    {WEIGHT_LABEL[w]}
+                  </Button>
+                );
+              })}
             </div>
             <QuietButton className="mt-1 w-full" onClick={() => void decide('discard')}>
               Verwerfen
@@ -262,7 +273,7 @@ function DraftView({
             {!editing && (
               <Menu
                 items={[
-                  { label: 'Karte bearbeiten', onSelect: () => setEditing(true) },
+                  ...(draft.keeps ? [] : [{ label: 'Karte bearbeiten', onSelect: () => setEditing(true) }]),
                   { label: 'Prüfen beenden', onSelect: () => navigate({ name: 'home' }) },
                 ]}
               />
@@ -291,6 +302,18 @@ function DraftView({
       </IndexCard>
       {!editing && old && <Before draft={draft} old={old} />}
       {!editing && old === null && (
+        <Row small name="Thema" value={topicOpen ? '' : topicName(topic) || 'keins'} open={topicOpen} onToggle={() => setTopicOpen((o) => !o)}>
+          <TopicInput
+            deckId={draft.deckId}
+            value={topic}
+            onChange={(t) => {
+              setTopic(t);
+              void updateDraft(draft.id, { topic: t.trim() || undefined });
+            }}
+          />
+        </Row>
+      )}
+      {!editing && old === null && (
         <Row small name="Notiz" value={noteOpen ? '' : note.trim() || 'keine'} open={noteOpen} onToggle={() => setNoteOpen((o) => !o)}>
           <TextArea
             autoFocus
@@ -310,19 +333,21 @@ const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1) + (/[.!?]
 
 /** What the card says today – only the sides that would change, or all of it when it is split. */
 function Before({ draft, old }: { draft: DraftCard; old: Card }) {
+  const intro = [
+    draft.keeps && 'Beide fragen dasselbe ab, die untere wird ausgesetzt.',
+    draft.weight && draft.weight !== old.weight && `Bisher ${WEIGHT_LABEL[old.weight]}, Vorschlag ${WEIGHT_LABEL[draft.weight]}.`,
+    draft.why && sentence(draft.why),
+    draft.split && 'Ein Teil der alten Karte, sie wird dafür ausgesetzt.',
+  ].filter(Boolean);
   const steps = (c: { steps?: string[] }) => (c.steps ?? []).map((s, i) => `${i + 1}. ${s}`).join('\n');
   const sides = [
-    { label: 'Frage bisher', text: old.front, changed: old.front !== draft.front },
+    { label: draft.keeps ? 'Fragt dasselbe' : 'Frage bisher', text: old.front, changed: old.front !== draft.front },
     { label: 'Lösungsweg bisher', text: steps(old), changed: steps(old) !== steps(draft) },
-    { label: 'Antwort bisher', text: old.back, changed: old.back !== draft.back },
-  ].filter((s) => s.text && (draft.split || s.changed));
+    { label: draft.keeps ? 'Antwort' : 'Antwort bisher', text: old.back, changed: old.back !== draft.back },
+  ].filter((s) => s.text && (draft.split || draft.keeps || s.changed));
   return (
     <section className="mt-6 space-y-5">
-      {(draft.why || draft.split) && (
-        <p className="text-sm text-muted">
-          {[draft.why && sentence(draft.why), draft.split && 'Ein Teil der alten Karte, sie wird dafür ausgesetzt.'].filter(Boolean).join(' ')}
-        </p>
-      )}
+      {intro.length > 0 && <p className="text-sm text-muted">{intro.join(' ')}</p>}
       {sides.map((s) => (
         <div key={s.label}>
           <h2 className="mb-1 text-sm text-muted">{s.label}</h2>

@@ -76,7 +76,7 @@ export async function listModels(key: string, fetchImpl: FetchLike = fetch): Pro
 
 export interface Material {
   text?: string;
-  file?: { mimeType: string; base64: string; name: string };
+  files?: Array<{ mimeType: string; base64: string; name: string }>;
 }
 
 /** Sends prompt + material; returns the raw model text (expected: the JSON array). */
@@ -85,11 +85,11 @@ export async function generateCards(
   fetchImpl: FetchLike = fetch,
 ): Promise<string> {
   const parts: Array<Record<string, unknown>> = [{ text: opts.prompt }];
-  if (opts.material.file) {
-    parts.push({ text: `Angehängtes Material: ${opts.material.file.name}` });
-    parts.push({ inlineData: { mimeType: opts.material.file.mimeType, data: opts.material.file.base64 } });
+  for (const f of opts.material.files ?? []) {
+    parts.push({ text: `Angehängtes Material: ${f.name}` });
+    parts.push({ inlineData: { mimeType: f.mimeType, data: f.base64 } });
   }
-  if (opts.material.text?.trim()) parts.push({ text: `Material:\n\n${opts.material.text.trim()}` });
+  if (opts.material.text?.trim()) parts.push({ text: `Von mir, Material oder Hinweise dazu:\n\n${opts.material.text.trim()}` });
 
   let res: Response;
   try {
