@@ -18,6 +18,8 @@
   --accent: #0d2a30; /* main action: full ink */
   --accent-ink: #ffffff;
   --accent-soft: #cfdedd;
+  --pile: #c6d6d5;
+  --pile-swatch: #c6d6d5;
   --on-tone-muted: #1d3b41; /* explaining text on a card colour */
   --mark-strength: 60%;
 
@@ -84,6 +86,8 @@
     --accent: #ff9447;
     --accent-ink: #0d2a30;
     --accent-soft: #1d3a40;
+    --pile: #12292e;
+    --pile-swatch: #c6d6d5;
     --on-tone-muted: #c3d3d2;
     --mark-strength: 38%;
     --again: #5c2e29;
@@ -117,6 +121,8 @@
   --accent: #ff9447;
   --accent-ink: #0d2a30;
   --accent-soft: #1d3a40;
+  --pile: #12292e;
+  --pile-swatch: #c6d6d5;
   --on-tone-muted: #c3d3d2;
   --mark-strength: 38%;
   --again: #5c2e29;
@@ -143,6 +149,12 @@
   --tone: var(--orange);
   --tone-line: var(--orange-line);
   --tone-swatch: var(--orange-swatch);
+}
+/* No deck: the pile that waits to be checked. */
+[data-tone='paper'] {
+  --tone: var(--pile);
+  --tone-line: var(--ink);
+  --tone-swatch: var(--pile-swatch);
 }
 [data-tone='orange'] {
   --tone: var(--orange);

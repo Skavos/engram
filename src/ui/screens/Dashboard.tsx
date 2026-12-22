@@ -6,7 +6,8 @@ import { REENTRY_HINT } from '../../core/reentry';
 import { planLine } from '../../core/habit';
 import { WEEK_TARGET_DAYS } from '../../core/stats';
 import { inFinalSprint, loadDashboard, nextExamForecast, type DashboardPlan } from '../plan';
-import { checkedLabel, durationText, roundLabel } from '../labels';
+import { BATCH } from '../../core/checking';
+import { checkedLabel, checkLabel, durationText, roundLabel } from '../labels';
 import { navigate, type Route } from '../router';
 import { Link, Notice, noticeAction, Page, PrimaryButton, QuietButton, SecondaryButton } from '../components/ui';
 import { examUnasked } from '../components/ExamRow';
@@ -19,6 +20,9 @@ import { saveBackup } from '../backupFile';
 
 /** Dividers visible behind the front card; more would push it off the screen. */
 const MAX_BEHIND = 2;
+
+/** Stands for the pile to check among the deck ids. */
+const PILE = 'pile';
 
 export function Dashboard({ route }: { route: Route }) {
   // Re-run whenever data changes (live) – but the plan itself is computed in plan.ts.
@@ -62,11 +66,16 @@ export function Dashboard({ route }: { route: Route }) {
   if (!plan) return <Page route={route}>{null}</Page>;
 
   const front = chosen && plan.outlook[chosen.deck.id];
-  const others = plan.options.filter((o) => o !== chosen);
+  // Checking takes turns with learning: right behind today's deck, and in front once the goal is
+  // reached – then nothing helps more. Shortly before an exam learning keeps the front.
+  const hasPile = plan.pendingDrafts > 0 || !!plan.checked;
+  const pileFront = hasPile && (pick === PILE || !chosen || (pick === null && plan.goalReached && !plan.finalSprint));
+  const others = plan.options.filter((o) => pileFront || o !== chosen);
+  const pileName = plan.pendingDrafts > 0 ? 'Prüfen' : 'Geprüft';
   const behind = showAll ? others : others.slice(0, MAX_BEHIND);
 
   return (
-    <Page route={route} tone={chosen ? toneOf(chosen.deck) : undefined} fill>
+    <Page route={route} tone={chosen && !pileFront ? toneOf(chosen.deck) : undefined} fill>
       <div className="pt-10">
         <h1 className="headline">{plan.goalReached && plan.hasCards ? 'Heute geschafft.' : 'Bereit für heute?'}</h1>
         {plan.reentry ? (
@@ -94,30 +103,8 @@ export function Dashboard({ route }: { route: Route }) {
             {plan.backupHint === 'old' ? 'Deine letzte Sicherung ist schon eine Weile her.' : 'Deine Karten liegen nur auf diesem Handy.'}
           </Notice>
         )}
-        {plan.checked && chosen && (
-          <Notice
-            action={
-              <Link to={{ name: 'sprint', deckId: plan.checked.deck.id, kind: 'fresh' }} className={noticeAction}>
-                Lernen
-              </Link>
-            }
-          >
-            {plan.checked.total === 1 ? '1 geprüfte Karte wartet' : `${plan.checked.total} geprüfte Karten warten`} aufs Lernen.
-          </Notice>
-        )}
-        {plan.pendingDrafts > 0 && (chosen || plan.checked || !plan.hasCards) && (
-          <Notice
-            action={
-              <Link to={{ name: 'review' }} className={noticeAction}>
-                Ansehen
-              </Link>
-            }
-          >
-            {plan.pendingDrafts === 1 ? '1 importierte Karte wartet' : `${plan.pendingDrafts} importierte Karten warten`} aufs Prüfen.
-          </Notice>
-        )}
         {/* Asked once per deck, and only when nothing else is waiting here. */}
-        {!plan.backupHint && plan.pendingDrafts === 0 && !plan.checked && chosen && examUnasked(chosen.deck) && (
+        {!plan.backupHint && !pileFront && chosen && examUnasked(chosen.deck) && (
           <Notice
             action={
               <Link to={{ name: 'deck', id: chosen.deck.id }} className={noticeAction}>
@@ -151,16 +138,32 @@ export function Dashboard({ route }: { route: Route }) {
                 </button>
               ),
             })),
+            ...(hasPile && !pileFront
+              ? [
+                  {
+                    key: PILE,
+                    tone: 'paper' as const,
+                    name: pileName,
+                    head: (content: ReactNode, cls: string) => (
+                      <button type="button" className={cls} aria-label={`${pileName} nach vorn holen`} onClick={() => setPick(PILE)}>
+                        {content}
+                      </button>
+                    ),
+                  },
+                ]
+              : []),
             {
               key: 'front',
-              tone: chosen ? toneOf(chosen.deck) : TONES[0],
-              name: chosen?.deck.name ?? 'Recall',
+              tone: pileFront ? 'paper' : chosen ? toneOf(chosen.deck) : TONES[0],
+              name: pileFront ? pileName : (chosen?.deck.name ?? 'Recall'),
               head: (content: ReactNode, cls: string) => <h2 className={cls}>{content}</h2>,
             },
           ]}
           front={
             <div className="px-6 pb-6">
-              {!plan.hasCards ? (
+              {pileFront ? (
+                <Pile plan={plan} />
+              ) : !plan.hasCards ? (
                 <EmptyStart />
               ) : chosen && front ? (
                 <>
@@ -207,27 +210,6 @@ export function Dashboard({ route }: { route: Route }) {
                     )}
                   </div>
                 </>
-              ) : plan.checked ? (
-                <>
-                  <p className="value pt-4">{plan.checked.deck.name}</p>
-                  <p className="min-h-5 text-sm text-muted">Dauert etwa {plan.checked.minutes === 1 ? '1 Minute' : `${plan.checked.minutes} Minuten`}</p>
-                  <PrimaryButton
-                    big
-                    className="mt-4 w-full"
-                    onClick={() => navigate({ name: 'sprint', deckId: plan.checked!.deck.id, kind: 'fresh' })}
-                  >
-                    {checkedLabel(plan.checked)}
-                  </PrimaryButton>
-                </>
-              ) : plan.pendingDrafts > 0 ? (
-                <>
-                  <p className="value pt-4">
-                    {plan.pendingDrafts === 1 ? '1 Karte wartet' : `${plan.pendingDrafts} Karten warten`} aufs Prüfen
-                  </p>
-                  <PrimaryButton big className="mt-4 w-full" onClick={() => navigate({ name: 'review' })}>
-                    Karten prüfen
-                  </PrimaryButton>
-                </>
               ) : (
                 <>
                   <p className="pt-4">{NOTHING_LEFT_TEXT}</p>
@@ -241,6 +223,39 @@ export function Dashboard({ route }: { route: Route }) {
         />
       </div>
     </Page>
+  );
+}
+
+const listed = (names: string[]) =>
+  names.length > 2 ? `Aus ${names.length} Fächern` : names.join(' und ');
+
+/** The front card for „Prüfen“: check the next ones, or learn what was checked today. */
+function Pile({ plan }: { plan: DashboardPlan }) {
+  const { pendingDrafts: left, checked } = plan;
+  const learn = checked && (() => navigate({ name: 'sprint', deckId: checked.deck.id, kind: 'fresh' }));
+  return (
+    <div className="pt-4">
+      <p className="value">
+        {left > 0 ? `${left} ${left === 1 ? 'Karte' : 'Karten'} zum Prüfen` : checked && `Dauert etwa ${checked.minutes === 1 ? '1 Minute' : `${checked.minutes} Minuten`}`}
+      </p>
+      <p className="min-h-5 text-sm text-muted">{left > 0 ? listed(plan.pileDecks) : checked?.deck.name}</p>
+      {left > 0 && (
+        <PrimaryButton big className="mt-4 w-full" onClick={() => navigate({ name: 'review' })}>
+          {checkLabel(left, BATCH)}
+        </PrimaryButton>
+      )}
+      {checked &&
+        learn &&
+        (left > 0 ? (
+          <SecondaryButton className="mt-2 w-full" onClick={learn}>
+            {checkedLabel(checked)}
+          </SecondaryButton>
+        ) : (
+          <PrimaryButton big className="mt-4 w-full" onClick={learn}>
+            {checkedLabel(checked)}
+          </PrimaryButton>
+        ))}
+    </div>
   );
 }
 

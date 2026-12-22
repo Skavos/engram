@@ -1,29 +1,35 @@
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type DraftCard } from '../../db/db';
-import { acceptDraft, acceptRevision, discardDraft, dropDoubleDrafts, updateDraft } from '../../db/repo';
+import { acceptDraft, acceptRevision, discardDraft, dropDoubleDrafts, undoDecision, updateDraft, type Decision } from '../../db/repo';
+import { BATCH } from '../../core/checking';
 import type { Weight } from '../../core/types';
 import { CardAnswer, CardPrompt } from '../components/CardFace';
 import { CardSides } from '../components/CardSides';
 import { IndexCard, NameTab } from '../components/IndexCard';
 import { Markdown } from '../components/Markdown';
-import { Header, Menu, Page, PrimaryButton, QuietButton, Row, SecondaryButton, TextArea } from '../components/ui';
-import { checkedLabel, WEIGHT_LABEL } from '../labels';
+import { Header, Menu, noticeAction, Page, PrimaryButton, QuietButton, Row, SecondaryButton, TextArea } from '../components/ui';
+import { checkedLabel, checkLabel, WEIGHT_LABEL } from '../labels';
 import { toneOf, type Tone } from '../../core/tones';
 import { navigate, type Route } from '../router';
-import { addChecked } from '../checked';
+import { addChecked, removeChecked } from '../checked';
 import { nextCheckedRound } from '../plan';
 import type { Card } from '../../core/types';
 
-const BATCH = 10;
-export function Review({ route }: { route: Route }) {
+export function Review({ route, deckId }: { route: Route; deckId?: string }) {
   const [clean, setClean] = useState(false);
   useEffect(() => void dropDoubleDrafts().finally(() => setClean(true)), []);
-  const drafts = useLiveQuery(async () => (clean ? db.drafts.orderBy('importedAt').toArray() : undefined), [clean]);
+  const drafts = useLiveQuery(async () => {
+    if (!clean) return undefined;
+    const all = await db.drafts.orderBy('importedAt').toArray();
+    return deckId ? all.filter((d) => d.deckId === deckId) : all;
+  }, [clean, deckId]);
   const decks = useLiveQuery(() => db.decks.toArray());
   const [batch, setBatch] = useState<string[] | null>(null);
   const [done, setDone] = useState(0);
   const [taken, setTaken] = useState(0);
+  /** Decisions of this batch, for „Rückgängig“. */
+  const [history, setHistory] = useState<Decision[]>([]);
   const [improving, setImproving] = useState<string | null>(null);
   /** Undefined while loading. */
   const checked = useLiveQuery(() => nextCheckedRound(), [done]);
@@ -32,11 +38,24 @@ export function Review({ route }: { route: Route }) {
     setBatch(list.slice(0, BATCH).map((d) => d.id));
     setDone(0);
     setTaken(0);
+    setHistory([]);
   };
 
   useEffect(() => {
     if (drafts && batch === null && drafts.length > 0) startBatch(drafts);
   }, [drafts, batch]);
+
+  const undo = async () => {
+    const last = history.at(-1);
+    if (!last) return;
+    setHistory((h) => h.slice(0, -1));
+    await undoDecision(last);
+    if (last.card) {
+      removeChecked(last.card.id, new Date());
+      setTaken((n) => n - 1);
+    }
+    setDone((n) => n - 1);
+  };
 
   if (!drafts || !decks) return <Page route={route}>{null}</Page>;
 
@@ -75,7 +94,7 @@ export function Review({ route }: { route: Route }) {
               {left > 0 ? (
                 <>
                   <PrimaryButton big className="w-full" onClick={next}>
-                    {left === 1 ? 'Die letzte prüfen' : `Nächste ${Math.min(BATCH, left)} prüfen`}
+                    {checkLabel(left, BATCH)}
                   </PrimaryButton>
                   {learn && (
                     <SecondaryButton className="w-full" onClick={learnNow}>
@@ -114,6 +133,11 @@ export function Review({ route }: { route: Route }) {
           <p className="mt-2 text-muted">
             {left > 0 ? `Noch ${left} im Stapel.${checked ? ' Mit etwas Abstand zum Lesen bringt das Lernen mehr.' : ''}` : 'Alles durchgesehen.'}
           </p>
+          {history.length > 0 && (
+            <button type="button" className={`${noticeAction} mt-2`} onClick={() => void undo()}>
+              Letzte Karte rückgängig
+            </button>
+          )}
         </div>
       </Page>
     );
@@ -130,7 +154,9 @@ export function Review({ route }: { route: Route }) {
       deckName={decks.find((d) => d.id === current.deckId)?.name}
       position={position}
       total={batch?.length ?? 0}
-      onDecided={(card) => {
+      onUndo={history.length > 0 ? () => void undo() : undefined}
+      onDecided={(card, old) => {
+        setHistory((h) => [...h, { draft: current, old, card }]);
         if (current.revises) setImproving(current.deckId);
         if (card) {
           addChecked({ id: card.id, revised: card.id === current.revises }, new Date());
@@ -149,6 +175,7 @@ function DraftView({
   deckName,
   position,
   total,
+  onUndo,
   onDecided,
 }: {
   route: Route;
@@ -157,7 +184,8 @@ function DraftView({
   deckName?: string;
   position: number;
   total: number;
-  onDecided: (accepted?: Card) => void;
+  onUndo?: () => void;
+  onDecided: (accepted?: Card, old?: Card) => void;
 }) {
   const [noteOpen, setNoteOpen] = useState(false);
   const [note, setNote] = useState('');
@@ -169,11 +197,16 @@ function DraftView({
   const decide = async (w: Weight | 'discard') => {
     if (w === 'discard') {
       await discardDraft(draft.id);
-      onDecided();
-    } else onDecided(await acceptDraft(draft, w, note.trim() || undefined));
+      return onDecided();
+    }
+    const card = await acceptDraft(draft, w, note.trim() || undefined);
+    if (card) onDecided(card);
   };
 
-  const takeRevision = async () => onDecided(await acceptRevision(draft));
+  const takeRevision = async () => {
+    const card = await acceptRevision(draft);
+    if (card) onDecided(card, old ?? undefined);
+  };
 
   return (
     <Page
@@ -219,6 +252,13 @@ function DraftView({
             <span className="text-sm tabular-nums text-muted">
               {position} von {total}
             </span>
+            {onUndo && !editing && (
+              <button type="button" aria-label="Letzte Karte rückgängig" className="flex h-12 w-12 items-center justify-center text-ink" onClick={onUndo}>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3" />
+                </svg>
+              </button>
+            )}
             {!editing && (
               <Menu
                 items={[

@@ -13,7 +13,7 @@ export type Route =
   | { name: 'import'; deckId?: string }
   | { name: 'anki' }
   | { name: 'improve'; deckId: string }
-  | { name: 'review' }
+  | { name: 'review'; deckId?: string }
   | { name: 'settings' };
 
 /** Screens without anything unfinished on them: updates and heavy work may happen here. */
@@ -39,7 +39,7 @@ export function parseHash(hash: string): Route {
     case 'import':
       return { name: 'import', deckId: b };
     case 'review':
-      return { name: 'review' };
+      return { name: 'review', deckId: b };
     case 'anki':
       return { name: 'anki' };
     case 'improve':
@@ -71,7 +71,7 @@ export function href(r: Route): string {
     case 'import':
       return r.deckId ? `#/import/${e(r.deckId)}` : '#/import';
     case 'review':
-      return '#/review';
+      return r.deckId ? `#/review/${e(r.deckId)}` : '#/review';
     case 'anki':
       return '#/anki';
     case 'improve':

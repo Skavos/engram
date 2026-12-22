@@ -3,7 +3,8 @@ import type { Tone } from '../../core/tones';
 
 export interface Divider {
   key: string;
-  tone: Tone;
+  /** „paper“: not a deck but the pile to check. */
+  tone: Tone | 'paper';
   name: string;
   /** Shown under the tab, on the part of the card that sticks out. */
   info?: ReactNode;

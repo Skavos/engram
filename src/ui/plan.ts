@@ -297,6 +297,10 @@ export interface DashboardPlan {
   week: WeekRhythm;
   backupHint: 'never' | 'old' | null;
   pendingDrafts: number;
+  /** The decks they belong to. */
+  pileDecks: string[];
+  /** An exam is so close that learning goes before checking. */
+  finalSprint: boolean;
   /** Accepted today, not learned yet. */
   checked: CheckedRound | null;
   /** Wenn-dann-Plan (core/habit). */
@@ -310,7 +314,8 @@ function deckRank(deck: Deck, now: Date): number {
 
 export async function loadDashboard(now = new Date()): Promise<DashboardPlan> {
   const ctx = await loadDayContext(now);
-  const [activeDays, pendingDrafts] = await Promise.all([activeDayKeys(learningWeekStart(now)), db.drafts.count()]);
+  const [activeDays, drafts] = await Promise.all([activeDayKeys(learningWeekStart(now)), db.drafts.toArray()]);
+  const pileDecks = [...new Set(drafts.map((d) => d.deckId))].flatMap((id) => ctx.decks.find((d) => d.id === id)?.name ?? []);
 
   const byPriority = (a: PlanOption, b: PlanOption) =>
     deckRank(a.deck, now) - deckRank(b.deck, now) || b.count - a.count;
@@ -372,7 +377,9 @@ export async function loadDashboard(now = new Date()): Promise<DashboardPlan> {
     nextExam: first ? { deck: first.deck, days: Math.max(0, calendarDaysBetween(now, first.exam)) } : null,
     week: weekRhythm(activeDays, now),
     backupHint,
-    pendingDrafts,
+    pendingDrafts: drafts.length,
+    pileDecks,
+    finalSprint: ctx.decks.some((d) => inFinalSprint(d, now) && options.some((o) => o.deck.id === d.id)),
     checked: checkedRoundOf(ctx),
     studyCue: ctx.settings.studyCue,
   };

@@ -32,11 +32,11 @@ describe.each(Object.entries(themes))('Kontraste %s', (_, t) => {
   it('text on the accent button', () => {
     expect(ratio(t['accent-ink']!, t['accent']!)).toBeGreaterThanOrEqual(4.5);
   });
-  it.each(TONES)('ink and explaining text on the card colour %s', (tone) => {
+  it.each([...TONES, 'pile'])('ink and explaining text on the card colour %s', (tone) => {
     for (const fg of ['ink', 'on-tone-muted']) expect(ratio(t[fg]!, t[tone]!)).toBeGreaterThanOrEqual(4.5);
     expect(ratio(themes.light.ink!, themes.light[`${tone}-swatch`]!)).toBeGreaterThanOrEqual(4.5); // tab, night button
     // the curves and the swatch edge
-    expect(ratio(t[`${tone}-line`]!, t[tone]!)).toBeGreaterThanOrEqual(3);
+    expect(ratio(tone === 'pile' ? t.ink! : t[`${tone}-line`]!, t[tone]!)).toBeGreaterThanOrEqual(3);
   });
   it('the two grades are readable and none stands out more than the other', () => {
     for (const g of ['again', 'good']) expect(ratio(t.ink!, t[g]!)).toBeGreaterThanOrEqual(7);

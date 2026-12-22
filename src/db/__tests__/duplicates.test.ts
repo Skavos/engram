@@ -4,7 +4,7 @@ import { Rating } from 'ts-fsrs';
 import { shortId } from '../../core/improve';
 import { db } from '../db';
 import type { ImportCard } from '../importSchema';
-import { acceptDraft, acceptRevision, addDrafts, createCard, createDeck, deleteDoubles, dropDoubleDrafts, recordReview } from '../repo';
+import { acceptDraft, acceptRevision, addDrafts, createCard, createDeck, deleteDoubles, discardDraft, dropDoubleDrafts, recordReview, undoDecision } from '../repo';
 
 beforeEach(async () => {
   await Promise.all(db.tables.map((t) => t.clear()));
@@ -63,4 +63,39 @@ it('cleans up what is double already and keeps the learned card', async () => {
   const left = await db.cards.toArray();
   expect(left).toHaveLength(3);
   expect(left.some((c) => c.id === learned.id)).toBe(true);
+});
+
+it('a quick double tap accepts a card only once', async () => {
+  const deck = await createDeck('Nudges', 'theorie');
+  await addDrafts(deck.id, answer);
+  const [d] = await drafts();
+  const both = await Promise.all([acceptDraft(d!, 1), acceptDraft(d!, 1)]);
+  expect(both.filter(Boolean)).toHaveLength(1);
+  expect(await db.cards.count()).toBe(1);
+});
+
+it('every decision can be undone: new, reworded, split and discarded', async () => {
+  const deck = await createDeck('Nudges', 'theorie');
+  const a = await createCard({ deckId: deck.id, front: 'Alt', back: 'x', weight: 2 });
+  const b = await createCard({ deckId: deck.id, front: 'Alles', back: 'A und B', weight: 1 });
+  await recordReview(a.id, Rating.Good, 's', 1000);
+  await addDrafts(deck.id, [
+    ...answer,
+    { id: shortId(a.id), front: 'Neu', back: 'x' },
+    { id: shortId(b.id), front: 'A?', back: 'A' },
+    { id: shortId(b.id), front: 'B?', back: 'B' },
+  ]);
+  const state = async () => ({ cards: await db.cards.orderBy('id').toArray(), drafts: await drafts() });
+  const before = await state();
+  const history = [];
+  for (const draft of before.drafts) {
+    const old = draft.revises ? await db.cards.get(draft.revises) : undefined;
+    if (draft.front === answer[1]!.front) {
+      await discardDraft(draft.id);
+      history.push({ draft });
+    } else history.push({ draft, old, card: await (old ? acceptRevision(draft) : acceptDraft(draft, 1)) });
+  }
+  expect((await db.cards.get(b.id))!.suspended).toBe(true);
+  for (const h of history.reverse()) await undoDecision(h);
+  expect(await state()).toEqual(before);
 });

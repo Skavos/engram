@@ -20,6 +20,12 @@ export function checkedLabel(r: { count: number; total: number }): string {
   return r.count === 1 ? 'Die geprüfte Karte lernen' : `${r.count} geprüfte Karten lernen`;
 }
 
+/** The button that starts the next batch in „Prüfen“. */
+export function checkLabel(left: number, batch: number): string {
+  if (left > batch) return `Nächste ${batch} prüfen`;
+  return left === 1 ? '1 Karte prüfen' : `${left} Karten prüfen`;
+}
+
 /** The button for a round through the whole deck. */
 export function roundLabel(r: { count: number; started: boolean }): string {
   if (r.started) return `Weiter durchgehen (noch ${r.count})`;

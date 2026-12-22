@@ -21,6 +21,10 @@ export function saveChecked(cards: CheckedCard[], now: Date): void {
   }
 }
 
+export function removeChecked(id: string, now: Date): void {
+  saveChecked(checkedToday(now).filter((x) => x.id !== id), now);
+}
+
 export function addChecked(card: CheckedCard, now: Date): void {
   saveChecked([...checkedToday(now).filter((x) => x.id !== card.id), card], now);
 }

@@ -6,6 +6,9 @@ import type { SchedCard } from './types';
  * learned in rounds of its own, for the rest of the learning day.
  */
 
+/** Cards per batch in „Prüfen“: it takes attention, after ten a pause does good. */
+export const BATCH = 10;
+
 /** A longer list is served in rounds of this size, oldest first – they had the most distance. */
 export const CHECKED_ROUND = 20;
 

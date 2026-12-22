@@ -298,6 +298,8 @@ export async function dropDoubleDrafts(): Promise<void> {
  */
 export async function acceptRevision(draft: DraftCard): Promise<Card | undefined> {
   return db.transaction('rw', [db.cards, db.drafts], async () => {
+    // Already decided: a quick second tap must not create it twice.
+    if (!(await db.drafts.get(draft.id))) return undefined;
     const old = draft.revises ? await db.cards.get(draft.revises) : undefined;
     if (!old) return undefined;
     const input: CardInput = {
@@ -327,8 +329,9 @@ export async function acceptRevision(draft: DraftCard): Promise<Card | undefined
 }
 
 /** Accept a reviewed draft: it becomes an active card only now. */
-export async function acceptDraft(draft: DraftCard, weight: Weight, explanation?: string): Promise<Card> {
+export async function acceptDraft(draft: DraftCard, weight: Weight, explanation?: string): Promise<Card | undefined> {
   return db.transaction('rw', [db.cards, db.drafts], async () => {
+    if (!(await db.drafts.get(draft.id))) return undefined;
     const card = await createCard({
       deckId: draft.deckId,
       front: draft.front,
@@ -347,6 +350,23 @@ export async function acceptDraft(draft: DraftCard, weight: Weight, explanation?
 
 export async function updateDraft(id: string, patch: Partial<Pick<DraftCard, 'front' | 'back' | 'steps'>>): Promise<void> {
   await db.drafts.update(id, patch);
+}
+
+/** What a decision in „Prüfen“ changed. */
+export interface Decision {
+  draft: DraftCard;
+  /** The card it was a suggestion for, as it was before. */
+  old?: Card;
+  /** The card that resulted; none if the draft was discarded. */
+  card?: Card;
+}
+
+export async function undoDecision({ draft, old, card }: Decision): Promise<void> {
+  await db.transaction('rw', [db.cards, db.drafts], async () => {
+    if (card && card.id !== old?.id) await db.cards.delete(card.id);
+    if (old) await db.cards.put(old);
+    await db.drafts.put(draft);
+  });
 }
 
 export async function discardDraft(id: string): Promise<void> {

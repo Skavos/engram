@@ -70,7 +70,7 @@ export function App() {
       view = <Import route={route} deckId={route.deckId} />;
       break;
     case 'review':
-      view = <Review route={route} />;
+      view = <Review key={route.deckId ?? 'all'} route={route} deckId={route.deckId} />;
       break;
     case 'anki':
       view = <AnkiImport route={route} />;

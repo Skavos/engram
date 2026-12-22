@@ -20,6 +20,7 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
   const cards = useLiveQuery(() => db.cards.where('deckId').equals(id).sortBy('createdAt'), [id]);
   const today = useLiveQuery(() => deckRound(id), [id]);
   const round = today?.round;
+  const toCheck = useLiveQuery(() => db.drafts.where('deckId').equals(id).count(), [id]) ?? 0;
   const [renaming, setRenaming] = useState(false);
   const [name, setName] = useState('');
   const [filter, setFilter] = useState('');
@@ -94,6 +95,11 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
           <CurveAxis end={outlook.end} />
           <p className="pb-4 text-sm text-muted">Jede Linie ist eine Karte: je flacher, desto sicherer.</p>
         </>
+      )}
+      {toCheck > 0 && (
+        <SecondaryButton className="mb-3 w-full" onClick={() => navigate({ name: 'review', deckId: id })}>
+          {toCheck === 1 ? '1 Karte prüfen' : `${toCheck} Karten prüfen`}
+        </SecondaryButton>
       )}
       {/* The plan picks what helps most; going through everything stays the learner's own call. */}
       {round && (
