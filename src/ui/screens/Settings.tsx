@@ -148,7 +148,7 @@ export function Settings({ route }: { route: Route }) {
           <input
             ref={fileRef}
             type="file"
-            accept="application/json,.json"
+            accept="application/json,.json,text/plain,.txt"
             className="hidden"
             onChange={(e) => {
               const f = e.target.files?.[0];

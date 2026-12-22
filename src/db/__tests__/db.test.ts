@@ -76,6 +76,15 @@ describe('Reviews + Backup (§7)', () => {
     expect(await getSettings()).toMatchObject({ studyCue: 'In der Bahn', studyCueAsked: true });
   });
 
+  it('restores its part of a common backup (Tresor), refuses one without it', async () => {
+    await createDeck('Physik', 'mint');
+    const common = `{"format":"tresor-sicherung","version":1,"apps":{"recall":${await exportBackup()}}}`;
+    await db.decks.clear();
+    expect(await restoreBackup(common)).toMatchObject({ ok: true, decks: 1 });
+    expect((await restoreBackup('{"format":"tresor-sicherung","version":1,"apps":{}}')).ok).toBe(false);
+    expect(await db.decks.count()).toBe(1);
+  });
+
   it('rejects foreign files without touching data', async () => {
     await createDeck('Bleibt', 'theorie');
     const res = await restoreBackup('{"hello":1}');

@@ -167,6 +167,9 @@ export async function restoreBackup(json: string): Promise<RestoreResult> {
   let raw: unknown;
   try {
     raw = JSON.parse(json);
+    // One file for all own apps (Tresor): take Recall's part.
+    const common = raw as { format?: string; apps?: { recall?: unknown } } | null;
+    if (common?.format === 'tresor-sicherung') raw = common.apps?.recall;
   } catch {
     return { ok: false, error: NOT_A_BACKUP };
   }
