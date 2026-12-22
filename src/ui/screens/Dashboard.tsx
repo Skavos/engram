@@ -185,12 +185,13 @@ export function Dashboard({ route }: { route: Route }) {
                     </>
                   )}
                   {/* Always in reach, also with many decks, hints or a small phone. */}
-                  <div className="sticky bottom-[calc(4.25rem+1px+var(--edge-nav))] -mx-6 -mb-6 bg-tone px-6 pb-6 pt-3">
-                    <p className="value">
-                      {chosen.kind === 'goal'
-                        ? `Nächste Runde: etwa ${chosen.minutes} Min.`
-                        : `${chosen.kind === 'extra' ? 'Extra: ' : ''}${chosen.count} ${chosen.count === 1 ? 'Karte' : 'Karten'}, etwa ${durationText(chosen.minutes)}`}
-                    </p>
+                  <div className="sticky bottom-[calc(68px+1px+var(--edge-nav))] -mx-6 -mb-6 bg-tone px-6 pb-6 pt-3">
+                    {/* The next recommended round says its minutes on the button, right where they count. */}
+                    {chosen.kind !== 'goal' && (
+                      <p className="value">
+                        {`${chosen.kind === 'extra' ? 'Extra: ' : ''}${chosen.count} ${chosen.count === 1 ? 'Karte' : 'Karten'}, etwa ${durationText(chosen.minutes)}`}
+                      </p>
+                    )}
                     <p className="min-h-5 text-sm text-muted">
                       {chosen.kind === 'all' ? (
                         chosen.round?.started ? 'Der Rest deiner Runde.' : 'Müsste alles sitzen. Zur Sicherheit nochmal?'
@@ -212,7 +213,7 @@ export function Dashboard({ route }: { route: Route }) {
                       className="mt-4 w-full"
                       onClick={() => navigate({ name: 'sprint', deckId: chosen.deck.id, kind: chosen.kind })}
                     >
-                      {chosen.kind === 'goal' ? 'Runde starten' : chosen.kind === 'all' ? (chosen.round?.started ? 'Weiter durchgehen' : 'Alle durchgehen') : 'Extra-Runde starten'}
+                      {chosen.kind === 'goal' ? `Runde starten (${chosen.minutes} Min.)` : chosen.kind === 'all' ? (chosen.round?.started ? 'Weiter durchgehen' : 'Alle durchgehen') : 'Extra-Runde starten'}
                     </StartButton>
                     {chosen.kind !== 'all' && chosen.round && (
                       <SecondaryButton

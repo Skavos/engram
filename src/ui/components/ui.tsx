@@ -260,19 +260,19 @@ export function Page({
                     key={n.label}
                     href={href(n.route)}
                     aria-current={active ? 'page' : undefined}
-                    className={`flex min-h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 text-xs transition-colors duration-150 ${
+                    className={`flex min-h-[64px] min-w-0 flex-1 flex-col items-center justify-center gap-[4px] text-[length:min(0.8125rem,3.8vw)] transition-colors duration-150 ${
                       active ? 'font-semibold text-ink' : 'text-muted'
                     }`}
                   >
                     <span
-                      className={`flex h-8 w-14 items-center justify-center rounded-xl transition-colors duration-150 ${
+                      className={`flex h-[32px] w-[56px] items-center justify-center rounded-xl transition-colors duration-150 ${
                         active ? 'bg-accent-soft' : ''
                       }`}
                     >
                       {n.icon}
                     </span>
-                    {/* Large system font: long labels hyphenate instead of pushing the page sideways. */}
-                    <span className="max-w-full px-0.5 text-center leading-tight break-words hyphens-auto">{n.label}</span>
+                    {/* Large system font: the labels stop growing where four of them still fit side by side. */}
+                    <span className="max-w-full text-center leading-tight break-words hyphens-auto">{n.label}</span>
                   </a>
                 );
               })}
