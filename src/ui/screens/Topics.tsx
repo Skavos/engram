@@ -48,7 +48,7 @@ export function Topics({ route, deckId }: { route: Route; deckId: string }) {
   if (!deck || cards.length === 0) {
     return (
       <Page route={route}>
-        <Header title="Themen ordnen" back={deck ? { name: 'deck', id: deckId } : { name: 'decks' }} />
+        <Header title="Themen zuordnen" back={deck ? { name: 'deck', id: deckId } : { name: 'decks' }} />
         <p className="mt-8 text-muted">{deck ? 'Hier sind noch keine Karten.' : 'Dieses Fach gibt es nicht mehr.'}</p>
       </Page>
     );
@@ -58,7 +58,7 @@ export function Topics({ route, deckId }: { route: Route; deckId: string }) {
   const footer = plan ? (
     <div>
       <PrimaryButton className="w-full" onClick={() => void setTopics(plan.topics).then(() => navigate({ name: 'deck', id: deckId }))}>
-        So ordnen
+        So übernehmen
       </PrimaryButton>
       <QuietButton className="mt-1 w-full" onClick={() => navigate({ name: 'deck', id: deckId })}>
         Alles lassen
@@ -67,7 +67,7 @@ export function Topics({ route, deckId }: { route: Route; deckId: string }) {
   ) : way === 'chat' ? (
     chat.footer
   ) : gemini.busy ? (
-    gemini.waiting('Gemini ordnet, meist unter einer Minute.')
+    gemini.waiting('Gemini liest, meist unter einer Minute.')
   ) : (
     <PrimaryButton className="w-full" onClick={() => void gemini.ask()}>
       Themen vorschlagen
@@ -77,7 +77,7 @@ export function Topics({ route, deckId }: { route: Route; deckId: string }) {
   return (
     <Page route={route} tone={toneOf(deck)} footer={footer}>
       <Slab className="pb-5">
-        <Header title="Themen ordnen" back={{ name: 'deck', id: deckId }} />
+        <Header title="Themen zuordnen" back={{ name: 'deck', id: deckId }} />
         <p className="mt-4 text-sm text-muted">{deck.name}</p>
         <p className="headline">
           {plan ? `${plan.topics.length} ${plan.topics.length === 1 ? 'Thema' : 'Themen'}` : `${cards.length} ${cards.length === 1 ? 'Karte' : 'Karten'}`}

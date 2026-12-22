@@ -49,6 +49,7 @@ export function Import({ route, deckId }: { route: Route; deckId?: string }) {
 
   const target = decks?.some((d) => d.id === picked) ? picked : decks?.length === 1 ? decks[0]!.id : undefined;
   const toDrafts = async (cards: ImportCard[]) => {
+    if (cards.length === 0) return setErrors(['Die KI hat nichts gefunden, was noch fehlt.']);
     const { added } = await addDrafts(target!, cards);
     if (added === 0) return setErrors([cards.length === 1 ? 'Diese Karte hast du schon.' : 'Diese Karten hast du alle schon.']);
     setMaterial(NO_MATERIAL);
@@ -57,17 +58,24 @@ export function Import({ route, deckId }: { route: Route; deckId?: string }) {
 
   const back: Route = deckId ? { name: 'deck', id: deckId } : { name: 'home' };
   const deck = decks?.find((d) => d.id === target);
-  // Topics from cards and from what still waits, so several imports end up under the same names.
-  const topics = useLiveQuery(
-    async () => (target ? knownTopics([...(await db.cards.where('deckId').equals(target).toArray()), ...(await db.drafts.where('deckId').equals(target).toArray())]) : []),
-    [target],
-  );
-  const prompt = importPrompt(deck?.kind, topics);
+  // Cards and what still waits: several imports then use the same topics and nothing comes twice.
+  const have =
+    useLiveQuery(
+      async () =>
+        target
+          ? [...(await db.cards.where('deckId').equals(target).sortBy('createdAt')), ...(await db.drafts.where('deckId').equals(target).sortBy('importedAt')).filter((d) => !d.revises)]
+          : [],
+      [target],
+    ) ?? [];
+  const topics = knownTopics(have).length;
+  const prompt = importPrompt(deck?.kind, have);
+  const inside = topics > 1 ? `Deine Karten und ${topics} Themen` : 'Deine Karten';
+  const parse = (raw: string) => parseImport(raw, { allowEmpty: have.length > 0 });
   const chat = useChat({
     place: 'import',
     prompt: prompt + OWN_WORDS,
-    parse: parseImport,
-    hint: 'Füg den Prompt in Claude oder Gemini ein und häng Folien, Mitschrift oder Skript an. Die Antwort fügst du dann hier ein.',
+    parse,
+    hint: `${have.length > 0 ? `${inside} stehen schon im Prompt, damit nichts doppelt kommt. ` : ''}Füg ihn in Claude oder Gemini ein und häng Folien, Mitschrift oder Skript an.`,
     attach: 'Kopiert. Im Chat einfügen, Dateien anhängen und dazuschreiben oder sprechen, was neu oder wichtig ist. Dann die Antwort hier einfügen.',
     onCards: toDrafts,
     onProblem: setErrors,
@@ -75,7 +83,7 @@ export function Import({ route, deckId }: { route: Route; deckId?: string }) {
     check: () => (target ? null : NO_DECK),
   });
 
-  const gemini = useGemini({ settings, prompt, parse: parseImport, onItems: toDrafts, onProblem: setErrors });
+  const gemini = useGemini({ settings, prompt, parse, onItems: toDrafts, onProblem: setErrors });
 
   if (!decks || !settings || cardCount === undefined) return <Page route={route}>{null}</Page>;
 

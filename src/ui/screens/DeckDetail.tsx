@@ -79,9 +79,9 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
               },
               ...(active > 0
                 ? [
-                    { label: 'Abdeckung prüfen', onSelect: () => navigate({ name: 'check', deckId: id }) },
+                    { label: 'Fehlende Karten finden', onSelect: () => navigate({ name: 'check', deckId: id }) },
                     { label: 'Karten verbessern', onSelect: () => navigate({ name: 'improve', deckId: id }) },
-                    { label: 'Themen ordnen', onSelect: () => navigate({ name: 'topics', deckId: id }) },
+                    { label: 'Themen zuordnen', onSelect: () => navigate({ name: 'topics', deckId: id }) },
                   ]
                 : []),
               {
@@ -215,7 +215,7 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
         <>
           {!searching && (cards?.length ?? 0) > FEW && (
             <Link to={{ name: 'topics', deckId: id }} className={`${noticeAction} mt-2`}>
-              Nach Themen ordnen
+              Nach Themen zuordnen
             </Link>
           )}
           <CardList cards={shown} topics />

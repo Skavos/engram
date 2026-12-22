@@ -8,7 +8,9 @@ import { roundLabel } from '../labels';
 import { plainPreview } from '../markdown';
 import { deckRound } from '../plan';
 import { navigate } from '../router';
-import { Link, noticeAction, Row, SecondaryButton } from './ui';
+import { setTopics } from '../../db/repo';
+import { TopicInput } from './TopicInput';
+import { Link, noticeAction, QuietButton, Row, SecondaryButton } from './ui';
 import { WeightDots } from './WeightDots';
 
 export function CardList({ cards, topics }: { cards: Card[]; /** Name the topic of each card. */ topics?: boolean }) {
@@ -34,7 +36,7 @@ export function CardList({ cards, topics }: { cards: Card[]; /** Name the topic 
 function stateOf(g: TopicGroup<Card>): string {
   const active = g.cards.filter((c) => !c.suspended);
   if (active.length === 0) return 'ausgesetzt';
-  if (active.every((c) => isNew(c.fsrs))) return 'neu';
+  if (active.every((c) => isNew(c.fsrs))) return 'noch nicht gelernt';
   return `etwa ${Math.round((g.recall ?? 0) * 100)} % abrufbar`;
 }
 
@@ -53,15 +55,42 @@ export function TopicList({ deckId, groups }: { deckId: string; groups: TopicGro
           onToggle={() => setOpen((o) => (o === g.key ? null : g.key))}
         >
           {g.key ? (
-            <TopicRound deckId={deckId} topic={g.key} />
+            <>
+              <TopicRound deckId={deckId} topic={g.key} />
+              <Rename deckId={deckId} group={g} />
+            </>
           ) : (
             <Link to={{ name: 'topics', deckId }} className={noticeAction}>
-              Themen ordnen
+              Themen zuordnen
             </Link>
           )}
           <CardList cards={g.cards} />
         </Row>
       ))}
+    </div>
+  );
+}
+
+/** Another name for the topic; the name of an existing one puts the two together. */
+function Rename({ deckId, group }: { deckId: string; group: TopicGroup<Card> }) {
+  const [name, setName] = useState<string | null>(null);
+  if (name === null) {
+    return (
+      <button type="button" className={noticeAction} onClick={() => setName(group.name)}>
+        Thema umbenennen
+      </button>
+    );
+  }
+  const save = () => void setTopics([{ name, ids: group.cards.map((c) => c.id) }]).then(() => setName(null));
+  return (
+    <div className="fade-in mt-4">
+      <TopicInput deckId={deckId} value={name} onChange={setName} />
+      <div className="mt-3 flex gap-2">
+        <SecondaryButton className="flex-1" disabled={!name.trim()} onClick={save}>
+          Speichern
+        </SecondaryButton>
+        <QuietButton onClick={() => setName(null)}>Abbrechen</QuietButton>
+      </div>
     </div>
   );
 }

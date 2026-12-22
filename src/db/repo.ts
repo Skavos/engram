@@ -63,7 +63,7 @@ export async function deleteDeck(id: string): Promise<void> {
   });
 }
 
-/** „Themen ordnen“: only the topic changes, everything else about the cards stays. */
+/** „Themen zuordnen“: only the topic changes, everything else about the cards stays. */
 export async function setTopics(topics: ReadonlyArray<{ name: string; ids: readonly string[] }>): Promise<void> {
   await db.transaction('rw', db.cards, async () => {
     for (const t of topics) await db.cards.where('id').anyOf([...t.ids]).modify({ topic: t.name });
@@ -249,6 +249,11 @@ export async function addDrafts(deckId: string, items: AnswerCard[], now = new D
       if (!topics.has(id)) topics.set(id, knownTopics([...cards, ...waiting].filter((c) => c.deckId === id)));
       return topics.get(id)!;
     };
+    const topicFor = (id: string, wanted?: string) => {
+      const topic = sameTopic(wanted, topicsOf(id));
+      if (topic && !topicsOf(id).includes(topic)) topicsOf(id).push(topic); // the rest of the answer follows it
+      return topic;
+    };
     const have = new Set(cards.map((c) => c.deckId + sameKey(c)));
     // The same answer pasted twice: what waits is replaced, so the deck chosen last counts.
     const waitingByText = new Map(waiting.filter((d) => !d.revises).map((d) => [sameKey(d), d.id]));
@@ -277,7 +282,7 @@ export async function addDrafts(deckId: string, items: AnswerCard[], now = new D
         front: it.front,
         back: it.back,
         source: it.source,
-        topic: sameTopic(it.topic, topicsOf(it.deckId)),
+        topic: topicFor(it.deckId, it.topic),
         ...typeFields(it.type, it.steps),
         importedAt: new Date(now.getTime() + drafts.length), // keeps import order
       });
@@ -375,8 +380,15 @@ export async function acceptDraft(draft: DraftCard, weight: Weight, explanation?
   });
 }
 
-export async function updateDraft(id: string, patch: Partial<Pick<DraftCard, 'front' | 'back' | 'steps' | 'topic'>>): Promise<void> {
+export async function updateDraft(id: string, patch: Partial<Pick<DraftCard, 'front' | 'back' | 'steps'>>): Promise<void> {
   await db.drafts.update(id, patch);
+}
+
+/** Gives waiting cards another topic, all of a new one at once. */
+export async function setDraftTopic(ids: readonly string[], topic: string | undefined): Promise<void> {
+  await db.transaction('rw', db.drafts, async () => {
+    for (const id of ids) await db.drafts.update(id, { topic });
+  });
 }
 
 /** What a decision in „Prüfen“ changed. */

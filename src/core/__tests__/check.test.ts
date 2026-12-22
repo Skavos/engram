@@ -20,7 +20,7 @@ const card = (n: number, over: Partial<Card> = {}): Card => ({
 });
 const deck = { name: 'Nudges', kind: 'theorie' as const };
 
-describe('Abdeckung prüfen: Prompt', () => {
+describe('Fehlende Karten finden: Prompt', () => {
   it('shows every card, so nothing that exists is reported as a gap', () => {
     const p = checkPrompt(deck, [card(1), card(2, { suspended: true }), card(3, { front: 'Was? ![](<a.png>)' })], [{ front: 'Wartet', back: 'x' }], ['Framing']);
     for (const t of [s(1), s(2), s(3), '"pausiert":true', 'Was? [Bild]', '"front":"Wartet"', '„Framing“']) expect(p).toContain(t);
@@ -36,7 +36,7 @@ describe('Abdeckung prüfen: Prompt', () => {
   });
 });
 
-describe('Abdeckung prüfen: Antwort', () => {
+describe('Fehlende Karten finden: Antwort', () => {
   const learned = card(2, { fsrs: { ...newFsrsCard(T0), reps: 5 } });
   const cards = [card(1), learned, card(3), card(4), card(5, { suspended: true }), card(6, { deckId: 'anders' })];
   const read = (entries: Parameters<typeof readCheck>[0]) => readCheck(entries, cards, 'd');

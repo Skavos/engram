@@ -1,3 +1,5 @@
+import { topicKey, topicName, withoutPictures } from './topics';
+
 /**
  * Rules shared by the prompts that read lecture material. A script is far longer than what was taught,
  * so the prompt has to say what counts – otherwise a model takes every footnote for a gap.
@@ -31,5 +33,23 @@ export function topicRules(topics: readonly string[]): string {
   return `${base} Diese Themen gibt es schon: ${topics
     .slice(0, MAX_TOPICS)
     .map((t) => `„${t}“`)
-    .join(', ')}. Passt eines davon, übernimm es wörtlich. Ein neues nur, wenn keines passt.`;
+    .join(', ')}. Geh sie zuerst durch. Gehört die Karte zu einem davon, übernimm den Namen genau so, auch wenn du oder das Material es anders nennen würdest. Ein neues Thema nur, wenn der Stoff zu keinem gehört oder ich es dazuschreibe.`;
+}
+
+const MAX_KNOWN = 500;
+
+/** What the deck already asks for, by topic: a second import then only adds what is new. */
+export function knownCards(cards: ReadonlyArray<{ front: string; topic?: string }>): string {
+  if (cards.length === 0) return '';
+  const byTopic = new Map<string, { name: string; fronts: string[] }>();
+  for (const c of cards.slice(-MAX_KNOWN)) {
+    const key = topicKey(c.topic);
+    const g = byTopic.get(key) ?? { name: topicName(c.topic ?? '') || 'Ohne Thema', fronts: [] };
+    const front = withoutPictures(c.front).replace(/\s+/g, ' ');
+    g.fronts.push(`- ${front.length > 120 ? `${front.slice(0, 120)}…` : front}`);
+    byTopic.set(key, g);
+  }
+  return `Diese Fragen habe ich schon. Was sie abfragen, lässt du weg, auch wenn du es anders formulieren würdest. Schreib nur Karten zu dem, was noch fehlt. Fehlt nichts, antworte mit [].
+
+${[...byTopic.values()].map((g) => `${g.name}:\n${g.fronts.join('\n')}`).join('\n\n')}`;
 }

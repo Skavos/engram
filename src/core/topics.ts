@@ -3,7 +3,7 @@ import { meanRetention } from './stats';
 import type { Card } from './types';
 
 /**
- * Topics keep a big deck readable (§10). They come from the import, from Anki or from „Themen ordnen“;
+ * Topics keep a big deck readable (§10). They come from the import, from Anki or from „Themen zuordnen“;
  * a different spelling is still the same topic.
  */
 export const topicKey = (t?: string): string => (t ?? '').normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -50,10 +50,23 @@ export function knownTopics(cards: ReadonlyArray<{ topic?: string }>): string[] 
 export function sameTopic(topic: string | undefined, known: readonly string[]): string | undefined {
   const key = topicKey(topic);
   if (!key) return undefined;
-  return known.find((k) => topicKey(k) === key) ?? topic!.trim();
+  const same = known.find((k) => topicKey(k) === key);
+  if (same) return same;
+  // „Heuristik“, „Heuristiken“ and „Framing-Effekte“, „Framing Effekt“ – only if there is no doubt which one.
+  const loose = looseKey(topic!);
+  const close = known.filter((k) => looseKey(k) === loose);
+  return close.length === 1 ? close[0] : topic!.trim();
 }
 
-/* ---------- „Themen ordnen“ ---------- */
+const looseKey = (t: string): string =>
+  topicKey(t)
+    .replaceAll('&', ' und ')
+    .split(/[^\p{L}\p{N}+#]+/u)
+    .filter(Boolean)
+    .map((w) => (w.length > 5 ? w.replace(/(en|er|e|n|s)$/, '') : w))
+    .join(' ');
+
+/* ---------- „Themen zuordnen“ ---------- */
 
 /** A picture's file name says nothing to a model. */
 export const withoutPictures = (t: string): string => t.replace(/!\[[^\]]*\]\((?:<[^>]*>|[^)]*)\)/g, '[Bild]').trim();

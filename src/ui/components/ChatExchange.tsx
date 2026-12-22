@@ -109,7 +109,8 @@ export function useChat<T>({
     setNow({ place, at: Date.now(), cards: [] }); // a new prompt starts a new answer
   };
   const submit = async (text: string) => {
-    if (text.trim() === prompt.trim()) return onProblem(['Das ist noch der Prompt. Kopier im Chat die Antwort.']);
+    // Also with own hints typed behind it: the example in it would pass for a card.
+    if (text.includes(prompt.slice(0, 80))) return onProblem(['Das ist noch der Prompt. Kopier im Chat die Antwort.']);
     const r = parse(text);
     if (!r.ok) {
       onProblem(r.errors);

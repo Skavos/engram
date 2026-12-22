@@ -4,7 +4,7 @@ import { topicName, withoutPictures } from './topics';
 import type { Card, DeckKind, Weight } from './types';
 
 /**
- * „Abdeckung prüfen“: the material and all cards of a deck go to a language model, which says what is
+ * „Fehlende Karten finden“: the material and all cards of a deck go to a language model, which says what is
  * missing, double or wrong. Everything it suggests is checked one by one like any AI card (§6.4).
  */
 

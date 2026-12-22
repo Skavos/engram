@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type DraftCard } from '../../db/db';
-import { acceptDraft, acceptRevision, discardDraft, dropDoubleDrafts, undoDecision, updateDraft, type Decision } from '../../db/repo';
+import { acceptDraft, acceptRevision, discardDraft, dropDoubleDrafts, undoDecision, setDraftTopic, updateDraft, type Decision } from '../../db/repo';
 import { BATCH } from '../../core/checking';
 import type { Weight } from '../../core/types';
 import { CardAnswer, CardPrompt } from '../components/CardFace';
 import { contentChanged } from '../../core/leech';
-import { topicName } from '../../core/topics';
+import { knownTopics, topicKey, topicName } from '../../core/topics';
 import { TopicInput } from '../components/TopicInput';
 import { CardSides } from '../components/CardSides';
 import { IndexCard, NameTab } from '../components/IndexCard';
@@ -193,7 +193,17 @@ function DraftView({
 }) {
   const [noteOpen, setNoteOpen] = useState(false);
   const [topicOpen, setTopicOpen] = useState(false);
-  const [topic, setTopic] = useState(draft.topic ?? '');
+  const [topic, setTopic] = useState('');
+  // A new topic may just be another name for one that exists: said here, and changed for all its cards at once.
+  const [topicIds, setTopicIds] = useState<string[]>([]);
+  const group = useLiveQuery(async () => {
+    const key = topicKey(draft.topic);
+    if (!key) return { isNew: false, ids: [draft.id] };
+    const known = knownTopics(await db.cards.where('deckId').equals(draft.deckId).toArray());
+    if (known.length === 0 || known.some((t) => topicKey(t) === key)) return { isNew: false, ids: [draft.id] };
+    const same = (await db.drafts.where('deckId').equals(draft.deckId).toArray()).filter((d) => !d.revises && topicKey(d.topic) === key);
+    return { isNew: true, ids: same.map((d) => d.id) };
+  }, [draft.id, draft.topic, draft.deckId]);
   const [note, setNote] = useState('');
   const [editing, setEditing] = useState(false);
   // undefined while loading, null: there is no old card (any more) – then this is simply a new one.
@@ -302,15 +312,26 @@ function DraftView({
       </IndexCard>
       {!editing && old && <Before draft={draft} old={old} />}
       {!editing && old === null && (
-        <Row small name="Thema" value={topicOpen ? '' : topicName(topic) || 'keins'} open={topicOpen} onToggle={() => setTopicOpen((o) => !o)}>
+        <Row
+          small
+          name="Thema"
+          value={topicOpen ? '' : `${topicName(draft.topic ?? '') || 'keins'}${group?.isNew ? ', neu' : ''}`}
+          open={topicOpen}
+          onToggle={() => {
+            setTopicIds(group?.ids ?? [draft.id]);
+            setTopic(draft.topic ?? '');
+            setTopicOpen((o) => !o);
+          }}
+        >
           <TopicInput
             deckId={draft.deckId}
             value={topic}
             onChange={(t) => {
               setTopic(t);
-              void updateDraft(draft.id, { topic: t.trim() || undefined });
+              void setDraftTopic(topicIds, t.trim() || undefined);
             }}
           />
+          {topicIds.length > 1 && <p className="mt-2 text-sm text-muted">Gilt für alle {topicIds.length} neuen Karten mit diesem Thema.</p>}
         </Row>
       )}
       {!editing && old === null && (

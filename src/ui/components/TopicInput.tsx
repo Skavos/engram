@@ -1,21 +1,23 @@
-import { useId } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
-import { knownTopics } from '../../core/topics';
-import { inputClass } from './ui';
+import { knownTopics, topicKey, topicName } from '../../core/topics';
+import { Chip, inputClass } from './ui';
 
-/** Offers the topics the deck already has, so the same one is not written in two ways. */
+/** Topics the deck already has are one tap; a new one is typed. */
 export function TopicInput({ deckId, value, onChange }: { deckId: string; value: string; onChange: (v: string) => void }) {
-  const list = useId();
-  const topics = useLiveQuery(async () => knownTopics(await db.cards.where('deckId').equals(deckId).toArray()), [deckId]) ?? [];
+  const topics = useLiveQuery(async () => knownTopics(await db.cards.where('deckId').equals(deckId).sortBy('createdAt')), [deckId]) ?? [];
   return (
     <>
-      <input aria-label="Thema" list={list} className={inputClass} value={value} onChange={(e) => onChange(e.target.value)} />
-      <datalist id={list}>
-        {topics.map((t) => (
-          <option key={t} value={t} />
-        ))}
-      </datalist>
+      {topics.length > 0 && (
+        <div className="mb-3 flex flex-wrap gap-2">
+          {topics.map((t) => (
+            <Chip key={t} active={topicKey(t) === topicKey(value)} onClick={() => onChange(t)}>
+              {topicName(t)}
+            </Chip>
+          ))}
+        </div>
+      )}
+      <input aria-label="Thema" className={inputClass} placeholder="Neues Thema" value={value} onChange={(e) => onChange(e.target.value)} />
     </>
   );
 }

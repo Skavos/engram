@@ -1,6 +1,6 @@
 import type { Overview } from '../core/check';
 
-/** The last „Abdeckung prüfen“ of a deck. Only a look back, so it is not part of the backup. */
+/** The last „Fehlende Karten finden“ of a deck. Only a look back, so it is not part of the backup. */
 export interface StoredOverview extends Overview {
   at: number;
 }

@@ -9,7 +9,7 @@ import { beginRound } from '../../ui/round';
 import { exportBackup, restoreBackup } from '../backup';
 import { db } from '../db';
 import { importPrompt, IMPORT_PROMPT, parseCheck, parseImport, parseTopics } from '../importSchema';
-import { acceptDraft, acceptRevision, addDrafts, createCard, createDeck, dropDoubleDrafts, recordReview, setSuspended, setTopics, undoDecision } from '../repo';
+import { acceptDraft, acceptRevision, addDrafts, createCard, createDeck, dropDoubleDrafts, recordReview, setDraftTopic, setSuspended, setTopics, undoDecision } from '../repo';
 
 beforeEach(async () => {
   const store = new Map<string, string>();
@@ -88,15 +88,31 @@ it('one topic can be gone through on its own, without starting the round through
 });
 
 it('the import prompt keeps the template and adds the topics in use', () => {
-  const p = importPrompt('theorie', ['Framing', 'Sludge']);
+  const p = importPrompt('theorie', [{ front: 'Was ist Framing?', topic: 'Framing' }, { front: 'Zeig ![](<herz.png>)', topic: 'framing' }, { front: 'Was ist Sludge?', topic: 'Sludge' }]);
   expect(p.startsWith(IMPORT_PROMPT)).toBe(true);
   expect(p).toContain('„Framing“, „Sludge“');
   expect(p).toContain('"importance"');
+  expect(p).toContain('Framing:\n- Was ist Framing?\n- Zeig [Bild]\n\nSludge:\n- Was ist Sludge?');
+  expect(importPrompt('theorie')).not.toContain('Diese Fragen habe ich schon');
+});
+
+it('topics named almost the same end up as one, also within one answer; a new one can be changed for all its cards', async () => {
+  const deck = await createDeck('Nudges', 'theorie');
+  await createCard({ deckId: deck.id, front: 'a', back: 'b', topic: 'Heuristiken', weight: 1 });
+  await addDrafts(deck.id, [
+    { front: '1', back: 'x', topic: 'Heuristik' },
+    { front: '2', back: 'x', topic: 'Anwendungsfall' },
+    { front: '3', back: 'x', topic: 'Anwendungsfälle' },
+    { front: '4', back: 'x', topic: 'Anwendungsfalls' },
+  ]);
+  expect((await drafts()).map((d) => d.topic)).toEqual(['Heuristiken', 'Anwendungsfall', 'Anwendungsfälle', 'Anwendungsfall']);
+  await setDraftTopic((await drafts()).slice(1).map((d) => d.id), 'Heuristiken');
+  expect(new Set((await drafts()).map((d) => d.topic))).toEqual(new Set(['Heuristiken']));
 });
 
 it('reads what models get slightly wrong, and tells the answers apart', () => {
   expect(parseImport('[{"front":"a","back":"b","importance":7}]')).toMatchObject({ ok: true, cards: [{ front: 'a' }] });
-  expect(parseImport('[{"overview": []}]')).toMatchObject({ ok: false, errors: [expect.stringContaining('Abdeckung prüfen')] });
+  expect(parseImport('[{"overview": []}]')).toMatchObject({ ok: false, errors: [expect.stringContaining('Fehlende Karten finden')] });
   expect(parseCheck('Hier:\n```json\n[{"overview":[{"topic":"A","state":"gut"}]},{"id":"12345678","same":"87654321"}')).toMatchObject({ ok: true, cut: true, cards: [{ read: [] }, { same: '87654321' }] });
   expect(parseCheck('[{"id":"12345678"}]').ok).toBe(false);
   expect(parseTopics('[{"topic":"A","cards":["1"]}]')).toEqual({ ok: true, cards: [{ topic: 'A', cards: ['1'] }] });

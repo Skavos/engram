@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { CheckEntry } from '../core/check';
-import { IMPORTANCE_RULES, MATERIAL_RULES, topicRules } from '../core/material';
-import type { TopicAnswer } from '../core/topics';
+import { IMPORTANCE_RULES, knownCards, MATERIAL_RULES, topicRules } from '../core/material';
+import { knownTopics, type TopicAnswer } from '../core/topics';
 
 /** §4 prompt template – shown with a copy button on „Karten importieren“. */
 export const IMPORT_PROMPT = `Erstelle aus dem angehängten Material Lernkarten als JSON-Array.
@@ -21,8 +21,9 @@ Zusätzlich zwei weitere Kartentypen (für Mathe/Informatik), gemischt mit den n
 2. „Lösungsweg“ (einige wenige, nur wo das Material einen Rechenweg zeigt): {"type": "steps", "front": "<Aufgabe>", "steps": ["Schritt 1", "Schritt 2", "…", "letzter Schritt"], "back": "<Kernidee in 1 Satz>", "source": {...}, "topic": "..."}
    3–6 Schritte, jeder Schritt eine Zeile mit LaTeX ($...$).`;
 
-/** What a script does not say by itself: what counts, how topics are called, how important a card is. */
-export function importPrompt(deckKind: 'theorie' | 'mint' | undefined, topics: readonly string[] = []): string {
+/** What a script does not say by itself: what counts, how topics are called, how important a card is, what is there already. */
+export function importPrompt(deckKind: 'theorie' | 'mint' | undefined, have: ReadonlyArray<{ front: string; topic?: string }> = []): string {
+  const known = knownCards(have);
   return `${IMPORT_PROMPT}${deckKind === 'mint' ? `\n${MINT_PROMPT_ADDON}` : ''}
 
 ${MATERIAL_RULES}
@@ -30,8 +31,8 @@ ${MATERIAL_RULES}
 Außerdem:
 - Geh den Prüfungsstoff Abschnitt für Abschnitt bis zum Ende durch und lass nichts davon aus. Jeder Inhalt bekommt genau eine Karte.
 - Jede Karte bekommt zusätzlich "importance" (1, 2 oder 3) und, wo nötig, "why".
-${topicRules(topics)}
-${IMPORTANCE_RULES}`;
+${topicRules(knownTopics(have))}
+${IMPORTANCE_RULES}${known && `\n\n${known}`}`;
 }
 
 const text = (label: string) =>
@@ -155,11 +156,11 @@ function parseList<T>(raw: string, { schema, isEntry, noun, allowEmpty }: ParseO
 /** `allowEmpty`: an answer to „Karten verbessern“ may say that nothing needs to change. */
 export function parseImport(raw: string, { allowEmpty = false } = {}): ParseResult {
   // Easily mixed up after a while in the chat; „front fehlt“ would not help.
-  if (/"overview"\s*:/.test(raw)) return { ok: false, errors: ['Das ist die Antwort auf „Abdeckung prüfen“. Füg sie dort ein.'] };
+  if (/"overview"\s*:/.test(raw)) return { ok: false, errors: ['Das ist die Antwort auf „Fehlende Karten finden“. Füg sie dort ein.'] };
   return parseList(raw, { schema: importCardSchema, isEntry: (o) => 'front' in o, noun: 'Karte', allowEmpty });
 }
 
-/* ---------- „Abdeckung prüfen“ and „Themen ordnen“ ---------- */
+/* ---------- „Fehlende Karten finden“ and „Themen zuordnen“ ---------- */
 
 const overviewSchema = z.object({
   overview: z.array(

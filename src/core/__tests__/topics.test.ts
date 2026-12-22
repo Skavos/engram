@@ -25,6 +25,12 @@ describe('Themen', () => {
     expect(known).toEqual(['Heuristiken', 'Framing']);
     expect(sameTopic(' HEURISTIKEN', known)).toBe('Heuristiken');
     expect(sameTopic('Neu', known)).toBe('Neu');
+    expect(sameTopic('Heuristik', known)).toBe('Heuristiken');
+    expect(sameTopic('Framing Effekt', ['Framing-Effekte'])).toBe('Framing-Effekte');
+    expect(sameTopic('Normen', ['Norm', 'Normalform'])).toBe('Norm');
+    expect(sameTopic('Framing-Effekte', known)).toBe('Framing-Effekte');
+    // Two that fit: better a new one than the wrong one.
+    expect(sameTopic('Effekts', ['Effekt', 'Effekte'])).toBe('Effekts');
     expect(sameTopic('  ', known)).toBeUndefined();
   });
 

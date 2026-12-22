@@ -51,8 +51,8 @@ export function Check({ route, deckId }: { route: Route; deckId: string }) {
     place: `check/${deckId}`,
     prompt: prompt + OWN_WORDS,
     parse: parseCheck,
-    hint: 'Füg den Prompt in Claude oder Gemini ein, deine Karten sind schon dabei. Häng Folien, Mitschrift und Skript an, am besten ein Kapitel nach dem anderen.',
-    attach: 'Kopiert. Im Chat einfügen, Dateien anhängen und dazuschreiben oder sprechen, was wichtig ist. Dann die Antwort hier einfügen.',
+    hint: 'Die KI vergleicht dein Material mit deinen Karten und schlägt vor, was fehlt. Füg den Prompt in Claude oder Gemini ein, deine Karten stehen schon drin.',
+    attach: 'Kopiert. Im Chat einfügen und Folien, Mitschrift und Skript anhängen, am besten ein Kapitel nach dem anderen. Dann die Antwort hier einfügen.',
     onLeave: () => navigate({ name: 'deck', id: deckId }),
     onCards: take,
     onProblem: setErrors,
@@ -63,7 +63,7 @@ export function Check({ route, deckId }: { route: Route; deckId: string }) {
   if (!deck) {
     return (
       <Page route={route}>
-        <Header title="Abdeckung prüfen" back={{ name: 'decks' }} />
+        <Header title="Fehlende Karten finden" back={{ name: 'decks' }} />
         <p className="mt-8 text-muted">Dieses Fach gibt es nicht mehr.</p>
       </Page>
     );
@@ -80,12 +80,12 @@ export function Check({ route, deckId }: { route: Route; deckId: string }) {
           {checkLabel(drafts.length, BATCH)}
         </PrimaryButton>
         <QuietButton className="mt-1 w-full" onClick={again}>
-          Neu prüfen
+          Nochmal vergleichen
         </QuietButton>
       </div>
     ) : (
       <PrimaryButton className="w-full" onClick={again}>
-        Neu prüfen
+        Nochmal vergleichen
       </PrimaryButton>
     )
   ) : way === 'chat' ? (
@@ -94,7 +94,7 @@ export function Check({ route, deckId }: { route: Route; deckId: string }) {
     gemini.waiting('Gemini liest. Bei viel Material dauert das ein paar Minuten.')
   ) : (
     <PrimaryButton className="w-full" disabled={!hasMaterial(material)} onClick={() => void gemini.ask(material)}>
-      Abdeckung prüfen
+      Fehlende Karten finden
     </PrimaryButton>
   );
   const gaps = result?.topics.filter((t) => t.state !== 'gut').length ?? 0;
@@ -102,20 +102,20 @@ export function Check({ route, deckId }: { route: Route; deckId: string }) {
   return (
     <Page route={route} tone={toneOf(deck)} footer={footer}>
       <Slab className="pb-5">
-        <Header title="Abdeckung prüfen" back={{ name: 'deck', id: deckId }} />
+        <Header title="Fehlende Karten finden" back={{ name: 'deck', id: deckId }} />
         <p className="mt-4 text-sm text-muted">{deck.name}</p>
         <p className="headline">
           {!result
             ? `${cards.length} ${cards.length === 1 ? 'Karte' : 'Karten'}`
             : result.topics.length === 0
-              ? 'Geprüft'
+              ? 'Verglichen'
               : gaps === 0
-                ? 'Alles abgedeckt'
-                : `${result.topics.length - gaps} von ${result.topics.length} Themen`}
+                ? 'Nichts fehlt'
+                : `${gaps} von ${result.topics.length} Themen`}
         </p>
         {result && (
           <p className="mt-1 text-sm text-muted">
-            {gaps > 0 && 'vollständig abgedeckt, '}
+            {gaps > 0 && (gaps === 1 ? 'hat noch Lücken. ' : 'haben noch Lücken. ')}
             Stand {new Date(result.at).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })}
           </p>
         )}
@@ -133,7 +133,7 @@ export function Check({ route, deckId }: { route: Route; deckId: string }) {
   );
 }
 
-const STATE = { fehlt: 'fehlt', teilweise: 'teilweise', gut: 'abgedeckt' } as const;
+const STATE = { fehlt: 'fehlt ganz', teilweise: 'fehlt zum Teil', gut: 'alles da' } as const;
 const RANK = { fehlt: 0, teilweise: 1, gut: 2 } as const;
 
 function Result({ result }: { result: StoredOverview }) {
@@ -154,7 +154,7 @@ function Result({ result }: { result: StoredOverview }) {
       </ul>
       {result.read.length > 0 && (
         <section className="mt-6">
-          <h2 className="text-sm">Gelesen, laut KI</h2>
+          <h2 className="text-sm">Das hat die KI gelesen</h2>
           <ul className="mt-1 text-sm text-muted">
             {result.read.map((r, i) => (
               <li key={i} className="break-words">
