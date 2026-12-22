@@ -198,6 +198,23 @@ export async function recordReview(
 }
 
 /**
+ * Takes the last answer to a card back, as if it had not been given. `before`: the card as it was then;
+ * only the schedule is restored, texts edited since stay. False if the card or the answer is gone.
+ */
+export async function undoAnswer(before: Card, sessionId: string, lastActiveAt: Date | undefined): Promise<boolean> {
+  return db.transaction('rw', [db.cards, db.reviewLogs, db.settings], async () => {
+    const logs = await db.reviewLogs.where('cardId').equals(before.id).filter((l) => l.sessionId === sessionId).sortBy('id');
+    const last = logs.at(-1);
+    if (last?.id === undefined || !(await db.cards.get(before.id))) return false;
+    await db.reviewLogs.delete(last.id);
+    await db.cards.update(before.id, { fsrs: before.fsrs });
+    // Otherwise the first answer after a break, taken back, would end the gentle start.
+    await updateSettings({ lastActiveAt });
+    return true;
+  });
+}
+
+/**
  * An answer that says nothing about long-term memory (core/checking): learning time and the learning day
  * count, the schedule stays. Rating „Manual“ keeps it out of recall rate and parameter fitting.
  */

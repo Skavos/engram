@@ -7,14 +7,21 @@ import { openChats, resumeChat } from '../components/ChatExchange';
 import { AddButton, Chip, Header, Link, Menu, Notice, noticeAction, Page, Row, Slab } from '../components/ui';
 import { NewDeckForm } from './Decks';
 
-type Way = 'import' | 'cardNew';
+type Way = 'import' | 'cardNew' | 'check' | 'improve';
 
 const WAYS: Array<{ way: Way; name: string; how: string }> = [
   { way: 'import', name: 'Aus Skript oder Folien', how: 'Claude oder Gemini macht Vorschläge' },
   { way: 'cardNew', name: 'Selbst schreiben', how: 'Frage, Lückentext oder Bild' },
 ];
 
+/** For decks that already have cards. They used to be findable only in the menu of a deck. */
+const EXISTING: Array<{ way: Way; name: string; how: string }> = [
+  { way: 'check', name: 'Fehlende Karten finden', how: 'Vergleicht ein Fach mit deinem Material' },
+  { way: 'improve', name: 'Karten verbessern', how: 'Formuliert unklare Karten um' },
+];
+
 const importPlace = 'import/';
+const isNewCard = (way: Way) => way === 'import' || way === 'cardNew';
 
 /**
  * Where every new card begins. Nothing is chosen in advance: which way, then which deck, and the
@@ -22,15 +29,15 @@ const importPlace = 'import/';
  */
 export function Create({ route, deckId }: { route: Route; deckId?: string }) {
   const data = useLiveQuery(async () => {
-    const [decks, drafts, cards] = await Promise.all([db.decks.orderBy('name').toArray(), db.drafts.toArray(), db.cards.count()]);
-    return { decks, waiting: drafts.filter((d) => !deckId || d.deckId === deckId).length, cards };
+    const [decks, drafts, cards] = await Promise.all([db.decks.orderBy('name').toArray(), db.drafts.toArray(), db.cards.filter((c) => !c.suspended).toArray()]);
+    return { decks, waiting: drafts.filter((d) => !deckId || d.deckId === deckId).length, cards: cards.length, filled: new Set(cards.map((c) => c.deckId)) };
   }, [deckId]);
   const [open, setOpen] = useState<Way | null>(null);
   const [adding, setAdding] = useState(false);
   const [chats] = useState(() => openChats(importPlace));
 
   if (!data) return <Page route={route}>{null}</Page>;
-  const { decks, waiting, cards } = data;
+  const { decks, waiting, cards, filled } = data;
   const deck = decks.find((d) => d.id === deckId);
   // Nothing to choose: the deck this was opened from, or the only one there is.
   const given = deck ?? (decks.length === 1 ? decks[0] : undefined);
@@ -91,7 +98,7 @@ export function Create({ route, deckId }: { route: Route; deckId?: string }) {
       </div>
 
       <div className="mt-3">
-        {WAYS.map(({ way, name, how }) => (
+        {[...WAYS, ...(deck ? (filled.has(deck.id) ? EXISTING : []) : filled.size > 0 ? EXISTING : [])].map(({ way, name, how }) => (
           <Row
             key={way}
             stacked
@@ -108,12 +115,12 @@ export function Create({ route, deckId }: { route: Route; deckId?: string }) {
               <NewDeckForm onDone={() => (setAdding(false), setOpen(null))} onCreated={(id) => go(way, id)} />
             ) : (
               <div className="flex flex-wrap gap-2" role="group" aria-label="Für welches Fach?">
-                {decks.map((d) => (
+                {decks.filter((d) => isNewCard(way) || filled.has(d.id)).map((d) => (
                   <Chip key={d.id} tone={toneOf(d)} onClick={() => go(way, d.id)}>
                     {d.name}
                   </Chip>
                 ))}
-                <AddButton onClick={() => setAdding(true)}>Neues Fach</AddButton>
+                {isNewCard(way) && <AddButton onClick={() => setAdding(true)}>Neues Fach</AddButton>}
               </div>
             )}
           </Row>

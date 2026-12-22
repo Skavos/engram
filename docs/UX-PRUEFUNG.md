@@ -79,3 +79,19 @@ der in den ersten 1,5 s absichtlich gedimmte Knopf „Lösung zeigen“. Behoben
 - Fließtext wuchs bei großer Systemschrift nicht mit (feste 16 px) → `1rem`; im Fach wird „Import“ nicht mehr abgeschnitten.
 - Fächer-Liste und Fach-Seite zählten ausgesetzte Karten verschieden → „15 Karten · 1 ausgesetzt“.
 - Backup-Hinweis sprach vom „letzten Backup“, auch wenn es noch keins gab.
+
+## Nachprüfung 22. Dezember 2026: „Wann höre ich auf, ab wann ist es extra?“
+
+Rückmeldung aus dem Alltag. Geprüft im Browser (412 × 892, 360 × 780, 360 × 640, 200 % Schrift, dunkel), dazu Tests.
+
+| Fund | Lösung |
+|---|---|
+| Der Rest des Tagesziels wurde berechnet, stand aber nirgends | „Empfohlen: noch 10 Min.“ mit Balken, auf Startseite und Abschluss gleich |
+| Extra-Runde sah aus wie Pflicht (gleicher gefüllter Knopf) | umrandet; darüber steht „Alles Weitere ist extra.“ und woraus die Runde besteht |
+| Im Fach gab es nur „Alle durchgehen“, die empfohlene Runde nur auf der Startseite | „Empfohlene Runde (5 Min.)“ zuerst |
+| Ein Vertipper beim Bewerten ließ sich nicht zurücknehmen und verschob die Karte um Wochen | Pfeil neben ⋯, auch auf dem Abschluss |
+| „Fehlende Karten finden“ und „Karten verbessern“ nur im Menü eines Fachs | auch unter „Erstellen“ |
+| „Kognitionspsycholog-ie“ in großer Schrift | Silbentrennung |
+| Auf 360 × 640 stand der Startknopf unter der Leiste | dort weichen Woche und Kartenzahl |
+
+Nicht geändert: „Einstellungen“ bleibt in der Leiste (gewohnter Ort, kein Problem beobachtet).

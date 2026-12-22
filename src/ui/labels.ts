@@ -1,4 +1,5 @@
 import type { Weight } from '../core/types';
+import type { DayGoal, ExtraMix } from './plan';
 
 /** One wording for weights everywhere (Prüfen, Editor, Kartenliste). */
 export const WEIGHT_LABEL: Record<Weight, string> = {
@@ -12,6 +13,26 @@ export const WEIGHT_HINT = 'Wichtigere Karten kommen früher und öfter dran, vo
 /** „28 Min.“, from an hour and a half on „2,5 Std.“. */
 export function durationText(minutes: number): string {
   return minutes < 90 ? `${minutes} Min.` : `${String(Math.round(minutes / 30) / 2).replace('.', ',')} Std.`;
+}
+
+const cardCount = (n: number) => (n === 1 ? '1 Karte' : `${n} Karten`);
+
+/** What is recommended today, as a title. */
+export function goalTitle(g: DayGoal): string {
+  if (g.reached && g.doneMinutes === 0) return 'Heute ist nichts empfohlen.';
+  if (g.reached) return `${g.doneMinutes} Min. gelernt${g.extraMinutes > 0 ? `, davon ${g.extraMinutes} extra` : ''}`;
+  return `Empfohlen: ${g.doneMinutes > 0 ? 'noch ' : ''}${g.leftMinutes} Min.`;
+}
+
+export function goalDetail(g: DayGoal): string {
+  if (!g.reached) return `Etwa ${cardCount(g.cards)}${g.fresh > 0 ? `, davon ${g.fresh} neu` : ''}`;
+  if (g.doneMinutes === 0) return 'Was du jetzt lernst, ist extra.';
+  return 'Das war das Empfohlene. Alles Weitere ist extra.';
+}
+
+/** „6 fällig, 3 neu, 1 vorgezogen“ */
+export function mixLabel(m: ExtraMix): string {
+  return [m.due && `${m.due} fällig`, m.fresh && `${m.fresh} neu`, m.early && `${m.early} vorgezogen`].filter(Boolean).join(', ');
 }
 
 /** The button for a round of cards accepted in „Prüfen“. */
@@ -42,6 +63,6 @@ const WORTH_NAMING = 5;
 export function forecastLabel({ withPlan, withoutReview }: { withPlan: number; withoutReview: number }): string {
   const [learned, left] = [Math.round(withPlan * 100), Math.round(withoutReview * 100)];
   return learned - left >= WORTH_NAMING
-    ? `Am Klausurtag abrufbar: mit Lernen etwa ${learned} %, ohne ${left} %`
-    : `Am Klausurtag etwa ${learned} % abrufbar`;
+    ? `Am Klausurtag abrufbar: mit Lernen etwa ${learned}\u00a0%, ohne\u00a0${left}\u00a0%`
+    : `Am Klausurtag etwa ${learned}\u00a0% abrufbar`;
 }

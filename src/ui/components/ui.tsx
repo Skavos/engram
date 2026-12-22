@@ -112,6 +112,18 @@ export function Menu({ items }: { items: Array<{ label: string; onSelect: () => 
   );
 }
 
+/** Takes the last step of a round back. Top right like the menu: rarely needed, but always in the same place. */
+export function UndoButton({ onClick, className = '' }: { onClick: () => void; className?: string }) {
+  return (
+    <button type="button" aria-label="Letzte Antwort zurücknehmen" onClick={onClick} className={`-mr-3 flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-muted ${className}`}>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M9 14L4 9l5-5" />
+        <path d="M4 9h10a6 6 0 0 1 0 12h-3" />
+      </svg>
+    </button>
+  );
+}
+
 export function Header({ title, back, onBack, menu }: { title?: string; back?: Route; /** Instead of opening `back`. */ onBack?: () => void; menu?: ReactNode }) {
   return (
     <header className="flex min-h-14 items-center gap-1 pt-2">
@@ -122,7 +134,7 @@ export function Header({ title, back, onBack, menu }: { title?: string; back?: R
           </svg>
         </a>
       ) : null}
-      <h1 className="value line-clamp-2 flex-1 !text-[1.375rem]">{title}</h1>
+      <h1 className="value line-clamp-2 flex-1 !text-[min(1.375rem,7.5vw)]">{title}</h1>
       {menu}
     </header>
   );
@@ -433,7 +445,7 @@ export function Notice({ children, action }: { children: ReactNode; action?: Rea
   );
 }
 
-export const noticeAction = 'inline-flex min-h-12 items-center text-sm text-ink underline underline-offset-4';
+export const noticeAction = 'inline-flex min-h-12 min-w-12 items-center text-sm text-ink underline underline-offset-4';
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (

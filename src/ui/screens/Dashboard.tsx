@@ -10,7 +10,7 @@ import { sayFailed } from '../components/Failed';
 import { useReturns } from '../returns';
 import type { Forecast } from '../../core/forecast';
 import { BATCH } from '../../core/checking';
-import { checkLabel, durationText, forecastLabel, roundLabel } from '../labels';
+import { checkLabel, durationText, forecastLabel, mixLabel, roundLabel } from '../labels';
 import { navigate, type Route } from '../router';
 import { Link, Notice, noticeAction, Page, PrimaryButton, QuietButton, SecondaryButton } from '../components/ui';
 import { examUnasked } from '../components/ExamRow';
@@ -18,6 +18,7 @@ import { CardBox } from '../components/CardBox';
 import { CurveAxis, Curves } from '../components/Curves';
 import { exampleCurve } from '../../core/curves';
 import { toneOf, TONES } from '../../core/tones';
+import { DayGoal } from '../components/DayGoal';
 import { WeekDots } from '../components/WeekDots';
 import { saveBackup } from '../backupFile';
 
@@ -79,17 +80,20 @@ export function Dashboard({ route }: { route: Route }) {
   const others = plan.options.filter((o) => pileFront || o !== chosen);
   const behind = showAll ? others : others.slice(0, pileFront ? MAX_BEHIND + 1 : MAX_BEHIND);
 
+  const StartButton = chosen?.kind === 'extra' ? SecondaryButton : PrimaryButton;
+
   return (
     <Page route={route} tone={chosen && !pileFront ? toneOf(chosen.deck) : undefined} fill>
-      <div className="pt-10">
+      <div className="pt-10 short:pt-3">
         <h1 className="headline">{plan.goalReached && plan.hasCards ? 'Heute geschafft.' : 'Heute'}</h1>
         {plan.reentry ? (
           <p className="mt-3 text-muted">{REENTRY_HINT}</p>
         ) : (
           plan.studyCue && !plan.goalReached && <p className="mt-3 text-muted">{planLine(plan.studyCue)}</p>
         )}
+        {plan.hasCards && !plan.reentry && <DayGoal className="mt-4" goal={plan.goal} />}
         {plan.hasCards && (
-          <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+          <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted short:hidden">
             <WeekDots days={plan.week.days} future={plan.week.future} />
             {plan.week.count} von {WEEK_TARGET_DAYS} Tagen diese Woche
           </p>
@@ -184,8 +188,8 @@ export function Dashboard({ route }: { route: Route }) {
                   <div className="sticky bottom-[calc(4.25rem+1px+var(--edge-nav))] -mx-6 -mb-6 bg-tone px-6 pb-6 pt-3">
                     <p className="value">
                       {chosen.kind === 'goal'
-                        ? `Dauert etwa ${chosen.minutes === 1 ? '1 Minute' : `${chosen.minutes} Minuten`}`
-                        : `${chosen.count} ${chosen.count === 1 ? 'Karte' : 'Karten'}, etwa ${durationText(chosen.minutes)}`}
+                        ? `Nächste Runde: etwa ${chosen.minutes} Min.`
+                        : `${chosen.kind === 'extra' ? 'Extra: ' : ''}${chosen.count} ${chosen.count === 1 ? 'Karte' : 'Karten'}, etwa ${durationText(chosen.minutes)}`}
                     </p>
                     <p className="min-h-5 text-sm text-muted">
                       {chosen.kind === 'all' ? (
@@ -194,19 +198,22 @@ export function Dashboard({ route }: { route: Route }) {
                         'Endspurt: Unsichere Karten kommen heute öfter dran.'
                       ) : plan.withChecked.has(chosen.deck.id) ? (
                         'Deine frisch geprüften Karten sind dabei.'
+                      ) : chosen.mix ? (
+                        mixLabel(chosen.mix)
                       ) : front.hasExam ? (
                         forecast !== null && <span className="fade-in">{forecastLabel(forecast)}</span>
                       ) : front.secured > 0 ? (
                         `${front.secured} ${front.secured === 1 ? 'Karte' : 'Karten'} sicher gelernt`
                       ) : null}
                     </p>
-                    <PrimaryButton
+                    {/* Filled only while something is recommended: done must look done. */}
+                    <StartButton
                       big
                       className="mt-4 w-full"
                       onClick={() => navigate({ name: 'sprint', deckId: chosen.deck.id, kind: chosen.kind })}
                     >
                       {chosen.kind === 'goal' ? 'Runde starten' : chosen.kind === 'all' ? (chosen.round?.started ? 'Weiter durchgehen' : 'Alle durchgehen') : 'Extra-Runde starten'}
-                    </PrimaryButton>
+                    </StartButton>
                     {chosen.kind !== 'all' && chosen.round && (
                       <SecondaryButton
                         className="mt-2 w-full"
@@ -239,13 +246,14 @@ const listed = (names: string[]) =>
 /** The front card for „Prüfen“. What was checked is learned with its deck. */
 function Pile({ plan }: { plan: DashboardPlan }) {
   const left = plan.pendingDrafts;
+  const CheckButton = plan.goalReached ? SecondaryButton : PrimaryButton;
   return (
     <div className="pt-4">
       <p className="value">{left === 1 ? '1 Karte' : `${left} Karten`} zum Prüfen</p>
       <p className="min-h-5 text-sm text-muted">{listed(plan.pileDecks)}</p>
-      <PrimaryButton big className="mt-4 w-full" onClick={() => navigate({ name: 'review' })}>
+      <CheckButton big className="mt-4 w-full" onClick={() => navigate({ name: 'review' })}>
         {checkLabel(left, BATCH)}
-      </PrimaryButton>
+      </CheckButton>
     </div>
   );
 }

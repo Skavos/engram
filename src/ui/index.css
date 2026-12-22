@@ -1,6 +1,9 @@
 @import 'tailwindcss';
 @import './tokens.css';
 
+/* Very small phones: the start button stays in view, details step back. */
+@custom-variant short (@media (max-height: 700px));
+
 @theme inline {
   --color-paper: var(--paper);
   --color-surface: var(--surface);
@@ -124,7 +127,9 @@ button {
   font-weight: 800;
   letter-spacing: -0.02em;
   text-wrap: balance;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  hyphens: auto; /* „Kognitions-psychologie“, never „Kognitionspsycholog-ie“ */
+  hyphenate-limit-chars: 10 4 4;
 }
 .value {
   font-family: var(--font-title);
@@ -154,7 +159,7 @@ button {
   display: flex;
   width: fit-content;
   max-width: 58%;
-  min-height: 2.5rem;
+  min-height: 2.75rem;
   align-items: center;
   padding: 0.25rem 0.875rem 0 0.75rem;
   margin-left: calc(0.75rem + var(--tab, 0%));

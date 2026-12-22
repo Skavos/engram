@@ -252,3 +252,11 @@ Kurz prüfen und im Commit/PR-Text abhaken: Abschnitt 5 eingehalten? Etwas aus A
     - Eine Sicherung wird beim Erstellen einmal zurückgelesen; ließe sie sich nicht laden, gilt sie nicht als gespeichert.
     - Der Verlauf zieht mit, wenn eine Karte das Fach wechselt. War die Handyuhr einmal voraus, blockiert das keine Karte.
     - Die Klausur-Prognose rechnet die Zeit für wiederkehrende „Noch nicht“-Karten mit; bei knapper Zeit lag sie vorher etwa 5 Punkte zu hoch.
+  - Klares Ende und klares Extra (3.4/3.7/5, auf Wunsch, Dez. 2026, `DayGoal`): Startseite und Abschluss zeigen dieselben drei Zeilen: „Empfohlen: noch 10 Min.“, ein Balken, „Etwa 40 Karten, davon 3 neu“. Danach „15 Min. gelernt“ und „Alles Weitere ist extra.“, später „davon 5 extra“. Grund: Der Rest des Tagesziels wurde berechnet, stand aber nirgends; man wusste nicht, wann Schluss ist. Fortschritt zum Ziel zu sehen hilft beim Dranbleiben (Harkin et al. 2016, d = 0,40, meist Gesundheitsziele). Ob mehr oder weniger Zahlen besser motivieren, ist nicht gut belegt; deshalb eine Zahl und ein nächster Schritt.
+    - Ist das Empfohlene gelernt, ist auf der Startseite kein Knopf mehr gefüllt (Abweichung von 5, wo die Extra-Runde Hauptaktion war): Fertig soll fertig aussehen. Extra-Runde und Prüfen bleiben umrandet einen Tipp entfernt.
+    - Eine Extra-Runde sagt, woraus sie besteht: „6 fällig, 3 neu, 1 vorgezogen“. Nie als Rückstand, nie rot.
+    - Empfohlen sind so viele Minuten wie eingestellt, oder weniger, wenn nicht so viel ansteht.
+    - Im Fach steht zuerst „Empfohlene Runde (5 Min.)“, darunter wie bisher „Alle N durchgehen“.
+  - Letzte Antwort zurücknehmen (3.6, `src/ui/lastStep.ts`, `undoAnswer`): Pfeil neben ⋯, auch auf dem Abschluss, beliebig viele Schritte innerhalb der Runde, auch für „Karte aussetzen“. Lernstand, Verlauf, Minuten und Fortschritt sind danach wie vorher, die Karte liegt aufgedeckt da. Grund: Ein Vertipper verfälschte sonst den Abstand für Wochen.
+  - „Fehlende Karten finden“ und „Karten verbessern“ stehen auch unter „Erstellen“ (4/5), sobald ein Fach Karten hat; vorher waren sie nur im ⋯-Menü eines Fachs zu finden.
+  - Nichts ändert sich still (gilt für alle eigenen Apps, auf Wunsch): Ein Knopf tut nur, was darauf steht. Ändert sich noch etwas mit, steht es am Knopf oder in der Rückmeldung.

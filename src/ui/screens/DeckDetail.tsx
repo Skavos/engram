@@ -135,10 +135,17 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
       {/* The plan picks what helps most; going through everything stays the learner's own call. */}
       {round && (
         <div className="pb-5">
+          {!!today?.goalMinutes && (
+            <PrimaryButton className="mb-2 w-full" onClick={() => navigate({ name: 'sprint', deckId: id, kind: 'goal' })}>
+              Empfohlene Runde ({today.goalMinutes} Min.)
+            </PrimaryButton>
+          )}
           <SecondaryButton className="w-full" onClick={() => navigate({ name: 'sprint', deckId: id, kind: 'all' })}>
             {roundLabel(round)}
           </SecondaryButton>
-          <p className="mt-2 text-center text-sm text-muted">Etwa {durationText(round.minutes)}, Pause jederzeit möglich</p>
+          <p className="mt-2 text-center text-sm text-muted">
+            {today?.goalMinutes ? 'Alle: etwa' : 'Heute ist hier nichts mehr empfohlen. Extra: etwa'} {durationText(round.minutes)}, Pause jederzeit möglich
+          </p>
         </div>
       )}
       {!!today?.resting && (

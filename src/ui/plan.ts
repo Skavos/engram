@@ -12,13 +12,14 @@ import {
   blockBudget,
   cardsForBudget,
   cardsPerMinute,
+  clampDailyMinutes,
   dailyGoal,
   estimateMinutes,
   goalTimeLeft,
   newCardsPerDay,
   shownMinutes,
 } from '../core/goal';
-import { isNew } from '../core/scheduler';
+import { isDue, isNew } from '../core/scheduler';
 import { isReentry } from '../core/reentry';
 import { buildDayQueue, buildExtraRound, EXTRA_ROUND_SIZE, buildFullRound, type QueueMode } from '../core/queue';
 import { layoutSession } from '../core/session';
@@ -148,10 +149,10 @@ function checkedFirst(ctx: DayContext, deck: Deck, max: number): Card[] {
 
 const without = (cards: Card[], taken: Card[]) => (taken.length ? cards.filter((c) => !taken.includes(c)) : cards);
 
-export function goalQueue(ctx: DayContext, deck: Deck): { cards: Card[]; mode: QueueMode } {
+export function goalQueue(ctx: DayContext, deck: Deck, max?: number): { cards: Card[]; mode: QueueMode } {
   // The goal is served in blocks of real minutes; the block ends by time (Sprint),
   // so keep more cards at hand than the minutes are likely to need.
-  const limit = ctx.timeLeftMs === 0 ? 0 : cardsForBudget(goalBudget(ctx), ctx.cpm);
+  const limit = ctx.timeLeftMs === 0 ? 0 : (max ?? cardsForBudget(goalBudget(ctx), ctx.cpm));
   // At most half: what is due must not wait because of a big import.
   const first = checkedFirst(ctx, deck, Math.floor(limit / 2));
   const { cards, mode } = buildDayQueue({
@@ -164,6 +165,64 @@ export function goalQueue(ctx: DayContext, deck: Deck): { cards: Card[]; mode: Q
     dailyTarget: ctx.goal,
   });
   return { cards: first.length ? layoutSession([...first, ...cards], ctx.now, { warmup: true }) : cards, mode };
+}
+
+/** Today's recommendation: what is done, what is left of it, and what came on top. */
+export interface DayGoal {
+  reached: boolean;
+  /** Learned today, everything counted. */
+  doneMinutes: number;
+  /** Still recommended: the time that is left, or less if fewer cards are waiting. */
+  leftMinutes: number;
+  /** About as many cards as fit into that time … */
+  cards: number;
+  /** … and how many of them are new. */
+  fresh: number;
+  /** Learned after today's minutes were full. */
+  extraMinutes: number;
+}
+
+/** Deck after deck, the way the rounds are offered, until the time is used up. */
+function dayGoal(ctx: DayContext): DayGoal {
+  const full = ctx.timeLeftMs === 0 ? 0 : Math.max(1, Math.round((ctx.timeLeftMs / 60_000) * ctx.cpm));
+  let { newAllowed } = ctx;
+  let cards = 0;
+  let fresh = 0;
+  for (const deck of [...ctx.decks].sort((a, b) => deckRank(a, ctx.now) - deckRank(b, ctx.now))) {
+    if (cards >= full) break;
+    const taken = goalQueue({ ...ctx, newAllowed }, deck, full - cards).cards;
+    const news = taken.filter((c) => isNew(c.fsrs)).length;
+    cards += taken.length;
+    fresh += news;
+    newAllowed = Math.max(0, newAllowed - news);
+  }
+  const extraMs = ctx.activeMsToday - clampDailyMinutes(ctx.settings.dailyMinutes) * 60_000;
+  return {
+    reached: cards === 0,
+    doneMinutes: ctx.logsToday.length ? shownMinutes(ctx.activeMsToday) : 0,
+    leftMinutes: cards === 0 ? 0 : cards >= full ? shownMinutes(ctx.timeLeftMs) : estimateMinutes(cards, ctx.cpm),
+    cards,
+    fresh,
+    extraMinutes: extraMs >= 60_000 ? shownMinutes(extraMs) : 0,
+  };
+}
+
+export async function todaysGoal(now = new Date()): Promise<DayGoal> {
+  return dayGoal(await loadDayContext(now));
+}
+
+/** What an extra round is made of, so it is clear why these cards. */
+export interface ExtraMix {
+  due: number;
+  fresh: number;
+  /** Not due yet. */
+  early: number;
+}
+
+function extraMix(cards: Card[], now: Date): ExtraMix {
+  const fresh = cards.filter((c) => isNew(c.fsrs)).length;
+  const due = cards.filter((c) => !isNew(c.fsrs) && isDue(c.fsrs, now)).length;
+  return { due, fresh, early: cards.length - due - fresh };
 }
 
 /** Time budget of the next goal block (≈ 5 min or what is left of today's goal). */
@@ -268,15 +327,17 @@ function roundInfo(ctx: DayContext, deck: Deck, topic?: string): RoundInfo | nul
   return cards.length ? { count: cards.length, minutes: estimateMinutes(cards.length, ctx.cpm), started } : null;
 }
 
-/** For the deck screen: a finished round can be started again. `resting`: cards that sit out today. */
-export async function deckRound(deckId: string, now = new Date(), topic?: string): Promise<{ round: RoundInfo | null; resting: number } | null> {
+/** For the deck screen: a finished round can be started again. `resting`: cards that sit out today; `goalMinutes`: the next recommended round, 0 = none. */
+export async function deckRound(deckId: string, now = new Date(), topic?: string): Promise<{ round: RoundInfo | null; resting: number; goalMinutes: number } | null> {
   const ctx = await loadDayContext(now);
   const deck = ctx.decks.find((d) => d.id === deckId);
   if (!deck) return null;
   const open = roundInfo(ctx, deck, topic);
   const active = (cards: Card[]) => cards.filter((c) => !c.suspended).length;
   const all = active(inTopic(availableCards(ctx, deck), topic));
+  const recommended = goalQueue(ctx, deck).cards.length;
   return {
+    goalMinutes: recommended ? goalBlockMinutes(ctx, recommended) : 0,
     round: open ?? (all ? { count: all, minutes: estimateMinutes(all, ctx.cpm), started: false } : null),
     resting: active(inTopic(cardsOf(ctx, deckId), topic)) - all,
   };
@@ -294,6 +355,8 @@ export interface PlanOption {
   kind: SessionKind;
   count: number;
   minutes: number;
+  /** Extra rounds only. */
+  mix?: ExtraMix;
   /** Shortly before the exam: going through everything is offered as well. */
   round?: RoundInfo;
 }
@@ -320,15 +383,13 @@ export function deckOutlook(deck: Deck, cards: Card[], now: Date): DeckOutlook {
 
 export interface DashboardPlan {
   hasCards: boolean;
-  /** Minutes left of today's goal (all blocks). */
-  goalMinutesLeft: number;
+  goal: DayGoal;
   goalReached: boolean;
   reentry: boolean;
   /** Decks that have something to do, best first. */
   options: PlanOption[];
   /** Per deck id, for the decks in `options`. */
   outlook: Record<string, DeckOutlook>;
-  nextExam: { deck: Deck; days: number } | null;
   week: WeekRhythm;
   backupHint: 'never' | 'old' | null;
   pendingDrafts: number;
@@ -367,8 +428,8 @@ export async function loadDashboard(now = new Date()): Promise<DashboardPlan> {
   const useful = goalReached
     ? ctx.decks
         .map((deck) => {
-          const count = extraQueue(ctx, deck).length;
-          return { deck, kind: 'extra' as const, count, minutes: estimateMinutes(count, ctx.cpm) };
+          const cards = extraQueue(ctx, deck);
+          return { deck, kind: 'extra' as const, count: cards.length, minutes: estimateMinutes(cards.length, ctx.cpm), mix: extraMix(cards, now) };
         })
         .filter((o) => o.count > 0)
         .sort(byPriority)
@@ -387,12 +448,6 @@ export async function loadDashboard(now = new Date()): Promise<DashboardPlan> {
     .filter((o) => o.count > 0)
     .sort(byPriority);
 
-  const exams = ctx.decks
-    .map((deck) => ({ deck, exam: deckExam(deck, now) }))
-    .filter((x): x is { deck: Deck; exam: Date } => x.exam !== null)
-    .sort((a, b) => a.exam.getTime() - b.exam.getTime());
-  const first = exams[0];
-
   const oldestCard = ctx.cards.reduce<Date | undefined>(
     (min, c) => (!min || c.createdAt < min ? c.createdAt : min),
     undefined,
@@ -403,13 +458,12 @@ export async function loadDashboard(now = new Date()): Promise<DashboardPlan> {
 
   return {
     hasCards: ctx.cards.length > 0,
-    goalMinutesLeft: ctx.timeLeftMs === 0 ? 0 : shownMinutes(ctx.timeLeftMs),
+    goal: dayGoal(ctx),
     // Nothing on offer only because cards wait to be checked is not „geschafft“.
     goalReached: goalReached && (ctx.timeLeftMs === 0 || ctx.resting.size === 0 || options.length > 0),
     reentry: ctx.reentry && !goalReached,
     options,
     outlook: Object.fromEntries(options.map((o) => [o.deck.id, deckOutlook(o.deck, cardsOf(ctx, o.deck.id), now)])),
-    nextExam: first ? { deck: first.deck, days: Math.max(0, calendarDaysBetween(now, first.exam)) } : null,
     week: weekRhythm(activeDays, now),
     backupHint,
     pendingDrafts: drafts.length,

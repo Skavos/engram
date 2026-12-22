@@ -20,12 +20,13 @@ import { deckMetric, deckOutlook, fullRound, goalBudget, loadDayContext, session
 import { pausedRound, pauseRound } from '../paused';
 import { navigate } from '../router';
 import { beginRound } from '../round';
+import { setEnding, stepOf, takeBack, type Step } from '../lastStep';
 import { isPractice, withAnswer } from '../../core/checking';
 import { checkedToday, saveChecked } from '../checked';
 import { setLastSummary } from '../sessionStore';
 import { Markdown } from '../components/Markdown';
 import { CardAnswer, CardPrompt, revealsInPlace, successesOf } from '../components/CardFace';
-import { Disclosure, GradeButton, Menu, PrimaryButton, QuietButton } from '../components/ui';
+import { Disclosure, GradeButton, Menu, PrimaryButton, QuietButton, UndoButton } from '../components/ui';
 
 /** §5: „Antwort zeigen“ becomes fully active after ~1.5 s. */
 const REVEAL_DELAY_MS = 1500;
@@ -49,6 +50,10 @@ interface Loaded {
   progress: number;
   /** Gentle re-entry after a pause – the end screen welcomes the return. */
   reentry: boolean;
+  /** Steps of this round that can be taken back, the last one at the end. */
+  past: Step<Loaded>[];
+  /** The card whose answer was just taken back: open again, so it can be answered at once. */
+  reopened?: { id: string; ms: number };
 }
 
 /** Time a card is actually on screen – a tab or app switch in between does not count. */
@@ -107,6 +112,8 @@ export function Sprint({ deckId, kind, topic }: { deckId: string; kind: SessionK
   useWakeLock();
 
   const finish = useCallback((s: Loaded, session: SessionState) => {
+    const step = s.past.at(-1);
+    setEnding(step ? { route: { name: 'sprint', deckId, kind, topic }, step } : null);
     const after = deckMetric(s.deck, [...s.cards.values()], new Date());
     const now = new Date();
     const ids = [...new Set(session.answers.map((a) => a.cardId))];
@@ -133,7 +140,7 @@ export function Sprint({ deckId, kind, topic }: { deckId: string; kind: SessionK
       ],
     });
     navigate({ name: 'done' }, { replace: true });
-  }, [topic]);
+  }, [deckId, kind, topic]);
 
   useEffect(() => {
     let alive = true;
@@ -178,6 +185,7 @@ export function Sprint({ deckId, kind, topic }: { deckId: string; kind: SessionK
         earlier,
         progress: 0,
         reentry: mode === 'reentry',
+        past: [],
       }));
     })().catch((e: unknown) => setState(() => { throw e; })); // to SafetyNet, not an empty page
     return () => {
@@ -200,6 +208,7 @@ export function Sprint({ deckId, kind, topic }: { deckId: string; kind: SessionK
   const s = state;
   const route = { name: 'sprint', deckId, kind, topic } as const;
   const paused = pausedRound<Loaded>(route);
+  const last = s.past.at(-1);
 
   return (
     <CardView
@@ -213,6 +222,7 @@ export function Sprint({ deckId, kind, topic }: { deckId: string; kind: SessionK
         const checked = checkedToday(now);
         const practice = isPractice(card, grade, checked);
         const ms = Math.round(durationMs);
+        const step = await stepOf({ round: s, card, sessionId: s.session.id, ms, checked });
         const updated = practice
           ? await recordPractice(card.id, s.session.id, ms, now)
           : await recordReview(card.id, grade, s.session.id, ms, now);
@@ -222,20 +232,39 @@ export function Sprint({ deckId, kind, topic }: { deckId: string; kind: SessionK
         let session = recordAnswer(s.session, card.id, grade);
         // Time is up: end after this card (one final repeat of a missed card at most).
         if (s.budgetMs !== null && activeMs >= s.budgetMs) session = wrapUp(session);
-        const next = withProgress({ ...s, session, activeMs });
+        const next = withProgress({ ...s, session, activeMs, past: [...s.past, step], reopened: undefined });
         if (isFinished(session)) finish(next, session);
         else setState(next);
       }}
-      resumed={paused?.round.session.position === s.session.position && paused.card.id === card.id ? paused.card : undefined}
+      resumed={
+        s.reopened?.id === card.id
+          ? { revealed: true, ms: s.reopened.ms }
+          : paused?.round.session.position === s.session.position && paused.card.id === card.id
+            ? paused.card
+            : undefined
+      }
+      // Not if the card has been deleted or moved meanwhile.
+      onUndo={
+        last && s.cards.has(last.card.id)
+          ? async () => {
+              const past = s.past.slice(0, -1);
+              if (!(await takeBack(last))) return setState({ ...s, past });
+              s.cards.set(last.card.id, { ...s.cards.get(last.card.id)!, fsrs: last.card.fsrs, suspended: false });
+              setState({ ...last.round, deck: s.deck, cards: s.cards, past, reopened: last.suspended ? undefined : { id: last.card.id, ms: last.ms } });
+            }
+          : undefined
+      }
       onEdit={(revealed, ms) => {
         pauseRound({ route, round: s, card: { id: card.id, revealed, ms } });
         navigate({ name: 'cardEdit', id: card.id });
       }}
       onSuspend={async () => {
+        const step = await stepOf({ round: s, card, sessionId: s.session.id, ms: 0, suspended: true, checked: [] });
         await setSuspended(card.id, true);
         const session = skipCurrent(s.session);
-        if (isFinished(session)) finish(s, session);
-        else setState(withProgress({ ...s, session }));
+        const next = withProgress({ ...s, session, past: [...s.past, step], reopened: undefined });
+        if (isFinished(session)) finish(next, session);
+        else setState(next);
       }}
       onQuit={() => (s.session.answers.length > 0 ? finish(s, s.session) : navigate({ name: 'home' }, { replace: true }))}
     />
@@ -249,6 +278,7 @@ function CardView({
   fineGrades,
   resumed,
   onRate,
+  onUndo,
   onEdit,
   onSuspend,
   onQuit,
@@ -260,6 +290,8 @@ function CardView({
   /** Back from editing this card: as it was left. */
   resumed?: { revealed: boolean; ms: number };
   onRate: (grade: Grade, durationMs: number) => Promise<void>;
+  /** Left out while there is nothing to take back. */
+  onUndo?: () => Promise<void>;
   onEdit: (revealed: boolean, ms: number) => void;
   onSuspend: () => void;
   onQuit: () => void;
@@ -332,6 +364,19 @@ function CardView({
               style={{ width: `${Math.round(progress * 100)}%` }}
             />
           </div>
+          {onUndo && (
+            <UndoButton
+              onClick={async () => {
+                if (busy.current) return;
+                busy.current = true;
+                try {
+                  await onUndo();
+                } finally {
+                  busy.current = false;
+                }
+              }}
+            />
+          )}
           <Menu
             items={[
               { label: 'Karte bearbeiten', onSelect: () => onEdit(revealed, visibleMs()) },
