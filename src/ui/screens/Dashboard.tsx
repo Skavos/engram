@@ -7,7 +7,7 @@ import { planLine } from '../../core/habit';
 import { WEEK_TARGET_DAYS } from '../../core/stats';
 import { inFinalSprint, loadDashboard, nextExamForecast, type DashboardPlan } from '../plan';
 import { BATCH } from '../../core/checking';
-import { checkedLabel, checkLabel, durationText, roundLabel } from '../labels';
+import { checkLabel, durationText, roundLabel } from '../labels';
 import { navigate, type Route } from '../router';
 import { Link, Notice, noticeAction, Page, PrimaryButton, QuietButton, SecondaryButton } from '../components/ui';
 import { examUnasked } from '../components/ExamRow';
@@ -18,7 +18,7 @@ import { toneOf, TONES } from '../../core/tones';
 import { WeekDots } from '../components/WeekDots';
 import { saveBackup } from '../backupFile';
 
-/** Dividers visible behind the front card; more would push it off the screen. */
+/** Decks visible behind the deck in front; the same decks stay in view when „Prüfen“ is in front. */
 const MAX_BEHIND = 2;
 
 /** Stands for the pile to check among the deck ids. */
@@ -68,11 +68,10 @@ export function Dashboard({ route }: { route: Route }) {
   const front = chosen && plan.outlook[chosen.deck.id];
   // Checking takes turns with learning: right behind today's deck, and in front once the goal is
   // reached – then nothing helps more. Shortly before an exam learning keeps the front.
-  const hasPile = plan.pendingDrafts > 0 || !!plan.checked;
+  const hasPile = plan.pendingDrafts > 0;
   const pileFront = hasPile && (pick === PILE || !chosen || (pick === null && plan.goalReached && !plan.finalSprint));
   const others = plan.options.filter((o) => pileFront || o !== chosen);
-  const pileName = plan.pendingDrafts > 0 ? 'Prüfen' : 'Geprüft';
-  const behind = showAll ? others : others.slice(0, MAX_BEHIND);
+  const behind = showAll ? others : others.slice(0, pileFront ? MAX_BEHIND + 1 : MAX_BEHIND);
 
   return (
     <Page route={route} tone={chosen && !pileFront ? toneOf(chosen.deck) : undefined} fill>
@@ -143,9 +142,9 @@ export function Dashboard({ route }: { route: Route }) {
                   {
                     key: PILE,
                     tone: 'paper' as const,
-                    name: pileName,
+                    name: 'Prüfen',
                     head: (content: ReactNode, cls: string) => (
-                      <button type="button" className={cls} aria-label={`${pileName} nach vorn holen`} onClick={() => setPick(PILE)}>
+                      <button type="button" className={cls} aria-label="Prüfen nach vorn holen" onClick={() => setPick(PILE)}>
                         {content}
                       </button>
                     ),
@@ -155,7 +154,7 @@ export function Dashboard({ route }: { route: Route }) {
             {
               key: 'front',
               tone: pileFront ? 'paper' : chosen ? toneOf(chosen.deck) : TONES[0],
-              name: pileFront ? pileName : (chosen?.deck.name ?? 'Recall'),
+              name: pileFront ? 'Prüfen' : (chosen?.deck.name ?? 'Recall'),
               head: (content: ReactNode, cls: string) => <h2 className={cls}>{content}</h2>,
             },
           ]}
@@ -187,6 +186,8 @@ export function Dashboard({ route }: { route: Route }) {
                         chosen.round?.started ? 'Der Rest deiner Runde.' : 'Müsste alles sitzen. Zur Sicherheit nochmal?'
                       ) : inFinalSprint(chosen.deck, new Date()) ? (
                         'Endspurt: Unsichere Karten kommen heute öfter dran.'
+                      ) : plan.withChecked.has(chosen.deck.id) ? (
+                        'Deine frisch geprüften Karten sind dabei.'
                       ) : front.hasExam ? (
                         forecast !== null && <span className="fade-in">Am Klausurtag etwa {Math.round(forecast * 100)} % abrufbar</span>
                       ) : front.secured > 0 ? (
@@ -229,32 +230,16 @@ export function Dashboard({ route }: { route: Route }) {
 const listed = (names: string[]) =>
   names.length > 2 ? `Aus ${names.length} Fächern` : names.join(' und ');
 
-/** The front card for „Prüfen“: check the next ones, or learn what was checked today. */
+/** The front card for „Prüfen“. What was checked is learned with its deck. */
 function Pile({ plan }: { plan: DashboardPlan }) {
-  const { pendingDrafts: left, checked } = plan;
-  const learn = checked && (() => navigate({ name: 'sprint', deckId: checked.deck.id, kind: 'fresh' }));
+  const left = plan.pendingDrafts;
   return (
     <div className="pt-4">
-      <p className="value">
-        {left > 0 ? `${left} ${left === 1 ? 'Karte' : 'Karten'} zum Prüfen` : checked && `Dauert etwa ${checked.minutes === 1 ? '1 Minute' : `${checked.minutes} Minuten`}`}
-      </p>
-      <p className="min-h-5 text-sm text-muted">{left > 0 ? listed(plan.pileDecks) : checked?.deck.name}</p>
-      {left > 0 && (
-        <PrimaryButton big className="mt-4 w-full" onClick={() => navigate({ name: 'review' })}>
-          {checkLabel(left, BATCH)}
-        </PrimaryButton>
-      )}
-      {checked &&
-        learn &&
-        (left > 0 ? (
-          <SecondaryButton className="mt-2 w-full" onClick={learn}>
-            {checkedLabel(checked)}
-          </SecondaryButton>
-        ) : (
-          <PrimaryButton big className="mt-4 w-full" onClick={learn}>
-            {checkedLabel(checked)}
-          </PrimaryButton>
-        ))}
+      <p className="value">{left === 1 ? '1 Karte' : `${left} Karten`} zum Prüfen</p>
+      <p className="min-h-5 text-sm text-muted">{listed(plan.pileDecks)}</p>
+      <PrimaryButton big className="mt-4 w-full" onClick={() => navigate({ name: 'review' })}>
+        {checkLabel(left, BATCH)}
+      </PrimaryButton>
     </div>
   );
 }

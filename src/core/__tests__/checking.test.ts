@@ -28,8 +28,8 @@ describe('Geprüfte Karten lernen', () => {
     expect(isPractice(learned, GRADES.good, withAnswer(checked, 'learned', GRADES.again))).toBe(false);
   });
 
-  it('unchecked and just-read cards rest, new and missed ones do not', () => {
-    expect([...restingIds(['waiting'], checked)].sort()).toEqual(['learned', 'waiting']);
+  it('unchecked cards rest, and reworded ones once they were known today', () => {
+    expect([...restingIds(['waiting'], checked)]).toEqual(['waiting']);
     expect(restingIds([], withAnswer(checked, 'learned', GRADES.good)).has('learned')).toBe(true);
     expect(restingIds([], withAnswer(checked, 'learned', GRADES.again)).size).toBe(0);
   });

@@ -2,8 +2,8 @@ import { isNew, Rating, type Grade } from './scheduler';
 import type { SchedCard } from './types';
 
 /**
- * „Geprüfte Karten lernen“ (§10): what was accepted in „Prüfen“ collects over several batches and is
- * learned in rounds of its own, for the rest of the learning day.
+ * Cards accepted in „Prüfen“ (§10): for the rest of the learning day they come first when their deck is
+ * learned, or in a round of their own right after checking.
  */
 
 /** Cards per batch in „Prüfen“: it takes attention, after ten a pause does good. */
@@ -27,11 +27,11 @@ export function openChecked<C extends Pick<SchedCard, 'id' | 'suspended'>>(cards
 }
 
 /**
- * Cards that rest today in every other round: their new wording still waits to be checked (`waiting`),
- * or its answer was just read. A missed one is back at once – that answer counted.
+ * Cards that rest today: their new wording still waits to be checked (`waiting`), or it was already
+ * known once right after checking. A missed one is back at once – that answer counted.
  */
 export function restingIds(waiting: readonly string[], checked: readonly CheckedCard[]): Set<string> {
-  return new Set([...waiting, ...checked.filter((x) => x.revised && x.answer !== 'missed').map((x) => x.id)]);
+  return new Set([...waiting, ...checked.filter((x) => x.revised && x.answer === 'known').map((x) => x.id)]);
 }
 
 /**

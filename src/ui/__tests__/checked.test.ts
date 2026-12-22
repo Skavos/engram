@@ -7,8 +7,9 @@ import { toRevlogCsv } from '../../core/optimize';
 import { addDays } from '../../core/time';
 import { db } from '../../db/db';
 import { parseImport } from '../../db/importSchema';
-import { acceptRevision, addDrafts, createCard, createDeck, recordPractice, recordReview, updateDeck } from '../../db/repo';
-import { addChecked } from '../checked';
+import { acceptRevision, addDrafts, createCard, createDeck, recordPractice, recordReview, updateDeck, updateSettings } from '../../db/repo';
+import { withAnswer } from '../../core/checking';
+import { addChecked, checkedToday, saveChecked } from '../checked';
 import { deckRound, loadDashboard, loadDayContext, nextCheckedRound, sessionQueue } from '../plan';
 
 const now = new Date(2027, 0, 20, 10);
@@ -58,20 +59,44 @@ it('right before the exam nothing rests', async () => {
   expect(await round('goal')).toEqual([a, b, c].sort());
 });
 
-it('the round holds exactly the checked cards, and other rounds leave them alone', async () => {
-  const { a, c } = await setUp();
+it('checked cards have their own round and come along when the deck is learned, due or not', async () => {
+  const { deck, a, c } = await setUp();
   await acceptRevision((await drafts())[0]!);
   addChecked({ id: a, revised: true }, now);
-  expect(await round('fresh')).toEqual([a]);
-  expect(await nextCheckedRound(now)).toMatchObject({ count: 1, total: 1 });
-  expect(await round('goal')).toEqual([c]);
+  const fresh = await createCard({ deckId: deck.id, front: 'D', back: 'x', weight: 1 }, now);
+  addChecked({ id: fresh.id, revised: false }, now);
+  // Not due for a long time, still learned today because it was checked.
+  await db.cards.update(a, { fsrs: { ...(await db.cards.get(a))!.fsrs, due: addDays(now, 30), stability: 500 } });
+  expect(await round('fresh')).toEqual([a, fresh.id].sort());
+  expect(await nextCheckedRound(now)).toMatchObject({ count: 2, total: 2 });
+  // The first round after a pause keeps its easy start (§3.5), the next one brings them along.
+  expect((await loadDayContext(now)).reentry).toBe(true);
+  expect(await round('goal')).not.toContain(a);
+  await updateSettings({ lastActiveAt: addDays(now, -1) });
+  for (const kind of ['goal', 'extra', 'all'] as const) expect(await round(kind)).toEqual([a, c, fresh.id].sort());
+  expect((await loadDashboard(now)).withChecked.has(deck.id)).toBe(true);
+  // Known once: that is enough for today.
+  saveChecked(withAnswer(checkedToday(now), a, Rating.Good), now);
+  for (const kind of ['goal', 'extra', 'all'] as const) expect(await round(kind)).toEqual([c, fresh.id].sort());
   expect(await nextCheckedRound(addDays(now, 1))).toBeNull();
+});
+
+it('a big import does not push due cards out of the goal', async () => {
+  const { deck, c } = await setUp();
+  for (let i = 0; i < 60; i++) addChecked({ id: (await createCard({ deckId: deck.id, front: `N${i}`, back: 'x', weight: 1 }, now)).id, revised: false }, now);
+  await updateSettings({ lastActiveAt: addDays(now, -1) });
+  expect(await round('goal')).toContain(c);
+  // The extra round starts with the known card, not with ten new ones.
+  const ctx = await loadDayContext(now);
+  const extra = sessionQueue(ctx, ctx.decks[0]!, 'extra').cards;
+  expect(extra[0]!.id).toBe(c);
+  expect((await loadDashboard(now)).withChecked.has(deck.id)).toBe(true);
 });
 
 it('a pile that rests the whole deck is not „Heute geschafft“', async () => {
   const { c } = await setUp();
   await db.cards.delete(c);
-  expect(await loadDashboard(now)).toMatchObject({ options: [], goalReached: false, pendingDrafts: 2, checked: null });
+  expect(await loadDashboard(now)).toMatchObject({ options: [], goalReached: false, pendingDrafts: 2 });
 });
 
 it('practice leaves the schedule alone, counts as learning time, but not as recall', async () => {

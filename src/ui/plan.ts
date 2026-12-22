@@ -18,8 +18,9 @@ import {
   newCardsPerDay,
   shownMinutes,
 } from '../core/goal';
+import { isNew } from '../core/scheduler';
 import { isReentry } from '../core/reentry';
-import { buildDayQueue, buildExtraRound, buildFullRound, type QueueMode } from '../core/queue';
+import { buildDayQueue, buildExtraRound, EXTRA_ROUND_SIZE, buildFullRound, type QueueMode } from '../core/queue';
 import { layoutSession } from '../core/session';
 import {
   dueByEndOfTomorrow,
@@ -128,18 +129,33 @@ function availableCards(ctx: DayContext, deck: Deck): Card[] {
   return ctx.resting.size === 0 || inFinalSprint(deck, ctx.now) ? cards : cards.filter((c) => !ctx.resting.has(c.id));
 }
 
+/**
+ * Cards checked today that go first in the deck's next round. Not after a pause (§3.5 starts easy) and
+ * not right before the exam, where the shakiest cards go first anyway – new ones among them.
+ */
+function checkedFirst(ctx: DayContext, deck: Deck, max: number): Card[] {
+  if (ctx.reentry || inFinalSprint(deck, ctx.now)) return [];
+  return openChecked(cardsOf(ctx, deck.id), ctx.checked).slice(0, max);
+}
+
+const without = (cards: Card[], taken: Card[]) => (taken.length ? cards.filter((c) => !taken.includes(c)) : cards);
+
 export function goalQueue(ctx: DayContext, deck: Deck): { cards: Card[]; mode: QueueMode } {
-  return buildDayQueue({
-    cards: availableCards(ctx, deck),
+  // The goal is served in blocks of real minutes; the block ends by time (Sprint),
+  // so keep more cards at hand than the minutes are likely to need.
+  const limit = ctx.timeLeftMs === 0 ? 0 : cardsForBudget(goalBudget(ctx), ctx.cpm);
+  // At most half: what is due must not wait because of a big import.
+  const first = checkedFirst(ctx, deck, Math.floor(limit / 2));
+  const { cards, mode } = buildDayQueue({
+    cards: without(availableCards(ctx, deck), first),
     now: ctx.now,
     exam: deckExam(deck, ctx.now),
     reentry: ctx.reentry,
-    // The goal is served in blocks of real minutes; the block ends by time (Sprint),
-    // so keep more cards at hand than the minutes are likely to need.
-    limit: ctx.timeLeftMs === 0 ? 0 : cardsForBudget(goalBudget(ctx), ctx.cpm),
-    newAllowed: ctx.newAllowed,
+    limit: limit - first.length,
+    newAllowed: Math.max(0, ctx.newAllowed - first.filter((c) => isNew(c.fsrs)).length),
     dailyTarget: ctx.goal,
   });
+  return { cards: first.length ? layoutSession([...first, ...cards], ctx.now, { warmup: true }) : cards, mode };
 }
 
 /** Time budget of the next goal block (≈ 5 min or what is left of today's goal). */
@@ -153,12 +169,16 @@ function goalBlockMinutes(ctx: DayContext, count: number): number {
 }
 
 export function extraQueue(ctx: DayContext, deck: Deck): Card[] {
-  return buildExtraRound({
-    cards: availableCards(ctx, deck),
+  // Ten new cards in a row would be a hard start: two places stay for cards that are already known.
+  const first = checkedFirst(ctx, deck, EXTRA_ROUND_SIZE - 2);
+  const rest = buildExtraRound({
+    cards: without(availableCards(ctx, deck), first),
     now: ctx.now,
     exam: deckExam(deck, ctx.now),
     doneToday: ctx.goodToday,
+    size: EXTRA_ROUND_SIZE - first.length,
   });
+  return first.length ? layoutSession([...first, ...rest], ctx.now, { warmup: true }) : rest;
 }
 
 export function sessionQueue(
@@ -301,8 +321,8 @@ export interface DashboardPlan {
   pileDecks: string[];
   /** An exam is so close that learning goes before checking. */
   finalSprint: boolean;
-  /** Accepted today, not learned yet. */
-  checked: CheckedRound | null;
+  /** Decks whose next round brings cards checked today. */
+  withChecked: Set<string>;
   /** Wenn-dann-Plan (core/habit). */
   studyCue?: string;
 }
@@ -380,7 +400,7 @@ export async function loadDashboard(now = new Date()): Promise<DashboardPlan> {
     pendingDrafts: drafts.length,
     pileDecks,
     finalSprint: ctx.decks.some((d) => inFinalSprint(d, now) && options.some((o) => o.deck.id === d.id)),
-    checked: checkedRoundOf(ctx),
+    withChecked: new Set(ctx.decks.filter((d) => checkedFirst(ctx, d, 1).length > 0).map((d) => d.id)),
     studyCue: ctx.settings.studyCue,
   };
 }
