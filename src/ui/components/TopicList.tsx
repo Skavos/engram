@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { isLeech } from '../../core/leech';
 import { isNew } from '../../core/scheduler';
-import { topicName, type TopicGroup } from '../../core/topics';
+import { enoughTopics, tooManyTopics, topicName, type TopicGroup } from '../../core/topics';
 import type { Card } from '../../core/types';
 import { roundLabel } from '../labels';
 import { plainPreview } from '../markdown';
@@ -10,7 +10,7 @@ import { deckRound } from '../plan';
 import { navigate } from '../router';
 import { setTopics } from '../../db/repo';
 import { TopicInput } from './TopicInput';
-import { Link, noticeAction, QuietButton, Row, SecondaryButton } from './ui';
+import { Link, Notice, noticeAction, QuietButton, Row, SecondaryButton } from './ui';
 import { WeightDots } from './WeightDots';
 
 export function CardList({ cards, topics }: { cards: Card[]; /** Name the topic of each card. */ topics?: boolean }) {
@@ -43,8 +43,20 @@ function stateOf(g: TopicGroup<Card>): string {
 /** A big deck by topic: how much there is, how well it sits, and a round through just this one. */
 export function TopicList({ deckId, groups }: { deckId: string; groups: TopicGroup<Card>[] }) {
   const [open, setOpen] = useState<string | null>(null);
+  const named = groups.filter((g) => g.key).length;
   return (
     <div className="mt-4">
+      {tooManyTopics(groups) && (
+        <Notice
+          action={
+            <Link to={{ name: 'topics', deckId }} className={noticeAction}>
+              Themen aufräumen
+            </Link>
+          }
+        >
+          {named} Themen, etwa {enoughTopics(groups.reduce((n, g) => n + g.cards.length, 0))} reichen.
+        </Notice>
+      )}
       {groups.map((g) => (
         <Row
           key={g.key}
@@ -61,7 +73,7 @@ export function TopicList({ deckId, groups }: { deckId: string; groups: TopicGro
             </>
           ) : (
             <Link to={{ name: 'topics', deckId }} className={noticeAction}>
-              Themen zuordnen
+              Themen aufräumen
             </Link>
           )}
           <CardList cards={g.cards} />

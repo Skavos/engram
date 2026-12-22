@@ -63,7 +63,7 @@ export async function deleteDeck(id: string): Promise<void> {
   });
 }
 
-/** „Themen zuordnen“: only the topic changes, everything else about the cards stays. */
+/** „Themen aufräumen“: only the topic changes, everything else about the cards stays. */
 export async function setTopics(topics: ReadonlyArray<{ name: string; ids: readonly string[] }>): Promise<void> {
   await db.transaction('rw', db.cards, async () => {
     for (const t of topics) await db.cards.where('id').anyOf([...t.ids]).modify({ topic: t.name });

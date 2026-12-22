@@ -3,7 +3,7 @@ import { meanRetention } from './stats';
 import type { Card } from './types';
 
 /**
- * Topics keep a big deck readable (§10). They come from the import, from Anki or from „Themen zuordnen“;
+ * Topics keep a big deck readable (§10). They come from the import, from Anki or from „Themen aufräumen“;
  * a different spelling is still the same topic.
  */
 export const topicKey = (t?: string): string => (t ?? '').normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -66,7 +66,16 @@ const looseKey = (t: string): string =>
     .map((w) => (w.length > 5 ? w.replace(/(en|er|e|n|s)$/, '') : w))
     .join(' ');
 
-/* ---------- „Themen zuordnen“ ---------- */
+/* ---------- „Themen aufräumen“ ---------- */
+
+/** Few enough to take in at a glance, however many cards there are. */
+export const enoughTopics = (cards: number): number => Math.min(10, Math.max(4, Math.round(cards / 25)));
+
+/** A list of topics that has become as long as a list of cards, typically brought along from Anki. */
+export function tooManyTopics(groups: ReadonlyArray<{ key: string; cards: readonly unknown[] }>): boolean {
+  const named = groups.filter((g) => g.key);
+  return named.length > 15 && named.reduce((n, g) => n + g.cards.length, 0) / named.length < 10;
+}
 
 /** A picture's file name says nothing to a model. */
 export const withoutPictures = (t: string): string => t.replace(/!\[[^\]]*\]\((?:<[^>]*>|[^)]*)\)/g, '[Bild]').trim();
@@ -80,11 +89,13 @@ export function topicsPrompt(deckName: string, cards: ReadonlyArray<Pick<Card, '
       ...(c.topic ? { topic: topicName(c.topic) } : {}),
     }),
   );
+  const most = enoughTopics(cards.length);
   return `Ordne meine Lernkarten aus dem Fach „${deckName}“ nach Überthemen. Sie stehen unten als JSON-Array.
 Regeln:
 - Die Themen sind die großen Abschnitte des Fachs, wie sie in einer Gliederung stehen, keine Einzelbegriffe. Ist eine Gliederung angehängt, richte dich nach ihr.
-- 1 bis 4 Wörter je Thema. Meist teilen sich 5 bis 20 Karten eines, bei wenigen Karten reichen 2 bis 5 Themen.
-- "topic" ist das bisherige Thema. Passt es als Überthema, behältst du es wörtlich. Zu kleine oder doppelte fasst du zusammen.
+- Insgesamt ${Math.ceil(most / 2)} bis ${most} Themen für alle ${cards.length} Karten, nie mehr als ${most}, außer ich schreibe es unten anders. 1 bis 4 Wörter je Thema.
+- "topic" ist das bisherige Thema und oft zu klein. Fass zusammen, was zusammengehört. Stehen darin Ober- und Unterthema („Zelle, Aufbau“ und „Zelle, Teilung“), bleibt nur das Oberthema („Zelle“).
+- „Klausur“, „Grundlagen“, „Anwendung“ oder „Fazit“ sind keine Themen. Solche Karten gehören zu dem Thema, von dem sie handeln.
 - Jede Karte kommt in genau ein Thema, keine fehlt. Kein Sammelthema wie „Sonstiges“.
 - Themen in der Reihenfolge, in der man sie lernen würde.
 Format: [{"topic": "...", "cards": ["id", "id"]}]

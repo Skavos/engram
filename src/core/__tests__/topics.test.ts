@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { shortId } from '../improve';
-import { knownTopics, planTopics, sameTopic, topicGroups, topicsPrompt } from '../topics';
+import { enoughTopics, knownTopics, planTopics, sameTopic, topicGroups, tooManyTopics, topicsPrompt } from '../topics';
 import { newCard, reviewCard, T0 } from './helpers';
 
 describe('Themen', () => {
@@ -55,5 +55,19 @@ describe('Themen', () => {
     expect(p).toContain('Was zeigt [Bild]?');
     expect(p).not.toContain('herz.png');
     expect(p).toContain('Zelle, Aufbau');
+  });
+
+  it('asks for a handful of topics, however many cards there are', () => {
+    expect([10, 100, 150, 271, 900].map(enoughTopics)).toEqual([4, 4, 6, 10, 10]);
+    const cards = Array.from({ length: 271 }, (_, i) => ({ id: `${String(i).padStart(8, '0')}-x`, front: 'F', back: 'B' }));
+    expect(topicsPrompt('Bio', cards)).toContain('5 bis 10 Themen für alle 271 Karten');
+  });
+
+  it('points to tidying up only when the topics are many and small', () => {
+    const groups = (n: number, size: number) => Array.from({ length: n }, (_, i) => ({ key: `t${i}`, cards: Array(size).fill(0) }));
+    expect(tooManyTopics(groups(40, 5))).toBe(true);
+    expect(tooManyTopics([...groups(40, 5), { key: '', cards: Array(500).fill(0) }])).toBe(true);
+    expect(tooManyTopics(groups(15, 5))).toBe(false);
+    expect(tooManyTopics(groups(20, 12))).toBe(false);
   });
 });

@@ -160,7 +160,7 @@ export function parseImport(raw: string, { allowEmpty = false } = {}): ParseResu
   return parseList(raw, { schema: importCardSchema, isEntry: (o) => 'front' in o, noun: 'Karte', allowEmpty });
 }
 
-/* ---------- „Fehlende Karten finden“ and „Themen zuordnen“ ---------- */
+/* ---------- „Fehlende Karten finden“ and „Themen aufräumen“ ---------- */
 
 const overviewSchema = z.object({
   overview: z.array(

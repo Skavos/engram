@@ -28,7 +28,7 @@ export const IMPORTANCE_RULES = `- "importance" ist 1, 2 oder 3 und braucht eine
 const MAX_TOPICS = 60;
 
 export function topicRules(topics: readonly string[]): string {
-  const base = '- "topic" ist ein Überthema, wie es in der Gliederung stehen könnte (1 bis 4 Wörter), kein Einzelbegriff. Meist teilen sich 5 bis 20 Karten eines.';
+  const base = '- "topic" ist ein Überthema, wie es in der Gliederung stehen könnte (1 bis 4 Wörter), kein Einzelbegriff und kein Unterthema. Eine Vorlesung hat meist nur 1 bis 3 davon.';
   if (topics.length === 0) return base;
   return `${base} Diese Themen gibt es schon: ${topics
     .slice(0, MAX_TOPICS)
