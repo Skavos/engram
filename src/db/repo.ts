@@ -358,6 +358,7 @@ export async function acceptRevision(draft: DraftCard): Promise<Card | undefined
       await setSuspended(old.id, true);
     } else {
       await updateCard(old.id, input);
+      if (old.suspended) await setSuspended(old.id, false); // the suggestion was to learn it again
       card = (await db.cards.get(old.id))!;
     }
     await db.drafts.delete(draft.id);
@@ -419,7 +420,7 @@ export async function discardDraft(id: string): Promise<void> {
 
 /**
  * Waiting suggestions that can go without losing anything: they would change a card that is still
- * there. `begun`: parts of a split card of which one was already taken. The old card is paused by
+ * there. `begun`: parts of a split card of which one was already taken. The old card is suspended by
  * then, so dropping the other parts would lose what they ask.
  */
 export async function openSuggestions(deckId?: string): Promise<{ ids: string[]; begun: number }> {
@@ -428,7 +429,11 @@ export async function openSuggestions(deckId?: string): Promise<{ ids: string[];
     const cards = await db.cards.bulkGet(drafts.map((d) => d.revises!));
     // Without its old card a suggestion is simply a new card (see „Prüfen“).
     const about = drafts.flatMap((d, i) => (cards[i] ? [{ d, old: cards[i] }] : []));
-    const begun = about.filter(({ d, old }) => d.split && old.suspended);
+    const notes = [...new Set(about.filter(({ d, old }) => d.split && old.suspended).map(({ old }) => noteKey(old)))];
+    const parts = (await db.cards.toArray()).filter((c) => c.noteId && notes.includes(c.noteId) && !c.ankiKey);
+    const begun = about.filter(
+      ({ d, old }) => d.split && old.suspended && parts.some((p) => p.id !== old.id && p.noteId === noteKey(old) && p.createdAt >= old.createdAt),
+    );
     return { ids: about.filter((x) => !begun.includes(x)).map(({ d }) => d.id), begun: begun.length };
   });
 }

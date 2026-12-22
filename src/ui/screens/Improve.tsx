@@ -16,7 +16,7 @@ export function Improve({ route, deckId }: { route: Route; deckId: string }) {
   const slips = useLiveQuery(async () => slippingOf(await db.cards.where('deckId').equals(deckId).toArray()), [deckId]);
   const waiting = useLiveQuery(async () => new Set((await db.drafts.where('deckId').equals(deckId).toArray()).flatMap((d) => d.revises ?? [])), [deckId]);
   const settings = useLiveQuery(() => getSettings());
-  const [onlySlipping, setOnlySlipping] = useState(false);
+  const [scope, setScope] = useState<'active' | 'slipping' | 'all'>('active');
   const [errors, setErrors] = useState<string[]>([]);
   const [nothing, setNothing] = useState(false);
   const { hasKey, way, setWay } = useWay(settings);
@@ -28,8 +28,8 @@ export function Improve({ route, deckId }: { route: Route; deckId: string }) {
   };
   const usable = cardsToImprove(cards ?? [], waiting ?? new Set(), slips ?? new Map());
   const slipping = usable.filter((c) => slips?.has(c.id));
-  const only = onlySlipping && slipping.length > 0;
-  const wanted = only ? slipping : usable;
+  const all = cardsToImprove(cards ?? [], waiting ?? new Set(), slips ?? new Map(), true);
+  const wanted = { active: usable, slipping, all }[scope];
   const picked = wanted.slice(0, MAX_CARDS);
   const prompt = improvePrompt(deck?.name ?? '', picked, slips ?? new Map());
 
@@ -50,6 +50,12 @@ export function Improve({ route, deckId }: { route: Route; deckId: string }) {
     onProblem: problem,
   });
   const gemini = useGemini({ settings, prompt, parse, onItems: take, onProblem: problem });
+
+  const choose = (s: typeof scope) => {
+    if (s === scope) return;
+    setScope(s);
+    chat.restart();
+  };
 
   if (!cards || !slips || !waiting || !settings || deck === undefined) return <Page route={route}>{null}</Page>;
   if (!deck) {
@@ -77,15 +83,13 @@ export function Improve({ route, deckId }: { route: Route; deckId: string }) {
         <Header title="Karten verbessern" back={{ name: 'deck', id: deckId }} />
         <p className="mt-4 text-sm text-muted">{deck.name}</p>
         <p className="headline">{picked.length === 1 ? '1 Karte' : `${picked.length || 'Keine'} Karten`}</p>
-        <p className="mt-1 text-sm text-muted">
-          {picked.length === 0
-            ? waiting.size > 0
-              ? 'Prüf erst die Vorschläge, die schon da sind.'
-              : 'Karten mit Bild bleiben, wie sie sind.'
-            : wanted.length > MAX_CARDS
-              ? `Die schwierigsten von ${wanted.length}. Prüfen musst du nur, was sich ändert.`
-              : 'Prüfen musst du nur, was sich ändert.'}
-        </p>
+        {picked.length === 0 ? (
+          <p className="mt-1 text-sm text-muted">
+            {waiting.size > 0 ? 'Prüf erst die Vorschläge, die schon da sind.' : 'Karten mit Bild bleiben, wie sie sind.'}
+          </p>
+        ) : (
+          wanted.length > MAX_CARDS && <p className="mt-1 text-sm text-muted">Von {wanted.length}, die schwierigsten zuerst.</p>
+        )}
       </Slab>
 
       {waiting.size > 0 && (
@@ -101,14 +105,21 @@ export function Improve({ route, deckId }: { route: Route; deckId: string }) {
           </Notice>
         </div>
       )}
-      {slipping.length > 0 && (
-        <div className="mt-5 flex flex-wrap gap-2">
-          <Chip disabled={gemini.busy} active={!only} onClick={() => setOnlySlipping(false)}>
+      {(slipping.length > 0 || all.length > usable.length) && (
+        <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label="Welche Karten">
+          <Chip disabled={gemini.busy || chat.unfinished} active={scope === 'active'} onClick={() => choose('active')}>
             Alle {usable.length}
           </Chip>
-          <Chip disabled={gemini.busy} active={only} onClick={() => setOnlySlipping(true)}>
-            Hakt immer wieder ({slipping.length})
-          </Chip>
+          {slipping.length > 0 && (
+            <Chip disabled={gemini.busy || chat.unfinished} active={scope === 'slipping'} onClick={() => choose('slipping')}>
+              Hakt immer wieder ({slipping.length})
+            </Chip>
+          )}
+          {all.length > usable.length && (
+            <Chip disabled={gemini.busy || chat.unfinished} active={scope === 'all'} onClick={() => choose('all')}>
+              Mit ausgesetzten ({all.length})
+            </Chip>
+          )}
         </div>
       )}
       {hasKey && picked.length > 0 && <WaySwitch way={way} onChange={setWay} busy={gemini.busy} />}

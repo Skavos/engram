@@ -1,4 +1,4 @@
-import { surplusCards } from './duplicates';
+import { sameKey, surplusCards } from './duplicates';
 import { contentChanged, LATE_DAYS } from './leech';
 import type { Card, CardSource, CardType, Weight } from './types';
 
@@ -13,9 +13,9 @@ export const MAX_CARDS = 300;
 
 const PICTURE = /!\[[^\]]*\]\(/;
 
-/** The model cannot see pictures, so those cards stay out; suspended ones are not learned anyway. */
-export function canImprove(c: Pick<Card, 'front' | 'back' | 'steps' | 'suspended'>): boolean {
-  return !c.suspended && ![c.front, c.back, ...(c.steps ?? [])].some((t) => PICTURE.test(t));
+/** The model cannot see pictures, so those cards stay out. */
+export function canImprove(c: Pick<Card, 'front' | 'back' | 'steps'>): boolean {
+  return ![c.front, c.back, ...(c.steps ?? [])].some((t) => PICTURE.test(t));
 }
 
 /** Hardest first: the ones that keep slipping (core/leech), then FSRS' own difficulty. */
@@ -24,10 +24,17 @@ export function hardestFirst<C extends Pick<Card, 'id' | 'fsrs'>>(cards: readonl
   return [...cards].sort((a, b) => times(b) - times(a) || b.fsrs.difficulty - a.fsrs.difficulty);
 }
 
-/** What goes into the prompt: each card once, and none whose last suggestion still waits to be checked. */
-export function cardsToImprove<C extends Card>(cards: readonly C[], waiting: ReadonlySet<string>, slipping: ReadonlyMap<string, number>): C[] {
+/**
+ * What goes into the prompt: each card once, and none whose last suggestion still waits to be checked.
+ * Suspended ones are not learned, so they come along only when asked for, and last.
+ */
+export function cardsToImprove<C extends Card>(cards: readonly C[], waiting: ReadonlySet<string>, slipping: ReadonlyMap<string, number>, withSuspended = false): C[] {
   const double = new Set(surplusCards(cards).map((c) => c.id));
-  return hardestFirst(cards.filter((c) => canImprove(c) && !waiting.has(c.id) && !double.has(c.id)), slipping);
+  const usable = cards.filter((c) => canImprove(c) && !waiting.has(c.id) && !double.has(c.id));
+  const active = hardestFirst(usable.filter((c) => !c.suspended), slipping);
+  if (!withSuspended) return active;
+  const learned = new Set(cards.filter((c) => !c.suspended).map(sameKey));
+  return [...active, ...usable.filter((c) => c.suspended && !learned.has(sameKey(c)))];
 }
 
 const SHORT = 8;
@@ -46,7 +53,7 @@ export function findCard<C extends Pick<Card, 'id' | 'deckId'>>(short: string | 
   return own.length === 1 ? own[0] : undefined;
 }
 
-type Exported = Pick<Card, 'id' | 'front' | 'back' | 'cardType' | 'steps'>;
+type Exported = Pick<Card, 'id' | 'front' | 'back' | 'cardType' | 'steps' | 'suspended'>;
 
 /** `slipping`: see core/leech. */
 export function improvePrompt(deckName: string, cards: readonly Exported[], slipping: ReadonlyMap<string, number>): string {
@@ -58,6 +65,7 @@ export function improvePrompt(deckName: string, cards: readonly Exported[], slip
       ...(c.cardType && c.cardType !== 'basic' ? { type: c.cardType } : {}),
       ...(c.steps ? { steps: c.steps } : {}),
       ...(slipping.has(c.id) ? { vergessen: slipping.get(c.id) } : {}),
+      ...(c.suspended ? { pausiert: true } : {}),
     }),
   );
   const unclear = 'sie fachlich falsch ist oder ihre Frage unklar oder mit einer anderen verwechselbar ist';
@@ -76,13 +84,18 @@ export function improvePrompt(deckName: string, cards: readonly Exported[], slip
     'Für Karten, die du änderst, gilt außerdem: Die Frage ist eindeutig, ohne die anderen Karten verständlich und verlangt aktives Abrufen (kein Ja/Nein, kein Multiple Choice). Bei Aufzählungen nennt sie die Anzahl. Die Antwort hat höchstens 2 Sätze, Aufzählungen, Tabellen und Definitionen ausgenommen. Formeln in LaTeX ($...$). Fehlt einer Karte nur etwas davon, ist das kein Grund, sie zu ändern.',
     'Schreib knapp und mit den Fachbegriffen der Karte, ohne ausschmückende Formulierungen.',
     ...(cards.some((c) => c.front.includes('[…]')) ? ['„**[…]**“ ist eine Lücke: Sie bleibt in der Frage stehen, "back" ist nur das Fehlende.'] : []),
+    ...(cards.some((c) => c.suspended)
+      ? [
+          'Karten mit "pausiert" lerne ich nicht mehr, meist sind es alte Fassungen anderer Karten. Für sie gilt nur diese Regel: Gib eine davon zurück, wenn sie etwas Wichtiges abfragt, das keine Karte ohne "pausiert" abdeckt, auch wenn der Text gleich bleibt. Teile sie nicht auf und nenne in "why", was sonst fehlt. Fehlt mehreren dasselbe, gib nur die beste zurück.',
+        ]
+      : []),
     ...(cards.some((c) => c.steps || c.cardType === 'method') ? ['"type" und "steps" behältst du bei, wenn die Karte sie hat.'] : []),
   ];
   return `Verbessere meine Lernkarten aus dem Fach „${deckName}“. Sie stehen unten als JSON-Array.
 Regeln:
 ${rules.map((r) => `- ${r}`).join('\n')}
 Format: [{"id": "...", "front": "...", "back": "...", "why": "Grund in höchstens 8 Wörtern"}]
-Gib nur geänderte Karten zurück. Ist nichts zu verbessern, gib [] zurück. Gib NUR das JSON aus.
+Gib nur geänderte Karten zurück${cards.some((c) => c.suspended) ? ' und pausierte, die sonst fehlen' : ''}. Ist nichts zu verbessern, gib [] zurück. Gib NUR das JSON aus.
 
 Karten:
 [
@@ -135,7 +148,7 @@ export function worthChecking(before: Pick<Card, 'front' | 'back' | 'steps'>, af
   return all(before) !== all(after);
 }
 
-type Original = Pick<Card, 'id' | 'deckId' | 'front' | 'back' | 'steps' | 'cardType' | 'source' | 'topic'> & Partial<Pick<Card, 'weight'>>;
+type Original = Pick<Card, 'id' | 'deckId' | 'front' | 'back' | 'steps' | 'cardType' | 'source' | 'topic'> & Partial<Pick<Card, 'weight' | 'suspended'>>;
 
 /** Sorts an answer into changed cards, parts of a split card and new cards; unchanged ones drop out. */
 export function toSuggestions(items: readonly AnswerCard[], cards: readonly Original[], deckId: string): Suggestion[] {
@@ -162,6 +175,8 @@ export function toSuggestions(items: readonly AnswerCard[], cards: readonly Orig
     // A model may leave out what it did not touch.
     s.type ??= card.cardType;
     if (s.type === 'steps') s.steps ??= card.steps;
+    // Coming back at all is the suggestion: to learn it again.
+    if (card.suspended) return { ...s, importance: undefined };
     return worthChecking(card, s) || (s.importance && card.weight && s.importance !== card.weight) ? s : null;
   });
   return out

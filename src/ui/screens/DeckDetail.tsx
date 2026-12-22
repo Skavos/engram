@@ -236,12 +236,6 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
         </div>
       )}
 
-      {!!split?.size && (
-        <p className="mt-2 text-sm text-muted">
-          {split.size === 1 ? '1 davon ist' : `${split.size} davon sind`} in neue Karten aufgeteilt.
-        </p>
-      )}
-
       {byTopic ? (
         <TopicList slipping={slips} deckId={id} groups={groups} />
       ) : (

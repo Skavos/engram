@@ -69,7 +69,7 @@ export interface DayContext {
 /** A new importance alone is no reason to hold a card back. */
 function changes(d: DraftCard, cards: readonly Card[]): boolean {
   const card = cards.find((c) => c.id === d.revises);
-  return !!card && contentChanged(card, d);
+  return !!card && !card.suspended && contentChanged(card, d);
 }
 
 export async function loadDayContext(now = new Date()): Promise<DayContext> {

@@ -18,15 +18,22 @@ const card = (n: number, over: Partial<Card> = {}): Card => ({
 });
 
 describe('Karten verbessern: Auswahl', () => {
-  it('leaves out suspended cards and cards with pictures', () => {
+  it('leaves out cards with pictures', () => {
     expect(canImprove(card(1))).toBe(true);
-    expect(canImprove(card(1, { suspended: true }))).toBe(false);
     expect(canImprove(card(1, { back: 'Siehe ![](<herz.png>)' }))).toBe(false);
   });
 
   it('takes each card once and none that already waits with a suggestion', () => {
     const twin = card(4, { front: 'Frage 1', back: 'Antwort 1' });
     expect(cardsToImprove([card(1), card(2), card(3), twin], new Set([id(2)]), new Map()).map((c) => c.id)).toEqual([id(1), id(3)]);
+  });
+
+  it('takes suspended cards only when asked for, last, and none that is learned under the same text', () => {
+    const off = card(1, { suspended: true });
+    const same = card(4, { front: 'Frage 2', back: 'Antwort 2', suspended: true });
+    const pick = (all: boolean) => cardsToImprove([off, card(2), same, card(3)], new Set(), new Map(), all).map((c) => c.id);
+    expect(pick(false)).toEqual([id(2), id(3)]);
+    expect(pick(true)).toEqual([id(2), id(3), id(1)]);
   });
 
   it('puts the hardest first: the ones that keep slipping, then by difficulty', () => {
@@ -40,7 +47,8 @@ describe('Karten verbessern: Auswahl', () => {
     const plain = improvePrompt('Biologie', [card(1)], new Map());
     expect(plain).toContain(`"id":"${shortId(id(1))}"`);
     expect(plain).not.toContain(id(1));
-    expect(plain).not.toMatch(/vergessen|Lücke|steps/);
+    expect(plain).not.toMatch(/vergessen|Lücke|steps|pausiert/);
+    expect(improvePrompt('Biologie', [card(1, { suspended: true })], new Map())).toContain('"pausiert":true');
     const leech = improvePrompt('Biologie', [card(1, { front: 'Die **[…]** atmet.' })], new Map([[id(1), 5]]));
     expect(leech).toContain('"vergessen":5');
     expect(leech).toContain('Lücke');
@@ -67,6 +75,11 @@ describe('Karten verbessern: Antwort zuordnen', () => {
       [id(2), true],
       [id(2), true],
     ]);
+  });
+
+  it('a suspended card is a suggestion even with the same text', () => {
+    const off = [card(1, { suspended: true })];
+    expect(toSuggestions([{ id: s(1), front: 'Frage 1', back: 'Antwort 1', why: 'fehlt sonst' }], off, 'd')).toMatchObject([{ revises: id(1), why: 'fehlt sonst' }]);
   });
 
   it('drops unchanged cards; additions next to an unchanged card are new cards', () => {

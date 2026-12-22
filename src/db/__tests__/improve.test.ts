@@ -4,7 +4,7 @@ import { Rating } from 'ts-fsrs';
 import { shortId } from '../../core/improve';
 import { db } from '../db';
 import { parseImport } from '../importSchema';
-import { acceptRevision, addDrafts, createCard, createDeck, discardDraft, discardSuggestions, openSuggestions, recordReview } from '../repo';
+import { acceptRevision, addDrafts, createCard, createDeck, discardDraft, discardSuggestions, openSuggestions, recordReview, setSuspended } from '../repo';
 import { exportBackup, restoreBackup } from '../backup';
 
 beforeEach(async () => {
@@ -132,4 +132,25 @@ it('while checking one deck only its suggestions go; what lost its card counts a
   await db.cards.delete(bio[0]!);
   await discardSuggestions(decks[0]!.id);
   expect(await fronts()).toEqual(['A neu', 'Auch neu', 'D neu', 'Ganz neu']);
+});
+
+it('a suspended card is learned again once its suggestion is accepted, with its schedule', async () => {
+  const deck = await createDeck('Biologie', 'theorie');
+  const { id } = await createCard({ deckId: deck.id, front: 'Alt', back: 'x', weight: 2 });
+  const old = await recordReview(id, Rating.Good, 's', 1000);
+  await setSuspended(id, true);
+  const give = () => addDrafts(deck.id, [{ id: shortId(id), front: 'Alt', back: 'x', why: 'fehlt sonst' }]);
+  await give();
+  expect((await openSuggestions()).ids).toHaveLength(1);
+  await discardSuggestions();
+  expect(await db.cards.get(id)).toMatchObject({ suspended: true });
+  await give();
+  await acceptRevision((await drafts())[0]!);
+  expect(await db.cards.get(id)).toMatchObject({ suspended: false, front: 'Alt', weight: 2, fsrs: old.fsrs });
+});
+
+it('parts suggested for a card that was suspended all along can be dropped', async () => {
+  const { bio } = await manySuggestions();
+  await setSuspended(bio[1]!, true);
+  expect(await openSuggestions()).toMatchObject({ begun: 0, ids: { length: 7 } });
 });

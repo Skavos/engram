@@ -251,7 +251,7 @@ function DraftView({
               {draft.keeps ? 'Nur diese behalten' : 'Übernehmen'}
             </PrimaryButton>
             <QuietButton className="mt-1 w-full" onClick={() => void decide('discard')}>
-              {draft.keeps ? 'Beide behalten' : draft.split ? 'Verwerfen' : contentChanged(old, draft) ? 'Alte behalten' : 'So lassen'}
+              {draft.keeps ? 'Beide behalten' : draft.split ? 'Verwerfen' : old.suspended ? 'Ausgesetzt lassen' : contentChanged(old, draft) ? 'Alte behalten' : 'So lassen'}
             </QuietButton>
           </div>
         ) : (
@@ -367,6 +367,7 @@ const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1) + (/[.!?]
 /** What the card says today – only the sides that would change, or all of it when it is split. */
 function Before({ draft, old }: { draft: DraftCard; old: Card }) {
   const intro = [
+    old.suspended && !draft.split && 'Bisher ausgesetzt.',
     draft.keeps && 'Beide fragen dasselbe ab, die untere wird ausgesetzt.',
     draft.weight && draft.weight !== old.weight && `Bisher ${WEIGHT_LABEL[old.weight]}, Vorschlag ${WEIGHT_LABEL[draft.weight]}.`,
     draft.why && sentence(draft.why),

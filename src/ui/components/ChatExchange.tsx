@@ -213,7 +213,12 @@ export function useChat<T>({
         </QuietButton>
       </div>
     );
-  return { body, footer };
+  /** The prompt is a different one now: what was copied no longer fits. */
+  const restart = () => {
+    if (now) setNow(null);
+    onProblem([]);
+  };
+  return { body, footer, restart, unfinished: held.length > 0 };
 }
 
 /** What still keeps an answer from being used; scrolls into view. */
