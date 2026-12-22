@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newFsrsCard } from '../scheduler';
-import { canImprove, cardsToImprove, hardestFirst, improvePrompt, shortId, toSuggestions, worthChecking } from '../improve';
+import { canImprove, cardsToImprove, changeLimit, hardestFirst, improvePrompt, oftenForgotten, shortId, toSuggestions, worthChecking } from '../improve';
 import type { Card } from '../types';
 
 const T0 = new Date('2026-12-01T10:00:00Z');
@@ -46,9 +46,30 @@ describe('Karten verbessern: Auswahl', () => {
     expect(plain).toContain(`"id":"${shortId(id(1))}"`);
     expect(plain).not.toContain(id(1));
     expect(plain).not.toMatch(/vergessen|Lücke|steps/);
-    const leech = improvePrompt('Biologie', [card(1, { front: 'Die **[…]** atmet.', fsrs: { ...newFsrsCard(T0), lapses: 5 } })]);
+    const leech = improvePrompt('Biologie', [card(1, { front: 'Die **[…]** atmet.', fsrs: { ...newFsrsCard(T0), lapses: 5, reps: 20 } })]);
     expect(leech).toContain('"vergessen":5');
     expect(leech).toContain('Lücke');
+  });
+
+  it('calls a card difficult only when it is forgotten often and in a good share of its reviews', () => {
+    const f = (lapses: number, reps: number, lapseBaseline = 0) => card(1, { lapseBaseline, fsrs: { ...newFsrsCard(T0), lapses, reps } });
+    expect(oftenForgotten(f(3, 15))).toBe(true);
+    expect(oftenForgotten(f(1, 3))).toBe(false);
+    expect(oftenForgotten(f(2, 5))).toBe(false);
+    expect(oftenForgotten(f(3, 40))).toBe(false); // 7 % is better than the goal
+    expect(oftenForgotten(f(6, 20, 6))).toBe(false); // improved since
+    expect(improvePrompt('Biologie', [f(1, 3)])).not.toContain('vergessen');
+  });
+
+  it('limits how many cards may change', () => {
+    const many = (n: number, over: Partial<Card> = {}) => Array.from({ length: n }, (_, i) => card(i, over));
+    const hard = { fsrs: { ...newFsrsCard(T0), lapses: 5, reps: 20 } };
+    expect(changeLimit(many(177))).toBe(25);
+    expect(changeLimit(many(40))).toBe(8);
+    expect(changeLimit(many(3))).toBe(3);
+    expect(changeLimit(many(12, hard))).toBe(12); // only the ones that keep slipping were chosen
+    expect(changeLimit(many(60, hard))).toBe(25);
+    expect(improvePrompt('Biologie', many(177))).toContain('höchstens 25 Karten');
   });
 });
 

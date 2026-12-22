@@ -49,6 +49,22 @@ export function findCard<C extends Pick<Card, 'id' | 'deckId'>>(short: string | 
 
 type Exported = Pick<Card, 'id' | 'front' | 'back' | 'cardType' | 'steps' | 'fsrs' | 'suspended' | 'lapseBaseline'>;
 
+/** Forgotten at least this often … */
+export const OFTEN = 3;
+/** … and in at least this share of the reviews: at the goal of 90 % a card is forgotten in 10 % of them anyway. */
+export const OFTEN_SHARE = 0.15;
+
+/** Only these count as difficult for the model. Decided here, because it would treat any single lapse as a reason. */
+export function oftenForgotten(c: Difficulty): boolean {
+  const lapses = lapsesSinceBaseline(c);
+  return lapses >= OFTEN && lapses >= c.fsrs.reps * OFTEN_SHARE;
+}
+
+/** How many cards may change: few enough to check, and room for every difficult one up to 25. */
+export function changeLimit(cards: readonly Difficulty[]): number {
+  return Math.min(25, cards.length, Math.max(5, Math.ceil(cards.length / 5), cards.filter(oftenForgotten).length));
+}
+
 export function improvePrompt(deckName: string, cards: readonly Exported[]): string {
   const rows = cards.map((c) =>
     JSON.stringify({
@@ -57,18 +73,26 @@ export function improvePrompt(deckName: string, cards: readonly Exported[]): str
       back: c.back,
       ...(c.cardType && c.cardType !== 'basic' ? { type: c.cardType } : {}),
       ...(c.steps ? { steps: c.steps } : {}),
-      ...(lapsesSinceBaseline(c) > 0 ? { vergessen: lapsesSinceBaseline(c) } : {}),
+      ...(oftenForgotten(c) ? { vergessen: lapsesSinceBaseline(c) } : {}),
     }),
   );
+  const difficult = cards.some(oftenForgotten);
+  const limit = changeLimit(cards);
+  const unclear = 'sie fachlich falsch ist oder ihre Frage unklar oder mit einer anderen verwechselbar ist';
   const rules = [
-    'Gib nur Karten zurück, die dadurch wirklich besser werden. Gute Karten lässt du weg. Ein anderer Wortlaut allein ist keine Verbesserung: Ich prüfe jede Karte einzeln.',
-    'Fragt eine Karte mehrere Dinge ab, teile sie auf: mehrere Einträge mit derselben "id".',
-    'Frage eindeutig und ohne die anderen Karten verständlich; sie verlangt aktives Abrufen (kein Ja/Nein, kein Multiple Choice).',
-    'Antwort max. 2 Sätze; Formeln in LaTeX ($...$).',
-    'Nichts dazuerfinden. Fachliche Fehler korrigierst du und nennst sie in "why".',
-    ...(cards.some((c) => lapsesSinceBaseline(c) > 0)
-      ? ['Die schwierigsten Karten stehen oben. "vergessen" sagt, wie oft ich eine Karte schon vergessen habe: je höher, desto eher aufteilen oder eindeutiger fragen.']
-      : []),
+    `Ändere so wenig wie möglich, insgesamt höchstens ${limit === 1 ? '1 Karte' : `${limit} Karten`}. Im Zweifel lässt du eine Karte weg: Ich prüfe jede einzeln.`,
+    ...(difficult
+      ? [
+          `Ändere eine Karte nur, wenn ${unclear}, oder wenn sie "vergessen" enthält und das an der Karte liegen kann.`,
+          `"vergessen" sagt, wie oft ich die Karte vergessen habe. Es steht nur bei Karten, bei denen das mindestens ${OFTEN}-mal und bei mindestens ${Math.round(OFTEN_SHARE * 100)} % der Wiederholungen passiert ist. Es zählt auch Fehler aus der Anfangszeit, eine hohe Zahl allein ist kein Grund.`,
+        ]
+      : [`Ändere eine Karte nur, wenn ${unclear}.`]),
+    'Teile nur auf, wenn eine Karte wirklich verschiedene Dinge abfragt: höchstens 3 Teile, jeder mit derselben "id". Zusammengehörige Aufzählungen, Gegenüberstellungen und Klausurfragen („Schildern Sie …“) bleiben ganz.',
+    'Definitionen bleiben Wort für Wort, wie sie sind. Du darfst nur Beispiele oder Zusätze abtrennen. Vermutest du dort einen Fehler, ändere den Wortlaut nicht, sondern gib die Karte mit "(prüfen)" am Ende der Frage zurück und nenne den Verdacht in "why".',
+    'Andere fachliche Fehler korrigierst du und nennst sie in "why".',
+    'Beim Aufteilen geht kein Inhalt verloren, und nichts wird dazuerfunden.',
+    'Für Karten, die du änderst, gilt außerdem: Die Frage ist eindeutig, ohne die anderen Karten verständlich und verlangt aktives Abrufen (kein Ja/Nein, kein Multiple Choice). Bei Aufzählungen nennt sie die Anzahl. Die Antwort hat höchstens 2 Sätze, Aufzählungen, Tabellen und Definitionen ausgenommen. Formeln in LaTeX ($...$). Fehlt einer Karte nur etwas davon, ist das kein Grund, sie zu ändern.',
+    'Schreib knapp und mit den Fachbegriffen der Karte, ohne ausschmückende Formulierungen.',
     ...(cards.some((c) => c.front.includes('[…]')) ? ['„**[…]**“ ist eine Lücke: Sie bleibt in der Frage stehen, "back" ist nur das Fehlende.'] : []),
     ...(cards.some((c) => c.steps || c.cardType === 'method') ? ['"type" und "steps" behältst du bei, wenn die Karte sie hat.'] : []),
   ];
@@ -76,7 +100,7 @@ export function improvePrompt(deckName: string, cards: readonly Exported[]): str
 Regeln:
 ${rules.map((r) => `- ${r}`).join('\n')}
 Format: [{"id": "...", "front": "...", "back": "...", "why": "Grund in höchstens 8 Wörtern"}]
-Ist nichts zu verbessern, gib [] zurück. Gib NUR das JSON aus.
+Gib nur geänderte Karten zurück. Ist nichts zu verbessern, gib [] zurück. Gib NUR das JSON aus.
 
 Karten:
 [
