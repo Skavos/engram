@@ -105,7 +105,7 @@ export function Dashboard({ route }: { route: Route }) {
               </button>
             }
           >
-            {plan.backupHint === 'old' ? 'Letzte Sicherung vor über zwei Wochen.' : 'Deine Karten liegen nur auf diesem Handy.'}
+            {plan.backupHint === 'old' ? 'Seit einer Woche keine Sicherung.' : 'Deine Karten liegen nur auf diesem Handy.'}
           </Notice>
         )}
         {/* Asked once per deck, and only when nothing else is waiting here. */}

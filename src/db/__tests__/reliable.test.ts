@@ -71,6 +71,16 @@ it('a card moved to another deck keeps its history when the old deck goes', asyn
 });
 
 describe('backup', () => {
+  it('is asked for after a week', async () => {
+    const deck = await createDeck('Bio', 'theorie');
+    await createCard({ deckId: deck.id, front: 'f', back: 'b', weight: 1 }, at(1, 9));
+    expect((await loadDashboard(at(7, 9))).backupHint).toBe(null);
+    expect((await loadDashboard(at(8, 7))).backupHint).toBe('never');
+    await updateSettings({ lastBackupAt: at(8, 20) });
+    expect((await loadDashboard(at(14, 21))).backupHint).toBe(null);
+    expect((await loadDashboard(at(15, 7))).backupHint).toBe('old');
+  });
+
   it('brings everything back: every table, every field', async () => {
     const deck = { ...(await createDeck('Bio', 'mint', '2027-02-01')), tone: 'lime' as const };
     await db.decks.put(deck);

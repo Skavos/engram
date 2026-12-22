@@ -113,7 +113,7 @@ Gib NUR das JSON aus.
 
 ## 7. Datensicherheit (wichtig, weil kein Sync)
 - Beim ersten Start `navigator.storage.persist()` anfragen; Status in den Einstellungen anzeigen.
-- **Export/Import** des kompletten Datenbestands als JSON-Datei (Einstellungen → „Sicherung“). Hinweis auf dem Dashboard, wenn das letzte Backup > 14 Tage alt ist (dezent, nicht rot).
+- **Export/Import** des kompletten Datenbestands als JSON-Datei (Einstellungen → „Sicherung“). Hinweis auf dem Dashboard, wenn die letzte Sicherung mindestens 7 Tage alt ist (auf Wunsch, vorher 14) (dezent, nicht rot).
 - Dexie-Schema versionieren; Migrationen nie destruktiv.
 
 ## 8. Reihenfolge

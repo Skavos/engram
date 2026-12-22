@@ -41,7 +41,7 @@ import { CHECKED_ROUND, openChecked, restingIds, type CheckedCard } from '../cor
 import { checkedToday } from './checked';
 import { roundStart } from './round';
 
-export const BACKUP_HINT_DAYS = 14;
+export const BACKUP_HINT_DAYS = 7;
 
 export interface DayContext {
   now: Date;
@@ -398,7 +398,7 @@ export async function loadDashboard(now = new Date()): Promise<DashboardPlan> {
     undefined,
   );
   const backupRef = ctx.settings.lastBackupAt ?? oldestCard;
-  const backupDue = !!backupRef && calendarDaysBetween(backupRef, now) > BACKUP_HINT_DAYS;
+  const backupDue = !!backupRef && calendarDaysBetween(backupRef, now) >= BACKUP_HINT_DAYS;
   const backupHint = backupDue ? (ctx.settings.lastBackupAt ? 'old' : 'never') : null;
 
   return {
