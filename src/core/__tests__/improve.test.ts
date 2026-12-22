@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newFsrsCard } from '../scheduler';
-import { canImprove, cursorOf, improvePrompt, nextPortion, PORTION, shortId, toSuggestions } from '../improve';
+import { canImprove, hardestFirst, improvePrompt, shortId, toSuggestions } from '../improve';
 import type { Card } from '../types';
 
 const T0 = new Date('2026-12-01T10:00:00Z');
@@ -24,28 +24,25 @@ describe('Karten verbessern: Auswahl', () => {
     expect(canImprove(card(1, { back: 'Siehe ![](<herz.png>)' }))).toBe(false);
   });
 
-  it('walks through all cards once, also when some were created at the same moment', () => {
-    const cards = Array.from({ length: PORTION * 2 + 7 }, (_, i) => card(i)).reverse();
-    const seen: string[] = [];
-    let cursor;
-    for (;;) {
-      const p = nextPortion(cards, cursor);
-      expect(p.from).toBe(seen.length);
-      if (!p.cards.length) break;
-      seen.push(...p.cards.map((c) => c.id));
-      cursor = cursorOf(p.cards.at(-1)!);
-    }
-    expect(seen).toHaveLength(cards.length);
-    expect(new Set(seen).size).toBe(cards.length);
+  it('puts the hardest first: forgotten most often since the last edit, then by difficulty', () => {
+    const f = (lapses: number, difficulty: number) => ({ ...newFsrsCard(T0), lapses, difficulty });
+    const cards = [
+      card(1, { fsrs: f(0, 4) }),
+      card(2, { fsrs: f(2, 5) }),
+      card(3, { fsrs: f(0, 8) }),
+      card(4, { fsrs: f(6, 9), lapseBaseline: 6 }), // reworded since
+      card(5, { fsrs: f(5, 6) }),
+    ];
+    expect(hardestFirst(cards).map((c) => c.id)).toEqual([5, 2, 4, 3, 1].map(id));
   });
 
   it('writes a prompt with short ids and only the rules that apply', () => {
     const plain = improvePrompt('Biologie', [card(1)]);
     expect(plain).toContain(`"id":"${shortId(id(1))}"`);
     expect(plain).not.toContain(id(1));
-    expect(plain).not.toMatch(/hakt|Lücke|steps/);
+    expect(plain).not.toMatch(/vergessen|Lücke|steps/);
     const leech = improvePrompt('Biologie', [card(1, { front: 'Die **[…]** atmet.', fsrs: { ...newFsrsCard(T0), lapses: 5 } })]);
-    expect(leech).toContain('"hakt":true');
+    expect(leech).toContain('"vergessen":5');
     expect(leech).toContain('Lücke');
   });
 });

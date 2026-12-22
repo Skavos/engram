@@ -125,3 +125,6 @@ export async function fileToBase64(file: Blob): Promise<string> {
 }
 
 export const MAX_FILE_BYTES = 15 * 1024 * 1024;
+
+/** The answer hit the length limit; in a chat it can be continued. */
+export const GEMINI_CUT = 'Die Antwort von Gemini war zu lang und bricht ab. Über den Chat klappt es, dort geht es mit „weiter“ weiter.';

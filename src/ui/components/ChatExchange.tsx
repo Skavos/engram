@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { parseImport, type ImportCard } from '../../db/importSchema';
 import { Disclosure, inputClass, Notice, PrimaryButton, SecondaryButton } from './ui';
 
 async function copyText(text: string): Promise<void> {
@@ -43,28 +44,76 @@ export function CopyPrompt({ title, hint, prompt, onCopied }: { title: string; h
   );
 }
 
+/** A long answer that broke off waits for its rest – also if Android drops the app in between. */
+const HELD_KEY = 'engram.heldAnswer';
+interface Held {
+  /** The screen (and deck) it was pasted on. */
+  place: string;
+  cards: ImportCard[];
+}
+function readHeld(place: string): ImportCard[] {
+  try {
+    const h = JSON.parse(localStorage.getItem(HELD_KEY) ?? 'null') as Held | null;
+    return h?.place === place ? h.cards : [];
+  } catch {
+    return [];
+  }
+}
+function writeHeld(place: string, cards: ImportCard[]) {
+  try {
+    if (cards.length) localStorage.setItem(HELD_KEY, JSON.stringify({ place, cards } satisfies Held));
+    else localStorage.removeItem(HELD_KEY);
+  } catch {
+    /* private mode: kept in memory only */
+  }
+}
+
+/** Continued answers sometimes repeat the last card. */
+function join(a: ImportCard[], b: ImportCard[]): ImportCard[] {
+  const seen = new Set(a.map((c) => `${c.front}\n${c.back}`));
+  return [...a, ...b.filter((c) => !seen.has(`${c.front}\n${c.back}`))];
+}
+
 /**
  * Step „Antwort einfügen“: the way back. The answer is usually on the clipboard already – one tap
  * instead of long-press and paste; the text field is only the fallback.
- * `onAnswer` returns false if the text could not be used (then it is shown for a look).
  */
 export function usePasteAnswer({
-  onAnswer,
+  place,
+  onCards,
   onProblem,
   check,
+  allowEmpty,
 }: {
-  onAnswer: (text: string) => Promise<boolean>;
+  place: string;
+  onCards: (cards: ImportCard[]) => Promise<void>;
   onProblem: (errors: string[]) => void;
   /** Something to settle before pasting makes sense. */
   check?: () => string | null;
+  allowEmpty?: boolean;
 }) {
   const [manual, setManual] = useState(false);
   const [raw, setRaw] = useState('');
+  const [held, setHeldState] = useState(() => readHeld(place));
   const ref = useRef<HTMLTextAreaElement>(null);
+  const setHeld = (cards: ImportCard[]) => {
+    setHeldState(cards);
+    writeHeld(place, cards);
+  };
 
   const submit = async (text: string) => {
-    if (await onAnswer(text)) setRaw('');
-    else setManual(true);
+    const r = parseImport(text, { allowEmpty });
+    if (!r.ok) {
+      onProblem(r.errors);
+      setManual(true);
+      return;
+    }
+    onProblem([]);
+    setRaw('');
+    const cards = join(held, r.cards);
+    if (r.cut) return setHeld(cards);
+    setHeld([]);
+    await onCards(cards);
   };
   const blocked = () => {
     const problem = check?.();
@@ -85,11 +134,28 @@ export function usePasteAnswer({
     setRaw(text);
     await submit(text);
   };
+  const takeHeld = async () => {
+    if (blocked()) return;
+    setHeld([]);
+    await onCards(held);
+  };
 
   const step = (title: string, placeholder: string) => (
     <section className="mt-8">
       <h2 className="value">{title}</h2>
       <p className="mt-1 text-sm text-muted">Die Antwort im Chat kopieren, dann unten tippen.</p>
+      {held.length > 0 && (
+        <div className="mt-3" role="status">
+          <Notice>
+            <p>
+              Die Antwort bricht nach {held.length} {held.length === 1 ? 'Karte' : 'Karten'} ab. Schreib im Chat „weiter“ und füge den Rest auch ein.
+            </p>
+            <button type="button" className="min-h-12 text-ink underline underline-offset-4" onClick={() => void takeHeld()}>
+              Nur diese prüfen
+            </button>
+          </Notice>
+        </div>
+      )}
       <Disclosure className="mt-1" open={manual} onToggle={() => setManual((m) => !m)}>
         Von Hand einfügen
       </Disclosure>
@@ -114,10 +180,14 @@ export function usePasteAnswer({
       </PrimaryButton>
     ) : (
       <PrimaryButton className="w-full" onClick={() => void paste()}>
-        Antwort einfügen
+        {held.length > 0 ? 'Rest einfügen' : 'Antwort einfügen'}
       </PrimaryButton>
     );
-  return { step, button };
+  /** A new prompt starts a new answer. */
+  const reset = () => {
+    if (held.length) setHeld([]);
+  };
+  return { step, button, reset };
 }
 
 /** What still keeps an answer from being used; scrolls into view. */

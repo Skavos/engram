@@ -64,3 +64,14 @@ it('an empty answer is fine only when asked for', () => {
   expect(parseImport('[]').ok).toBe(false);
   expect(parseImport('Alles gut: []', { allowEmpty: true })).toEqual({ ok: true, cards: [] });
 });
+
+it('keeps the complete cards of an answer that breaks off, and reads the rest that starts in the middle', () => {
+  const a = { id: 'x', front: 'Menge $\\{1, 2\\}$?', back: 'Mit "Klammern" } und {' };
+  const b = { front: 'B', back: 'b' };
+  const full = JSON.stringify([a, b]);
+  const cut = parseImport('Gern:\n```json\n' + full.slice(0, -6));
+  expect(cut).toEqual({ ok: true, cards: [a], cut: true });
+  const rest = parseImport(`${JSON.stringify(b)}]\n\`\`\``);
+  expect(rest).toEqual({ ok: true, cards: [b] });
+  expect(parseImport(`[{"front": "kaputt" "back": "x"}, ${JSON.stringify(b)}]`).ok).toBe(false);
+});

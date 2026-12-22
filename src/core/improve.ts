@@ -1,4 +1,4 @@
-import { contentChanged, isLeech } from './leech';
+import { contentChanged, lapsesSinceBaseline } from './leech';
 import type { Card, CardSource, CardType } from './types';
 
 /**
@@ -7,8 +7,8 @@ import type { Card, CardSource, CardType } from './types';
  * again even if the app was reloaded in between.
  */
 
-/** Few enough that a chat answers completely and checking stays doable in one go. */
-export const PORTION = 30;
+/** Far more than a usual deck; beyond this a chat no longer takes the prompt in one go. */
+export const MAX_CARDS = 300;
 
 const PICTURE = /!\[[^\]]*\]\(/;
 
@@ -17,23 +17,11 @@ export function canImprove(c: Pick<Card, 'front' | 'back' | 'steps' | 'suspended
   return !c.suspended && ![c.front, c.back, ...(c.steps ?? [])].some((t) => PICTURE.test(t));
 }
 
-/** The last card that was handed over, in creation order. */
-export interface Cursor {
-  at: number;
-  id: string;
-}
+type Difficulty = Pick<Card, 'fsrs' | 'suspended' | 'lapseBaseline'>;
 
-export const cursorOf = (c: Pick<Card, 'id' | 'createdAt'>): Cursor => ({ at: c.createdAt.getTime(), id: c.id });
-
-const after = (c: Pick<Card, 'id' | 'createdAt'>, k: Cursor) =>
-  c.createdAt.getTime() !== k.at ? c.createdAt.getTime() > k.at : c.id > k.id;
-
-/** The next cards in creation order; `from` = how many come before them. */
-export function nextPortion<C extends Pick<Card, 'id' | 'createdAt'>>(cards: readonly C[], cursor?: Cursor): { cards: C[]; from: number } {
-  const ordered = [...cards].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime() || (a.id < b.id ? -1 : 1));
-  const first = cursor ? ordered.findIndex((c) => after(c, cursor)) : 0;
-  const from = first < 0 ? ordered.length : first;
-  return { cards: ordered.slice(from, from + PORTION), from };
+/** Hardest first: most often forgotten since the last edit, then FSRS' own difficulty. */
+export function hardestFirst<C extends Difficulty>(cards: readonly C[]): C[] {
+  return [...cards].sort((a, b) => lapsesSinceBaseline(b) - lapsesSinceBaseline(a) || b.fsrs.difficulty - a.fsrs.difficulty);
 }
 
 const SHORT = 8;
@@ -62,7 +50,7 @@ export function improvePrompt(deckName: string, cards: readonly Exported[]): str
       back: c.back,
       ...(c.cardType && c.cardType !== 'basic' ? { type: c.cardType } : {}),
       ...(c.steps ? { steps: c.steps } : {}),
-      ...(isLeech(c) ? { hakt: true } : {}),
+      ...(lapsesSinceBaseline(c) > 0 ? { vergessen: lapsesSinceBaseline(c) } : {}),
     }),
   );
   const rules = [
@@ -71,7 +59,9 @@ export function improvePrompt(deckName: string, cards: readonly Exported[]): str
     'Frage eindeutig und ohne die anderen Karten verständlich; sie verlangt aktives Abrufen (kein Ja/Nein, kein Multiple Choice).',
     'Antwort max. 2 Sätze; Formeln in LaTeX ($...$).',
     'Nichts dazuerfinden. Fachliche Fehler korrigierst du und nennst sie in "why".',
-    ...(cards.some((c) => isLeech(c)) ? ['"hakt": true heißt: Diese Karte vergesse ich immer wieder. Hier besonders aufteilen oder eindeutiger fragen.'] : []),
+    ...(cards.some((c) => lapsesSinceBaseline(c) > 0)
+      ? ['Die schwierigsten Karten stehen oben. "vergessen" sagt, wie oft ich eine Karte schon vergessen habe: je höher, desto eher aufteilen oder eindeutiger fragen.']
+      : []),
     ...(cards.some((c) => c.front.includes('[…]')) ? ['„**[…]**“ ist eine Lücke: Sie bleibt in der Frage stehen, "back" ist nur das Fehlende.'] : []),
     ...(cards.some((c) => c.steps || c.cardType === 'method') ? ['"type" und "steps" behältst du bei, wenn die Karte sie hat.'] : []),
   ];

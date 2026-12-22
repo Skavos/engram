@@ -54,7 +54,8 @@ export const importCardSchema = z.object({
 
 export type ImportCard = z.infer<typeof importCardSchema>;
 
-export type ParseResult = { ok: true; cards: ImportCard[] } | { ok: false; errors: string[] };
+/** `cut`: the answer broke off in the middle; `cards` are the complete ones before that. */
+export type ParseResult = { ok: true; cards: ImportCard[]; cut?: true } | { ok: false; errors: string[] };
 
 /** Strips ```json fences and chatter around the array. */
 function extractJson(raw: string): string {
@@ -65,17 +66,50 @@ function extractJson(raw: string): string {
   return start >= 0 && end > start ? body.slice(start, end + 1) : body.trim();
 }
 
+/** Every complete top-level `{…}` that is a card, braces inside texts (LaTeX) respected. */
+function completeObjects(raw: string): unknown[] {
+  const out: unknown[] = [];
+  let depth = 0;
+  let start = -1;
+  let quoted = false;
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i];
+    if (depth > 0 && quoted) {
+      if (ch === '\\') i++;
+      else if (ch === '"') quoted = false;
+    } else if (depth > 0 && ch === '"') quoted = true;
+    else if (ch === '{') {
+      if (depth++ === 0) start = i;
+    } else if (ch === '}' && depth > 0 && --depth === 0) {
+      try {
+        const o: unknown = JSON.parse(raw.slice(start, i + 1));
+        if (o && typeof o === 'object' && 'front' in o) out.push(o);
+      } catch {
+        return []; // broken inside, not just cut off: better say so than lose a card silently
+      }
+    }
+  }
+  return out;
+}
+
 /** `allowEmpty`: an answer to „Karten verbessern“ may say that nothing needs to change. */
 export function parseImport(raw: string, { allowEmpty = false } = {}): ParseResult {
   if (!raw.trim()) return { ok: false, errors: ['Bitte füge zuerst das JSON aus dem Chat ein.'] };
   let data: unknown;
+  let cut = false;
   try {
     data = JSON.parse(extractJson(raw));
   } catch {
-    return {
-      ok: false,
-      errors: ['Das ist noch kein gültiges JSON. Am besten das Ergebnis aus dem Chat komplett kopieren, von [ bis ].'],
-    };
+    // Long answers can break off, and „weiter“ then starts in the middle: keep every complete card.
+    const whole = completeObjects(raw);
+    if (!whole.length) {
+      return {
+        ok: false,
+        errors: ['Das ist noch kein gültiges JSON. Am besten das Ergebnis aus dem Chat komplett kopieren, von [ bis ].'],
+      };
+    }
+    data = whole;
+    cut = !/\]\s*(```[\s\S]*)?$/.test(raw);
   }
   if (!Array.isArray(data)) {
     return { ok: false, errors: ['Erwartet wird eine Liste von Karten: [ {…}, {…} ].'] };
@@ -89,5 +123,5 @@ export function parseImport(raw: string, { allowEmpty = false } = {}): ParseResu
     if (r.success) cards.push(r.data);
     else errors.push(`Karte ${i + 1}: ${r.error.issues.map((x) => x.message).join(' ')}`);
   });
-  return errors.length ? { ok: false, errors } : { ok: true, cards };
+  return errors.length ? { ok: false, errors } : { ok: true, cards, ...(cut ? { cut } : {}) };
 }

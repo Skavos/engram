@@ -2,8 +2,8 @@ import { useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
 import { addDrafts, getSettings } from '../../db/repo';
-import { importPrompt, parseImport } from '../../db/importSchema';
-import { fileToBase64, GeminiError, generateCards, MAX_FILE_BYTES, type Material } from '../../ai/gemini';
+import { importPrompt, parseImport, type ImportCard } from '../../db/importSchema';
+import { fileToBase64, GEMINI_CUT, GeminiError, generateCards, MAX_FILE_BYTES, type Material } from '../../ai/gemini';
 import { toneOf } from '../../core/tones';
 import { navigate, type Route } from '../router';
 import { CopyPrompt, Problems, usePasteAnswer } from '../components/ChatExchange';
@@ -47,22 +47,16 @@ export function Import({ route, deckId }: { route: Route; deckId?: string }) {
   const abortRef = useRef<AbortController | null>(null);
 
   const target = decks?.some((d) => d.id === picked) ? picked : decks?.length === 1 ? decks[0]!.id : undefined;
-  const toDrafts = async (text: string, fromGemini: boolean): Promise<boolean> => {
-    const r = parseImport(text);
-    if (!r.ok) {
-      setErrors(fromGemini ? ['Gemini hat geantwortet, aber nicht alles passt:', ...r.errors] : r.errors);
-      return false;
-    }
-    setErrors([]);
-    await addDrafts(target!, r.cards);
+  const toDrafts = async (cards: ImportCard[]) => {
+    await addDrafts(target!, cards);
     setMaterial('');
     setFile(null);
     navigate({ name: 'review' });
-    return true;
   };
 
   const answer = usePasteAnswer({
-    onAnswer: (text) => toDrafts(text, false),
+    place: 'import',
+    onCards: toDrafts,
     onProblem: setErrors,
     check: () => (target ? null : 'Wähle zuerst das Fach, in das die Karten sollen.'),
   });
@@ -98,7 +92,10 @@ export function Import({ route, deckId }: { route: Route; deckId?: string }) {
         material: m,
         signal: ac.signal,
       });
-      await toDrafts(text, true);
+      const r = parseImport(text);
+      if (!r.ok) setErrors(['Gemini hat geantwortet, aber nicht alles passt:', ...r.errors]);
+      else if (r.cut) setErrors([GEMINI_CUT]);
+      else await toDrafts(r.cards);
     } catch (e) {
       setErrors([e instanceof GeminiError ? e.message : 'Das hat nicht geklappt. Bitte nochmal versuchen.']);
     } finally {
@@ -203,7 +200,7 @@ export function Import({ route, deckId }: { route: Route; deckId?: string }) {
         </section>
       ) : (
         <>
-          <CopyPrompt title="2. Prompt kopieren" hint="In Claude oder Gemini einfügen, Material anhängen, abschicken." prompt={prompt} />
+          <CopyPrompt title="2. Prompt kopieren" hint="In Claude oder Gemini einfügen, Material anhängen, abschicken." prompt={prompt} onCopied={answer.reset} />
           {answer.step('3. Antwort einfügen', '[{"front": "…", "back": "…", "source": {"doc": "…", "page": 1}, "topic": "…"}]')}
         </>
       )}
