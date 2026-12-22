@@ -1,4 +1,5 @@
 import { addDays, learningDaysBetween } from './time';
+import { importance } from './priority';
 import { retrievability } from './scheduler';
 import type { SchedCard } from './types';
 
@@ -14,12 +15,12 @@ export function isReentry(lastActiveAt: Date | undefined, now: Date): boolean {
 
 /** Weighted retrievability lost over the next 24 h if the card is not reviewed. */
 export function weightedDayLoss(card: Pick<SchedCard, 'weight' | 'fsrs'>, now: Date): number {
-  return card.weight * (retrievability(card.fsrs, now) - retrievability(card.fsrs, addDays(now, 1)));
+  return importance(card.weight) * (retrievability(card.fsrs, now) - retrievability(card.fsrs, addDays(now, 1)));
 }
 
 /**
  * §3.5: the 5 cards with the highest current R first (easy wins),
- * then the rest by weight · (R(today) − R(tomorrow)), descending.
+ * then the rest by importance · (R(today) − R(tomorrow)), descending.
  */
 export function orderReentry<C extends SchedCard>(cards: readonly C[], now: Date): C[] {
   const r = new Map(cards.map((c) => [c.id, retrievability(c.fsrs, now)] as const));

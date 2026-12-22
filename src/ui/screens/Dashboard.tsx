@@ -6,6 +6,7 @@ import { REENTRY_HINT } from '../../core/reentry';
 import { planLine } from '../../core/habit';
 import { WEEK_TARGET_DAYS } from '../../core/stats';
 import { inFinalSprint, loadDashboard, nextExamForecast, type DashboardPlan } from '../plan';
+import { durationText, roundLabel } from '../labels';
 import { navigate, type Route } from '../router';
 import { Link, Notice, Page, PrimaryButton, QuietButton, SecondaryButton } from '../components/ui';
 import { examUnasked } from '../components/ExamRow';
@@ -156,10 +157,12 @@ export function Dashboard({ route }: { route: Route }) {
                     <p className="value">
                       {chosen.kind === 'goal'
                         ? `${chosen.minutes} Min.`
-                        : `${chosen.count} ${chosen.count === 1 ? 'Karte' : 'Karten'}, etwa ${chosen.minutes} Min.`}
+                        : `${chosen.count} ${chosen.count === 1 ? 'Karte' : 'Karten'}, etwa ${durationText(chosen.minutes)}`}
                     </p>
                     <p className="min-h-5 text-sm text-muted">
-                      {inFinalSprint(chosen.deck, new Date()) ? (
+                      {chosen.kind === 'all' ? (
+                        chosen.round?.started ? 'Der Rest deiner Runde.' : 'Müsste alles sitzen. Zur Sicherheit nochmal?'
+                      ) : inFinalSprint(chosen.deck, new Date()) ? (
                         'Endspurt: Unsichere Karten kommen heute öfter dran.'
                       ) : front.hasExam ? (
                         forecast !== null && <span className="fade-in">Am Klausurtag etwa {Math.round(forecast * 100)} % abrufbar</span>
@@ -172,8 +175,16 @@ export function Dashboard({ route }: { route: Route }) {
                       className="mt-4 w-full"
                       onClick={() => navigate({ name: 'sprint', deckId: chosen.deck.id, kind: chosen.kind })}
                     >
-                      {chosen.kind === 'goal' ? 'Sprint starten' : 'Extra-Runde starten'}
+                      {chosen.kind === 'goal' ? 'Sprint starten' : chosen.kind === 'all' ? (chosen.round?.started ? 'Weiter durchgehen' : 'Alle durchgehen') : 'Extra-Runde starten'}
                     </PrimaryButton>
+                    {chosen.kind !== 'all' && chosen.round && (
+                      <SecondaryButton
+                        className="mt-2 w-full"
+                        onClick={() => navigate({ name: 'sprint', deckId: chosen.deck.id, kind: 'all' })}
+                      >
+                        {roundLabel(chosen.round)}
+                      </SecondaryButton>
+                    )}
                   </div>
                 </>
               ) : (

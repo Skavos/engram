@@ -8,3 +8,14 @@ export const WEIGHT_LABEL: Record<Weight, string> = {
 };
 
 export const WEIGHT_HINT = 'Wichtigere Karten kommen früher und öfter dran, vor allem kurz vor dem Test.';
+
+/** „28 Min.“, from an hour and a half on „2,5 Std.“. */
+export function durationText(minutes: number): string {
+  return minutes < 90 ? `${minutes} Min.` : `${String(Math.round(minutes / 30) / 2).replace('.', ',')} Std.`;
+}
+
+/** The button for a round through the whole deck. */
+export function roundLabel(r: { count: number; started: boolean }): string {
+  if (r.started) return `Weiter durchgehen (noch ${r.count})`;
+  return r.count === 1 ? 'Die eine Karte durchgehen' : `Alle ${r.count} durchgehen`;
+}

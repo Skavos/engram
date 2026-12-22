@@ -135,3 +135,25 @@ export function buildExtraRound<C extends SchedCard>(input: ExtraRoundInput<C>):
   // Per group, so the order of §3.7 stays: due before new before soon.
   return spaceSiblings([...siblingsLast(due), ...siblingsLast(news), ...siblingsLast(soon)].slice(0, size));
 }
+
+/* ---------- §10 „Alle durchgehen“ ---------- */
+
+export interface FullRoundInput<C extends SchedCard> {
+  cards: readonly C[];
+  now: Date;
+  /** Start of a round already under way: cards reviewed since then are done … */
+  since?: Date;
+  /** … except those last answered „Noch nicht“. */
+  missed?: ReadonlySet<string>;
+}
+
+/**
+ * The whole deck once, because the learner wants to – no matter what is due or already safe.
+ * Shakiest cards first, so stopping early costs the least.
+ */
+export function buildFullRound<C extends SchedCard>({ cards, now, since, missed }: FullRoundInput<C>): C[] {
+  const seen = (c: C) => !!since && !!c.fsrs.last_review && new Date(c.fsrs.last_review) >= since && !missed?.has(c.id);
+  const r = new Map(cards.map((c) => [c.id, isNew(c.fsrs) ? 0 : retrievability(c.fsrs, now)] as const));
+  const open = cards.filter((c) => isActive(c) && !seen(c)).sort((a, b) => r.get(a.id)! - r.get(b.id)! || byCreated(a, b));
+  return layoutSession(open, now, { warmup: open.length === cards.filter(isActive).length });
+}

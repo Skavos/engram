@@ -26,7 +26,7 @@ export function parseHash(hash: string): Route {
   const [a, b, c] = parts;
   switch (a) {
     case 'sprint':
-      return b ? { name: 'sprint', deckId: b, kind: c === 'extra' || c === 'fresh' ? c : 'goal' } : { name: 'home' };
+      return b ? { name: 'sprint', deckId: b, kind: c === 'extra' || c === 'fresh' || c === 'all' ? c : 'goal' } : { name: 'home' };
     case 'done':
       return { name: 'done' };
     case 'decks':

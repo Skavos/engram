@@ -4,7 +4,7 @@ import { createRng } from '../rng';
 import { addDays, addMs, calendarDaysBetween } from '../time';
 import { isNew, rate, retrievability } from '../scheduler';
 import { eligibleCards, orderByDue } from '../queue';
-import { examGain, orderByExamPriority, W3_INTRO_LEAD_DAYS } from '../priority';
+import { examGain, importance, orderByExamPriority, W3_INTRO_LEAD_DAYS } from '../priority';
 import type { SchedCard, Weight } from '../types';
 import { newCard, reviewCard, T0 } from './helpers';
 
@@ -49,8 +49,8 @@ function simulate(strategy: 'gain' | 'due', seed: number): SimResult {
   let sum = 0;
   let w = 0;
   for (const c of cards) {
-    sum += c.weight * (isNew(c.fsrs) ? 0 : retrievability(c.fsrs, exam));
-    w += c.weight;
+    sum += importance(c.weight) * (isNew(c.fsrs) ? 0 : retrievability(c.fsrs, exam));
+    w += importance(c.weight);
   }
   return { weightedExamR: sum / w, introducedOn, cards };
 }
@@ -83,7 +83,7 @@ describe('Klausur-Priorität (§3.3)', () => {
     const safe = reviewCard('safe', { stability: 200, ago: 2 });
     expect(examGain(shaky, T0, exam)).toBeGreaterThan(examGain(safe, T0, exam));
     const heavy = { ...shaky, id: 'heavy', weight: 3 as Weight };
-    expect(examGain(heavy, T0, exam)).toBeCloseTo(3 * examGain(shaky, T0, exam), 10);
+    expect(examGain(heavy, T0, exam)).toBeCloseTo(2 * examGain(shaky, T0, exam), 10);
   });
 
   it('pulls weight-3 new cards to the front when the 5-day deadline gets tight', () => {

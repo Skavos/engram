@@ -1,6 +1,6 @@
 import { addMs, calendarDaysBetween, dayKey, examMoment } from './time';
 import { Rating, isNew, retrievability, scheduler, type Grade } from './scheduler';
-import type { FsrsCard, SchedCard } from './types';
+import type { FsrsCard, SchedCard, Weight } from './types';
 
 /**
  * How a review today is expected to go. For learned cards P(recall) = R(now)
@@ -40,10 +40,19 @@ export function expectedExamRetentionIfReviewed(c: FsrsCard, now: Date, exam: Da
   return expected;
 }
 
-/** §3.3: gain = weight · (E[R_exam | heute wiederholt] − R_exam ohne Wiederholung). */
+/**
+ * How much more a card counts: 1 / 1.5 / 2 for „Normal“ / „Wichtig“ / „Sehr wichtig“ (§10). With the
+ * plain 1 / 2 / 3, very important cards took up to four times the reviews when time was short, and
+ * normal ones paid for it with far more recall than the important ones gained.
+ */
+export function importance(weight: Weight): number {
+  return (weight + 1) / 2;
+}
+
+/** §3.3: gain = importance · (E[R_exam | heute wiederholt] − R_exam ohne Wiederholung). */
 export function examGain(card: Pick<SchedCard, 'weight' | 'fsrs'>, now: Date, exam: Date): number {
   return (
-    card.weight *
+    importance(card.weight) *
     (expectedExamRetentionIfReviewed(card.fsrs, now, exam) - examRetentionWithoutReview(card.fsrs, exam))
   );
 }

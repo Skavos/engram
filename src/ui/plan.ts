@@ -19,7 +19,7 @@ import {
   shownMinutes,
 } from '../core/goal';
 import { isReentry } from '../core/reentry';
-import { buildDayQueue, buildExtraRound, type QueueMode } from '../core/queue';
+import { buildDayQueue, buildExtraRound, buildFullRound, type QueueMode } from '../core/queue';
 import { layoutSession } from '../core/session';
 import {
   dueByEndOfTomorrow,
@@ -34,6 +34,7 @@ import type { SessionKind } from '../core/session';
 import type { Card, Deck, ReviewLogEntry, Settings } from '../core/types';
 import { db } from '../db/db';
 import { activeDayKeys, getSettings, recentDurations, todayLogs } from '../db/repo';
+import { roundStart } from './round';
 
 export const BACKUP_HINT_DAYS = 14;
 
@@ -151,6 +152,7 @@ export function sessionQueue(
   freshIds: readonly string[] = [],
 ): { cards: Card[]; mode: QueueMode } {
   if (kind === 'goal') return goalQueue(ctx, deck);
+  if (kind === 'all') return { cards: fullRound(ctx, deck).cards, mode: 'normal' };
   if (kind === 'fresh') return { cards: freshQueue(ctx, deck, freshIds), mode: 'normal' };
   return { cards: extraQueue(ctx, deck), mode: 'normal' };
 }
@@ -162,11 +164,63 @@ export function freshQueue(ctx: DayContext, deck: Deck, ids: readonly string[]):
   return layoutSession(cards, ctx.now, { warmup: false });
 }
 
+export interface FullRound {
+  /** Still open in this round. */
+  cards: Card[];
+  /** A round is under way today. */
+  started: boolean;
+}
+
+/** „Alle durchgehen“: the rest of today's round through the deck, or all of it if there is none. */
+export function fullRound(ctx: DayContext, deck: Deck): FullRound {
+  const since = roundStart(deck.id, ctx.now);
+  const missed = new Set<string>();
+  if (since) {
+    const logs = ctx.logsToday.filter((l) => l.deckId === deck.id && l.review >= since);
+    for (const l of logs.sort((a, b) => a.review.getTime() - b.review.getTime())) {
+      if (l.rating === Rating.Again) missed.add(l.cardId);
+      else missed.delete(l.cardId);
+    }
+  }
+  return { cards: buildFullRound({ cards: cardsOf(ctx, deck.id), now: ctx.now, since, missed }), started: !!since };
+}
+
+export interface RoundInfo {
+  count: number;
+  minutes: number;
+  started: boolean;
+}
+
+/** Null once today's round is complete or if there is nothing to go through. */
+function roundInfo(ctx: DayContext, deck: Deck): RoundInfo | null {
+  const { cards, started } = fullRound(ctx, deck);
+  return cards.length ? { count: cards.length, minutes: estimateMinutes(cards.length, ctx.cpm), started } : null;
+}
+
+/** For the deck screen: a finished round can be started again. */
+export async function deckRound(deckId: string, now = new Date()): Promise<RoundInfo | null> {
+  const ctx = await loadDayContext(now);
+  const deck = ctx.decks.find((d) => d.id === deckId);
+  if (!deck) return null;
+  const open = roundInfo(ctx, deck);
+  const all = cardsOf(ctx, deckId).filter((c) => !c.suspended).length;
+  return open ?? (all ? { count: all, minutes: estimateMinutes(all, ctx.cpm), started: false } : null);
+}
+
+/** What is left of a round that was interrupted (end screen). */
+export async function roundLeft(deckId: string, now = new Date()): Promise<number> {
+  const ctx = await loadDayContext(now);
+  const deck = ctx.decks.find((d) => d.id === deckId);
+  return deck ? fullRound(ctx, deck).cards.length : 0;
+}
+
 export interface PlanOption {
   deck: Deck;
   kind: SessionKind;
   count: number;
   minutes: number;
+  /** Shortly before the exam: going through everything is offered as well. */
+  round?: RoundInfo;
 }
 
 /** What the front card of the box shows about its deck. */
@@ -228,7 +282,7 @@ export async function loadDashboard(now = new Date()): Promise<DashboardPlan> {
     .sort(byPriority);
 
   const goalReached = ctx.timeLeftMs === 0 || goalOptions.length === 0;
-  const options = goalReached
+  const useful = goalReached
     ? ctx.decks
         .map((deck) => {
           const count = extraQueue(ctx, deck).length;
@@ -237,6 +291,19 @@ export async function loadDashboard(now = new Date()): Promise<DashboardPlan> {
         .filter((o) => o.count > 0)
         .sort(byPriority)
     : goalOptions;
+  // Right before the exam the deck stays here even if every card should be safe: the learner decides.
+  const options = [
+    ...useful,
+    ...ctx.decks
+      .filter((deck) => inFinalSprint(deck, now) && !useful.some((o) => o.deck.id === deck.id))
+      .map((deck) => ({ deck, kind: 'all' as const, count: 0, minutes: 0 })),
+  ]
+    .map((o): PlanOption => {
+      const round = inFinalSprint(o.deck, now) ? (roundInfo(ctx, o.deck) ?? undefined) : undefined;
+      return o.kind === 'all' ? { ...o, count: round?.count ?? 0, minutes: round?.minutes ?? 0, round } : { ...o, round };
+    })
+    .filter((o) => o.count > 0)
+    .sort(byPriority);
 
   const exams = ctx.decks
     .map((deck) => ({ deck, exam: deckExam(deck, now) }))

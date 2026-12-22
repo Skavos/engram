@@ -15,8 +15,9 @@ import type { Card, Deck } from '../../core/types';
 import { isLeech } from '../../core/leech';
 import { recordReview, setSuspended, uid } from '../../db/repo';
 import { toneOf, type Tone } from '../../core/tones';
-import { deckMetric, deckOutlook, goalBudget, loadDayContext, sessionQueue } from '../plan';
+import { deckMetric, deckOutlook, fullRound, goalBudget, loadDayContext, sessionQueue } from '../plan';
 import { navigate } from '../router';
+import { beginRound } from '../round';
 import { getFreshCards, setLastSummary } from '../sessionStore';
 import { Markdown } from '../components/Markdown';
 import { CardAnswer, CardPrompt, revealsInPlace, successesOf } from '../components/CardFace';
@@ -112,9 +113,16 @@ export function Sprint({ deckId, kind }: { deckId: string; kind: SessionKind }) 
   useEffect(() => {
     let alive = true;
     (async () => {
-      const ctx = await loadDayContext();
+      let ctx = await loadDayContext();
       const deck = ctx.decks.find((d) => d.id === deckId);
       if (!deck) return alive && setState('empty');
+      if (kind === 'all') {
+        const round = fullRound(ctx, deck);
+        if (!round.started || round.cards.length === 0) {
+          beginRound(deck.id, new Date());
+          ctx = { ...ctx, now: new Date() };
+        }
+      }
       const { cards, mode } = sessionQueue(ctx, deck, kind, kind === 'fresh' ? getFreshCards() : []);
       if (cards.length === 0) return alive && setState('empty');
       const deckCards = ctx.cards.filter((c) => c.deckId === deck.id);

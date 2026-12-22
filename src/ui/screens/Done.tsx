@@ -5,7 +5,8 @@ import { db } from '../../db/db';
 import { plainPreview } from '../markdown';
 import { NOTHING_LEFT_TEXT } from '../../core/queue';
 import { WEEK_TARGET_DAYS, type WeekRhythm } from '../../core/stats';
-import { extraQueue, loadDayContext, nextGoalBlock, tomorrowPreview, weekNow, type PlanOption } from '../plan';
+import { extraQueue, loadDayContext, nextGoalBlock, roundLeft, tomorrowPreview, weekNow, type PlanOption } from '../plan';
+import { roundLabel } from '../labels';
 import { navigate } from '../router';
 import { getLastSummary } from '../sessionStore';
 import { CurveAxis, Curves, RISE_MS } from '../components/Curves';
@@ -47,13 +48,19 @@ export function Done() {
   const [week, setWeek] = useState<WeekRhythm | null>(null);
   const [nothingLeft, setNothingLeft] = useState(false);
   const [nextBlock, setNextBlock] = useState<PlanOption | null | undefined>(undefined);
+  /** Cards still open if a round through the whole deck was interrupted. */
+  const [left, setLeft] = useState(0);
   const draftsLeft = useLiveQuery(() => db.drafts.count()) ?? 0;
 
   useEffect(() => {
     void tomorrowPreview().then(setTomorrow);
     void weekNow().then(setWeek);
     if (summary?.kind === 'fresh') setNextBlock(null);
-    else if (summary) void nextGoalBlock(summary.deckId).then(setNextBlock);
+    else if (summary)
+      void Promise.all([nextGoalBlock(summary.deckId), summary.kind === 'all' ? roundLeft(summary.deckId) : 0]).then(([block, open]) => {
+        setLeft(open);
+        setNextBlock(block);
+      });
   }, [summary]);
 
   useEffect(() => {
@@ -78,7 +85,7 @@ export function Done() {
           <p className="break-words pt-12 text-muted">{summary.deckName}</p>
           {/* Milkman et al. 2021: rewarding the return after a break worked best of 54 nudges. */}
           <h1 className="headline mt-1">
-            {summary.returned ? 'Schön, dass du wieder da bist.' : nextBlock ? 'Block geschafft.' : 'Gut gemacht.'}
+            {summary.returned ? 'Schön, dass du wieder da bist.' : nextBlock && summary.kind !== 'all' ? 'Block geschafft.' : 'Gut gemacht.'}
           </h1>
           <p className="mt-2 text-muted">
             {summary.answered} {summary.answered === 1 ? 'Karte' : 'Karten'} in etwa {summary.minutes} Min.
@@ -94,7 +101,8 @@ export function Done() {
           )}
         </Slab>
 
-        <dl className="mt-6 grid grid-cols-2 grid-rows-[auto_auto_auto] gap-x-6">
+        {/* Side by side, or below each other with a very large system font. */}
+        <dl className="mt-6 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-x-6">
           {summary.after !== null && (
             <Stat label={summary.metricLabel} value={<Rising from={summary.before} to={summary.after} />}>
               {summary.before !== null && pct(summary.before) !== pct(summary.after) && `vorher ${pct(summary.before)}`}
@@ -118,7 +126,19 @@ export function Done() {
       </main>
 
       <footer className="sticky bottom-0 -mx-6 bg-paper px-6 pb-[var(--edge-bottom)] pt-4">
-        {nextBlock === undefined ? null : nextBlock ? (
+        {nextBlock === undefined ? null : left > 0 ? (
+          <>
+            <PrimaryButton
+              className="w-full"
+              onClick={() => navigate({ name: 'sprint', deckId: summary.deckId, kind: 'all' }, { replace: true })}
+            >
+              {roundLabel({ count: left, started: true })}
+            </PrimaryButton>
+            <QuietButton className="mt-1 w-full" onClick={() => navigate({ name: 'home' }, { replace: true })}>
+              Später weiter
+            </QuietButton>
+          </>
+        ) : nextBlock ? (
           <>
             <p className="mb-3 text-center text-sm text-muted">Kurz durchatmen, dann weiter, wenn du magst.</p>
             <PrimaryButton

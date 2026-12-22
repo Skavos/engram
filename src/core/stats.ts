@@ -1,4 +1,5 @@
 import { addDays, learningDayKey, learningDayStart } from './time';
+import { importance } from './priority';
 import { isNew, retrievability } from './scheduler';
 import type { SchedCard } from './types';
 
@@ -51,8 +52,9 @@ export function meanRetention(
   for (const c of cards) {
     if (c.suspended) continue;
     if (isNew(c.fsrs) && !includeNew) continue;
-    sum += c.weight * (isNew(c.fsrs) ? 0 : retrievability(c.fsrs, at));
-    w += c.weight;
+    const weight = importance(c.weight);
+    sum += weight * (isNew(c.fsrs) ? 0 : retrievability(c.fsrs, at));
+    w += weight;
   }
   return w === 0 ? null : sum / w;
 }
