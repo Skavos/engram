@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { Rating, State } from 'ts-fsrs';
 import { newFsrsCard } from '../scheduler';
-import { canImprove, cardsToImprove, changeLimit, hardestFirst, improvePrompt, oftenForgotten, shortId, toSuggestions, worthChecking } from '../improve';
+import { canImprove, cardsToImprove, hardestFirst, improvePrompt, oftenForgotten, shortId, toSuggestions, worthChecking } from '../improve';
 import type { Card } from '../types';
 
 const T0 = new Date('2026-12-01T10:00:00Z');
@@ -42,34 +43,45 @@ describe('Karten verbessern: Auswahl', () => {
   });
 
   it('writes a prompt with short ids and only the rules that apply', () => {
-    const plain = improvePrompt('Biologie', [card(1)]);
+    const plain = improvePrompt('Biologie', [card(1)], new Map());
     expect(plain).toContain(`"id":"${shortId(id(1))}"`);
     expect(plain).not.toContain(id(1));
     expect(plain).not.toMatch(/vergessen|Lücke|steps/);
-    const leech = improvePrompt('Biologie', [card(1, { front: 'Die **[…]** atmet.', fsrs: { ...newFsrsCard(T0), lapses: 5, reps: 20 } })]);
+    const leech = improvePrompt('Biologie', [card(1, { front: 'Die **[…]** atmet.' })], new Map([[id(1), 5]]));
     expect(leech).toContain('"vergessen":5');
     expect(leech).toContain('Lücke');
   });
 
-  it('calls a card difficult only when it is forgotten often and in a good share of its reviews', () => {
-    const f = (lapses: number, reps: number, lapseBaseline = 0) => card(1, { lapseBaseline, fsrs: { ...newFsrsCard(T0), lapses, reps } });
-    expect(oftenForgotten(f(3, 15))).toBe(true);
-    expect(oftenForgotten(f(1, 3))).toBe(false);
-    expect(oftenForgotten(f(2, 5))).toBe(false);
-    expect(oftenForgotten(f(3, 40))).toBe(false); // 7 % is better than the goal
-    expect(oftenForgotten(f(6, 20, 6))).toBe(false); // improved since
-    expect(improvePrompt('Biologie', [f(1, 3)])).not.toContain('vergessen');
+  it('counts forgetting only after a gap of a week, and only if it happens often', () => {
+    // Reviews as [days since the one before, known?]
+    const run = (reviews: Array<[number, boolean]>, over: Partial<Card> = {}) => {
+      let t = T0.getTime();
+      let lapses = 0;
+      const logs = reviews.map(([days, known], i) => {
+        t += days * 86_400_000;
+        const state = i === 0 ? State.New : days < 1 ? State.Relearning : State.Review;
+        if (state === State.Review && !known) lapses++;
+        return { cardId: id(1), review: new Date(t), state, rating: known ? Rating.Good : Rating.Again };
+      });
+      const c = card(1, { fsrs: { ...newFsrsCard(T0), lapses }, ...over });
+      return oftenForgotten([c], [...logs].reverse()).get(id(1));
+    };
+    const early: Array<[number, boolean]> = [[0, false], [1, false], [2, false], [3, false], [4, false]];
+    expect(run(early)).toBeUndefined();
+    expect(run([...early, [10, false]])).toBeUndefined(); // once is not often
+    expect(run([...early, [6.8, false], [0.01, true], [3, true], [9, false]])).toBe(2);
+    expect(run([[0, true], ...Array.from({ length: 12 }, (_, i): [number, boolean] => [10, i > 1])])).toBeUndefined(); // 2 of 12
+    // Reworded after the first two lapses: only later ones count.
+    const twice: Array<[number, boolean]> = [[0, true], [8, false], [8, false]];
+    expect(run(twice)).toBe(2);
+    expect(run(twice, { lapseBaseline: 2 })).toBeUndefined();
+    expect(run([...twice, [8, false], [8, false]], { lapseBaseline: 2 })).toBe(2);
   });
 
-  it('limits how many cards may change', () => {
-    const many = (n: number, over: Partial<Card> = {}) => Array.from({ length: n }, (_, i) => card(i, over));
-    const hard = { fsrs: { ...newFsrsCard(T0), lapses: 5, reps: 20 } };
-    expect(changeLimit(many(177))).toBe(25);
-    expect(changeLimit(many(40))).toBe(8);
-    expect(changeLimit(many(3))).toBe(3);
-    expect(changeLimit(many(12, hard))).toBe(12); // only the ones that keep slipping were chosen
-    expect(changeLimit(many(60, hard))).toBe(25);
-    expect(improvePrompt('Biologie', many(177))).toContain('höchstens 25 Karten');
+  it('does not count what is marked as not counting', () => {
+    const at = (d: number) => new Date(T0.getTime() + d * 86_400_000);
+    const log = (d: number, rating: Rating) => ({ cardId: id(1), review: at(d), state: State.Review, rating });
+    expect(oftenForgotten([card(1)], [log(0, Rating.Good), log(10, Rating.Manual), log(12, Rating.Again), log(20, Rating.Again)]).get(id(1))).toBe(2);
   });
 });
 

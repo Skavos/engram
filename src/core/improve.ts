@@ -1,6 +1,8 @@
+import { Rating, State } from 'ts-fsrs';
 import { surplusCards } from './duplicates';
 import { contentChanged, lapsesSinceBaseline } from './leech';
-import type { Card, CardSource, CardType, Weight } from './types';
+import { countsAsReview } from './optimize';
+import type { Card, CardSource, CardType, ReviewLogEntry, Weight } from './types';
 
 /**
  * „Karten verbessern“: cards go to a language model and come back as suggestions, which are checked
@@ -47,25 +49,51 @@ export function findCard<C extends Pick<Card, 'id' | 'deckId'>>(short: string | 
   return own.length === 1 ? own[0] : undefined;
 }
 
-type Exported = Pick<Card, 'id' | 'front' | 'back' | 'cardType' | 'steps' | 'fsrs' | 'suspended' | 'lapseBaseline'>;
+type Exported = Pick<Card, 'id' | 'front' | 'back' | 'cardType' | 'steps'>;
 
-/** Forgotten at least this often … */
-export const OFTEN = 3;
-/** … and in at least this share of the reviews: at the goal of 90 % a card is forgotten in 10 % of them anyway. */
-export const OFTEN_SHARE = 0.15;
+/** Forgetting counts from this gap on: before that a card is still being learned, whatever its wording. */
+export const LATE_DAYS = 7;
+/** Forgotten late at least this often … */
+export const OFTEN = 2;
+/** … and in at least this share of the late reviews, twice of what the goal of 90 % expects anyway. */
+export const OFTEN_SHARE = 0.2;
 
-/** Only these count as difficult for the model. Decided here, because it would treat any single lapse as a reason. */
-export function oftenForgotten(c: Difficulty): boolean {
-  const lapses = lapsesSinceBaseline(c);
-  return lapses >= OFTEN && lapses >= c.fsrs.reps * OFTEN_SHARE;
+type HistoryLog = Pick<ReviewLogEntry, 'cardId' | 'review' | 'rating' | 'state'>;
+
+/**
+ * Cards that are often forgotten after a real gap, with how often. Decided here, because a model
+ * takes any single lapse as a reason to rewrite a card. Lapses before the last edit do not count.
+ */
+export function oftenForgotten(cards: ReadonlyArray<Pick<Card, 'id' | 'fsrs' | 'lapseBaseline'>>, logs: readonly HistoryLog[]): Map<string, number> {
+  const byCard = new Map<string, HistoryLog[]>();
+  for (const l of logs) if (countsAsReview(l)) byCard.set(l.cardId, [...(byCard.get(l.cardId) ?? []), l]);
+  const out = new Map<string, number>();
+  for (const c of cards) {
+    const own = (byCard.get(c.id) ?? []).sort((a, b) => a.review.getTime() - b.review.getTime());
+    const isLapse = (l: HistoryLog) => l.state === State.Review && l.rating === Rating.Again;
+    // The baseline counts lapses; some may lie before the history begins (cards from Anki).
+    const unseen = Math.max(0, c.fsrs.lapses - own.filter(isLapse).length);
+    let before = Math.max(0, (c.lapseBaseline ?? 0) - unseen);
+    let late = 0;
+    let forgotten = 0;
+    own.forEach((l, i) => {
+      if (before > 0) {
+        if (isLapse(l)) before--;
+        return;
+      }
+      const gap = i > 0 ? (l.review.getTime() - own[i - 1]!.review.getTime()) / 86_400_000 : 0;
+      // Rounded: a week later but a few hours earlier in the day is still a week.
+      if (Math.round(gap) < LATE_DAYS) return;
+      late++;
+      if (l.rating === Rating.Again) forgotten++;
+    });
+    if (forgotten >= OFTEN && forgotten >= late * OFTEN_SHARE) out.set(c.id, forgotten);
+  }
+  return out;
 }
 
-/** How many cards may change: few enough to check, and room for every difficult one up to 25. */
-export function changeLimit(cards: readonly Difficulty[]): number {
-  return Math.min(25, cards.length, Math.max(5, Math.ceil(cards.length / 5), cards.filter(oftenForgotten).length));
-}
-
-export function improvePrompt(deckName: string, cards: readonly Exported[]): string {
+/** `forgotten`: see `oftenForgotten`. */
+export function improvePrompt(deckName: string, cards: readonly Exported[], forgotten: ReadonlyMap<string, number>): string {
   const rows = cards.map((c) =>
     JSON.stringify({
       id: shortId(c.id),
@@ -73,18 +101,16 @@ export function improvePrompt(deckName: string, cards: readonly Exported[]): str
       back: c.back,
       ...(c.cardType && c.cardType !== 'basic' ? { type: c.cardType } : {}),
       ...(c.steps ? { steps: c.steps } : {}),
-      ...(oftenForgotten(c) ? { vergessen: lapsesSinceBaseline(c) } : {}),
+      ...(forgotten.has(c.id) ? { vergessen: forgotten.get(c.id) } : {}),
     }),
   );
-  const difficult = cards.some(oftenForgotten);
-  const limit = changeLimit(cards);
   const unclear = 'sie fachlich falsch ist oder ihre Frage unklar oder mit einer anderen verwechselbar ist';
   const rules = [
-    `Ändere so wenig wie möglich, insgesamt höchstens ${limit === 1 ? '1 Karte' : `${limit} Karten`}. Im Zweifel lässt du eine Karte weg: Ich prüfe jede einzeln.`,
-    ...(difficult
+    'Ändere so wenig wie möglich, die meisten Karten bleiben, wie sie sind. Im Zweifel lässt du eine Karte weg: Ich prüfe jede einzeln.',
+    ...(cards.some((c) => forgotten.has(c.id))
       ? [
           `Ändere eine Karte nur, wenn ${unclear}, oder wenn sie "vergessen" enthält und das an der Karte liegen kann.`,
-          `"vergessen" sagt, wie oft ich die Karte vergessen habe. Es steht nur bei Karten, bei denen das mindestens ${OFTEN}-mal und bei mindestens ${Math.round(OFTEN_SHARE * 100)} % der Wiederholungen passiert ist. Es zählt auch Fehler aus der Anfangszeit, eine hohe Zahl allein ist kein Grund.`,
+          `"vergessen" sagt, wie oft ich die Karte nach mindestens ${LATE_DAYS} Tagen Abstand nicht mehr wusste. Es steht nur bei Karten, bei denen das oft passiert. Auch das allein ist kein Grund: Manches ist einfach schwer zu merken.`,
         ]
       : [`Ändere eine Karte nur, wenn ${unclear}.`]),
     'Teile nur auf, wenn eine Karte wirklich verschiedene Dinge abfragt: höchstens 3 Teile, jeder mit derselben "id". Zusammengehörige Aufzählungen, Gegenüberstellungen und Klausurfragen („Schildern Sie …“) bleiben ganz.',
