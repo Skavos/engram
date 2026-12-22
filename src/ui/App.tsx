@@ -1,18 +1,20 @@
-import { lazy, Suspense, useEffect } from 'react';
-import { useRoute } from './router';
+import { Suspense, useEffect, useRef } from 'react';
+import { isCalm, useRoute } from './router';
 import { Dashboard } from './screens/Dashboard';
+import { SafetyNet } from './components/SafetyNet';
+import { preloadScreens, screen } from './screens';
 import { maybeOptimize } from '../optimizer/run';
 
-// Dashboard is in the entry chunk; everything else loads on demand (and is precached by the SW).
-const Sprint = lazy(() => import('./screens/Sprint').then((m) => ({ default: m.Sprint })));
-const Done = lazy(() => import('./screens/Done').then((m) => ({ default: m.Done })));
-const Decks = lazy(() => import('./screens/Decks').then((m) => ({ default: m.Decks })));
-const DeckDetail = lazy(() => import('./screens/DeckDetail').then((m) => ({ default: m.DeckDetail })));
-const CardEditor = lazy(() => import('./screens/CardEditor').then((m) => ({ default: m.CardEditor })));
-const Import = lazy(() => import('./screens/Import').then((m) => ({ default: m.Import })));
-const Review = lazy(() => import('./screens/Review').then((m) => ({ default: m.Review })));
-const AnkiImport = lazy(() => import('./screens/AnkiImport').then((m) => ({ default: m.AnkiImport })));
-const Settings = lazy(() => import('./screens/Settings').then((m) => ({ default: m.Settings })));
+// Dashboard is in the entry chunk; everything else follows right after it (screens.ts).
+const Sprint = screen(() => import('./screens/Sprint').then((m) => m.Sprint));
+const Done = screen(() => import('./screens/Done').then((m) => m.Done));
+const Decks = screen(() => import('./screens/Decks').then((m) => m.Decks));
+const DeckDetail = screen(() => import('./screens/DeckDetail').then((m) => m.DeckDetail));
+const CardEditor = screen(() => import('./screens/CardEditor').then((m) => m.CardEditor));
+const Import = screen(() => import('./screens/Import').then((m) => m.Import));
+const Review = screen(() => import('./screens/Review').then((m) => m.Review));
+const AnkiImport = screen(() => import('./screens/AnkiImport').then((m) => m.AnkiImport));
+const Settings = screen(() => import('./screens/Settings').then((m) => m.Settings));
 
 export function App() {
   const route = useRoute();
@@ -21,52 +23,64 @@ export function App() {
     window.scrollTo({ top: 0 });
   }, [route.name]);
 
-  // Once per app start, when the phone is idle: re-fit the memory parameters if due.
+  // Right after the first paint: the other screens, so nothing has to load on a tap.
   useEffect(() => {
-    const run = () => void maybeOptimize();
-    if (typeof window.requestIdleCallback === 'function') {
-      const id = window.requestIdleCallback(run, { timeout: 15_000 });
-      return () => window.cancelIdleCallback(id);
-    }
-    const t = globalThis.setTimeout(run, 5_000);
-    return () => globalThis.clearTimeout(t);
+    const t = window.setTimeout(() => void preloadScreens(), 300);
+    return () => window.clearTimeout(t);
   }, []);
 
-  let screen;
+  // Once per app start: re-fit the memory parameters if due. It is heavy, so it waits for a while on
+  // a calm screen and never competes with a sprint.
+  const calm = isCalm(route);
+  const optimized = useRef(false);
+  useEffect(() => {
+    if (!calm || optimized.current) return;
+    const t = window.setTimeout(() => {
+      optimized.current = true;
+      void maybeOptimize();
+    }, 20_000);
+    return () => window.clearTimeout(t);
+  }, [calm]);
+
+  let view;
   switch (route.name) {
     case 'home':
-      screen = <Dashboard route={route} />;
+      view = <Dashboard route={route} />;
       break;
     case 'sprint':
-      screen = <Sprint key={`${route.deckId}:${route.kind}`} deckId={route.deckId} kind={route.kind} />;
+      view = <Sprint key={`${route.deckId}:${route.kind}`} deckId={route.deckId} kind={route.kind} />;
       break;
     case 'done':
-      screen = <Done />;
+      view = <Done />;
       break;
     case 'decks':
-      screen = <Decks route={route} />;
+      view = <Decks route={route} />;
       break;
     case 'deck':
-      screen = <DeckDetail route={route} id={route.id} />;
+      view = <DeckDetail route={route} id={route.id} />;
       break;
     case 'cardNew':
-      screen = <CardEditor key={`new:${route.deckId}`} route={route} deckId={route.deckId} />;
+      view = <CardEditor key={`new:${route.deckId}`} route={route} deckId={route.deckId} />;
       break;
     case 'cardEdit':
-      screen = <CardEditor key={route.id} route={route} id={route.id} />;
+      view = <CardEditor key={route.id} route={route} id={route.id} />;
       break;
     case 'import':
-      screen = <Import route={route} deckId={route.deckId} />;
+      view = <Import route={route} deckId={route.deckId} />;
       break;
     case 'review':
-      screen = <Review route={route} />;
+      view = <Review route={route} />;
       break;
     case 'anki':
-      screen = <AnkiImport route={route} />;
+      view = <AnkiImport route={route} />;
       break;
     case 'settings':
-      screen = <Settings route={route} />;
+      view = <Settings route={route} />;
       break;
   }
-  return <Suspense fallback={<div className="min-h-full" />}>{screen}</Suspense>;
+  return (
+    <SafetyNet>
+      <Suspense fallback={<div className="min-h-full" />}>{view}</Suspense>
+    </SafetyNet>
+  );
 }

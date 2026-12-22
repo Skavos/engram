@@ -22,6 +22,7 @@ export interface SessionSummary {
   curveEnd: string;
 }
 
+const KEY = 'engram.summary';
 let last: SessionSummary | null = null;
 /** Cards just accepted in „Prüfen“, for a „fresh“ session right after. */
 let fresh: string[] = [];
@@ -36,8 +37,19 @@ export function getFreshCards(): string[] {
 
 export function setLastSummary(s: SessionSummary): void {
   last = s;
+  try {
+    sessionStorage.setItem(KEY, JSON.stringify(s));
+  } catch {
+    /* only needed after a reload */
+  }
 }
 
 export function getLastSummary(): SessionSummary | null {
+  if (last) return last;
+  try {
+    last = JSON.parse(sessionStorage.getItem(KEY) ?? 'null') as SessionSummary | null;
+  } catch {
+    last = null;
+  }
   return last;
 }

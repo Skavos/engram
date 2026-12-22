@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { flushSync } from 'react-dom';
 import type { SessionKind } from '../core/session';
 
 export type Route =
@@ -13,6 +14,11 @@ export type Route =
   | { name: 'anki' }
   | { name: 'review' }
   | { name: 'settings' };
+
+/** Screens without anything unfinished on them: updates and heavy work may happen here. */
+export function isCalm(r: Route): boolean {
+  return r.name === 'home' || r.name === 'decks' || r.name === 'deck' || r.name === 'settings';
+}
 
 export function parseHash(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
@@ -80,9 +86,17 @@ export function navigate(r: Route, opts: { replace?: boolean } = {}): void {
   }
 }
 
+/** Screens blend into each other (timing in index.css) where the browser can. */
 function subscribe(cb: () => void) {
-  window.addEventListener('hashchange', cb);
-  return () => window.removeEventListener('hashchange', cb);
+  const onChange = () => {
+    if (!document.startViewTransition || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return cb();
+    const t = document.startViewTransition(() => flushSync(cb));
+    // Skipped (e.g. the next change came at once): the new screen is shown all the same.
+    t.ready.catch(() => undefined);
+    t.finished.catch(() => undefined);
+  };
+  window.addEventListener('hashchange', onChange);
+  return () => window.removeEventListener('hashchange', onChange);
 }
 
 export function useRoute(): Route {

@@ -350,6 +350,23 @@ button {
   }
 }
 
+/* End of a session: the finished card slides into place, then its lines rise (Curves). */
+.card-in {
+  animation: card-in 350ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes card-in {
+  from {
+    transform: translateY(-24px);
+    opacity: 0;
+  }
+}
+
+/* Screens blend instead of jumping (router.ts). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 160ms;
+}
+
 /* Own cloze cards: tapped words. Underline as well as colour, so it does not rely on colour alone. */
 .cloze-gap {
   background: var(--mark);

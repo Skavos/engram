@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './ui/index.css';
 import { App } from './ui/App';
+import { setUpUpdates } from './ui/updates';
 import { requestPersistence } from './ui/storage';
 import { ensureTones, getSettings } from './db/repo';
 import { configureScheduler } from './core/scheduler';
@@ -27,6 +28,7 @@ async function start() {
     );
   }
   void requestPersistence();
+  setUpUpdates();
 }
 
 void start();

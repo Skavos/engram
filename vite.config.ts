@@ -42,7 +42,8 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // New versions wait for a calm moment (src/ui/updates.ts) instead of replacing files mid-sprint.
+      registerType: 'prompt',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'Recall',

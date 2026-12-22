@@ -8,7 +8,7 @@ import { WEEK_TARGET_DAYS, type WeekRhythm } from '../../core/stats';
 import { extraQueue, loadDayContext, nextGoalBlock, tomorrowPreview, weekNow, type PlanOption } from '../plan';
 import { navigate } from '../router';
 import { getLastSummary } from '../sessionStore';
-import { CurveAxis, Curves } from '../components/Curves';
+import { CurveAxis, Curves, RISE_MS } from '../components/Curves';
 import { Stat } from '../components/Stat';
 import { WeekDots } from '../components/WeekDots';
 import { Disclosure, Link, PrimaryButton, QuietButton, Slab } from '../components/ui';
@@ -17,6 +17,29 @@ import { planLine, shouldAskForCue } from '../../core/habit';
 import { getSettings, updateSettings } from '../../db/repo';
 
 const pct = (v: number | null) => (v === null ? '–' : `${Math.round(v * 100)} %`);
+
+/** Counts from the value before the session to the one after, together with the lines above. */
+function Rising({ from, to }: { from: number | null; to: number }) {
+  const [v, setV] = useState(from ?? to);
+  useEffect(() => {
+    if (from === null || matchMedia('(prefers-reduced-motion: reduce)').matches) return setV(to);
+    let frame = 0;
+    const start = performance.now() + 200;
+    const tick = (now: number) => {
+      const t = Math.min(1, Math.max(0, (now - start) / RISE_MS));
+      setV(from + (to - from) * (1 - (1 - t) ** 3));
+      if (t < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [from, to]);
+  return (
+    <>
+      <span aria-hidden="true">{pct(v)}</span>
+      <span className="sr-only">{pct(to)}</span>
+    </>
+  );
+}
 
 export function Done() {
   const summary = getLastSummary();
@@ -51,7 +74,7 @@ export function Done() {
   return (
     <div className="mx-auto flex min-h-full max-w-measure flex-col px-6" data-tone={summary.tone}>
       <main className="flex-1">
-        <Slab className="pb-5">
+        <Slab className="card-in pb-5">
           <p className="break-words pt-12 text-muted">{summary.deckName}</p>
           {/* Milkman et al. 2021: rewarding the return after a break worked best of 54 nudges. */}
           <h1 className="headline mt-1">
@@ -63,7 +86,7 @@ export function Done() {
           {summary.curvesAfter.length > 0 && (
             <>
               <div className="-mx-6 mt-6">
-                <Curves before={summary.curvesBefore} curves={summary.curvesAfter} />
+                <Curves rise before={summary.curvesBefore} curves={summary.curvesAfter} />
               </div>
               <CurveAxis end={summary.curveEnd} />
               {summary.curvesBefore.length > 0 && <p className="text-sm text-muted">Gepunktet: vor dieser Runde</p>}
@@ -73,7 +96,7 @@ export function Done() {
 
         <dl className="mt-6 grid grid-cols-2 grid-rows-[auto_auto_auto] gap-x-6">
           {summary.after !== null && (
-            <Stat label={summary.metricLabel} value={pct(summary.after)}>
+            <Stat label={summary.metricLabel} value={<Rising from={summary.before} to={summary.after} />}>
               {summary.before !== null && pct(summary.before) !== pct(summary.after) && `vorher ${pct(summary.before)}`}
             </Stat>
           )}

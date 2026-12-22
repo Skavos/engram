@@ -170,7 +170,9 @@ export function Sprint({ deckId, kind }: { deckId: string; kind: SessionKind }) 
   }, []);
 
   if (state === null) return <div className="min-h-full" />;
-  if (state === 'empty') {
+  const id = state === 'empty' ? undefined : currentCardId(state.session);
+  const card = id && state !== 'empty' ? state.cards.get(id) : undefined;
+  if (state === 'empty' || !card) {
     return (
       <div className="mx-auto flex min-h-full max-w-measure flex-col justify-center gap-6 px-6">
         <p className="value">Hier ist gerade nichts offen.</p>
@@ -178,10 +180,6 @@ export function Sprint({ deckId, kind }: { deckId: string; kind: SessionKind }) 
       </div>
     );
   }
-
-  const id = currentCardId(state.session);
-  const card = id ? state.cards.get(id) : undefined;
-  if (!card) return <div className="min-h-full" />;
 
   const s = state;
 
