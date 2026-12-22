@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Rating, type Grade } from 'ts-fsrs';
-import { createSession, currentCardId, isFinished, layoutSession, MAX_SEEN, recordAnswer, RELEARN_GAP, skipCurrent, wrapUp, type SessionState } from '../session';
+import { createSession, currentCardId, isFinished, layoutSession, MAX_SEEN, recordAnswer, RELEARN_GAP, resumeSession, skipCurrent, wrapUp, type SessionState } from '../session';
 import { retrievability } from '../scheduler';
 import type { SchedCard } from '../types';
 import { newCard, reviewCard, T0 } from './helpers';
@@ -117,6 +117,26 @@ describe('In-session relearning', () => {
     expect(s.answers.filter((x) => x.cardId === 'a').map((x) => x.grade).slice(0, 3)).toEqual([Rating.Again, Rating.Again, Rating.Good]);
     const never = play(createSession('s', 'd', 'goal', q), { a: [Rating.Again] });
     expect(never.answers.filter((x) => x.cardId === 'a').length).toBe(MAX_SEEN);
+  });
+});
+
+describe('resumeSession (nach dem Bearbeiten)', () => {
+  const started = () => {
+    let s = createSession('s', 'd', 'goal', ['a', 'b', 'c', 'd']);
+    s = recordAnswer(s, 'a', Rating.Again);
+    return recordAnswer(s, 'b', Rating.Good);
+  };
+  it('goes on with the same card, answers and repeats', () => {
+    const s = started();
+    expect(resumeSession(s, () => true)).toEqual(s);
+  });
+  it('goes on with the next card when the edited one is gone', () => {
+    const s = resumeSession(started(), (id) => id !== 'c');
+    expect(currentCardId(s)).toBe('d');
+    expect(s.answers).toHaveLength(2);
+  });
+  it('never brings back a missed card that is gone, and ends when nothing is left', () => {
+    expect(isFinished(resumeSession(started(), () => false))).toBe(true);
   });
 });
 

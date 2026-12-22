@@ -5,6 +5,7 @@ import {
   currentCardId,
   isFinished,
   recordAnswer,
+  resumeSession,
   skipCurrent,
   wrapUp,
   type SessionKind,
@@ -15,6 +16,7 @@ import type { Card, Deck } from '../../core/types';
 import { recordPractice, recordReview, setSuspended, uid } from '../../db/repo';
 import { toneOf, type Tone } from '../../core/tones';
 import { deckMetric, deckOutlook, fullRound, goalBudget, loadDayContext, sessionQueue } from '../plan';
+import { pausedRound, pauseRound } from '../paused';
 import { navigate } from '../router';
 import { beginRound } from '../round';
 import { isPractice, withAnswer } from '../../core/checking';
@@ -51,8 +53,8 @@ interface Loaded {
 }
 
 /** Time a card is actually on screen – a tab or app switch in between does not count. */
-function useVisibleClock(): () => number {
-  const acc = useRef(0);
+function useVisibleClock(startMs: number): () => number {
+  const acc = useRef(startMs);
   const since = useRef<number | null>(document.visibilityState === 'visible' ? performance.now() : null);
   useEffect(() => {
     const onChange = () => {
@@ -113,44 +115,6 @@ export function Sprint({ deckId, kind, topic }: { deckId: string; kind: SessionK
   const [state, setState] = useState<Loaded | null | 'empty'>(null);
   useWakeLock();
 
-  useEffect(() => {
-    let alive = true;
-    (async () => {
-      let ctx = await loadDayContext();
-      const deck = ctx.decks.find((d) => d.id === deckId);
-      if (!deck) return alive && setState('empty');
-      if (kind === 'all') {
-        const round = fullRound(ctx, deck, topic);
-        if (!round.started || round.cards.length === 0) {
-          beginRound(deck.id, new Date(), topic);
-          ctx = { ...ctx, now: new Date() };
-        }
-      }
-      const { cards, mode } = sessionQueue(ctx, deck, kind, topic);
-      if (cards.length === 0) return alive && setState('empty');
-      const deckCards = ctx.cards.filter((c) => c.deckId === deck.id);
-      if (!alive) return;
-      setState({
-        deck,
-        cards: new Map(deckCards.map((c) => [c.id, c])),
-        initial: new Map(deckCards.map((c) => [c.id, c])),
-        session: createSession(uid(), deck.id, kind, cards.map((c) => c.id)),
-        before: deckMetric(deck, deckCards, ctx.now),
-        cpm: ctx.cpm,
-        fineGrades: !!ctx.settings.fineGrades,
-        budgetMs: kind === 'goal' ? goalBudget(ctx) : null,
-        activeMs: 0,
-        planned: plannedCards(cards.length, kind === 'goal' ? goalBudget(ctx) : null, ctx.cpm),
-        progress: 0,
-        practised: 0,
-        reentry: mode === 'reentry',
-      });
-    })();
-    return () => {
-      alive = false;
-    };
-  }, [deckId, kind, topic]);
-
   const finish = useCallback((s: Loaded, session: SessionState) => {
     const after = deckMetric(s.deck, [...s.cards.values()], new Date());
     const now = new Date();
@@ -181,6 +145,56 @@ export function Sprint({ deckId, kind, topic }: { deckId: string; kind: SessionK
     navigate({ name: 'done' }, { replace: true });
   }, [topic]);
 
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      let ctx = await loadDayContext();
+      const deck = ctx.decks.find((d) => d.id === deckId);
+      if (!deck) return alive && setState('empty');
+      // Back from editing a card: the same round goes on, with the cards as they are now.
+      const paused = pausedRound<Loaded>({ name: 'sprint', deckId, kind, topic });
+      if (paused) {
+        const now = new Map(ctx.cards.filter((c) => c.deckId === deckId).map((c) => [c.id, c]));
+        const session = resumeSession(paused.round.session, (id) => now.get(id)?.suspended === false);
+        const next = { ...paused.round, deck, cards: now, session };
+        if (!alive) return;
+        if (!isFinished(session)) setState(next);
+        else if (session.answers.length > 0) finish(next, session);
+        else setState('empty');
+        return;
+      }
+      if (kind === 'all') {
+        const round = fullRound(ctx, deck, topic);
+        if (!round.started || round.cards.length === 0) {
+          beginRound(deck.id, new Date(), topic);
+          ctx = { ...ctx, now: new Date() };
+        }
+      }
+      const { cards, mode } = sessionQueue(ctx, deck, kind, topic);
+      if (cards.length === 0) return alive && setState('empty');
+      const deckCards = ctx.cards.filter((c) => c.deckId === deck.id);
+      if (!alive) return;
+      setState({
+        deck,
+        cards: new Map(deckCards.map((c) => [c.id, c])),
+        initial: new Map(deckCards.map((c) => [c.id, c])),
+        session: createSession(uid(), deck.id, kind, cards.map((c) => c.id)),
+        before: deckMetric(deck, deckCards, ctx.now),
+        cpm: ctx.cpm,
+        fineGrades: !!ctx.settings.fineGrades,
+        budgetMs: kind === 'goal' ? goalBudget(ctx) : null,
+        activeMs: 0,
+        planned: plannedCards(cards.length, kind === 'goal' ? goalBudget(ctx) : null, ctx.cpm),
+        progress: 0,
+        practised: 0,
+        reentry: mode === 'reentry',
+      });
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [deckId, kind, topic, finish]);
+
   if (state === null) return <div className="min-h-full" />;
   const id = state === 'empty' ? undefined : currentCardId(state.session);
   const card = id && state !== 'empty' ? state.cards.get(id) : undefined;
@@ -194,6 +208,8 @@ export function Sprint({ deckId, kind, topic }: { deckId: string; kind: SessionK
   }
 
   const s = state;
+  const route = { name: 'sprint', deckId, kind, topic } as const;
+  const paused = pausedRound<Loaded>(route);
 
   return (
     <CardView
@@ -220,7 +236,11 @@ export function Sprint({ deckId, kind, topic }: { deckId: string; kind: SessionK
         if (isFinished(session)) finish(next, session);
         else setState(next);
       }}
-      onEdit={() => navigate({ name: 'cardEdit', id: card.id })}
+      resumed={paused?.round.session.position === s.session.position && paused.card.id === card.id ? paused.card : undefined}
+      onEdit={(revealed, ms) => {
+        pauseRound({ route, round: s, card: { id: card.id, revealed, ms } });
+        navigate({ name: 'cardEdit', id: card.id });
+      }}
       onSuspend={async () => {
         await setSuspended(card.id, true);
         const session = skipCurrent(s.session);
@@ -237,6 +257,7 @@ function CardView({
   card,
   progress,
   fineGrades,
+  resumed,
   onRate,
   onEdit,
   onSuspend,
@@ -246,15 +267,17 @@ function CardView({
   card: Card;
   progress: number;
   fineGrades: boolean;
+  /** Back from editing this card: as it was left. */
+  resumed?: { revealed: boolean; ms: number };
   onRate: (grade: Grade, durationMs: number) => Promise<void>;
-  onEdit: () => void;
+  onEdit: (revealed: boolean, ms: number) => void;
   onSuspend: () => void;
   onQuit: () => void;
 }) {
-  const visibleMs = useVisibleClock();
+  const visibleMs = useVisibleClock(resumed?.ms ?? 0);
   const busy = useRef(false);
   const [ready, setReady] = useState(false);
-  const [revealed, setRevealed] = useState(false);
+  const [revealed, setRevealed] = useState(resumed?.revealed ?? false);
   const [details, setDetails] = useState(false);
 
   useEffect(() => {
@@ -321,7 +344,7 @@ function CardView({
           </div>
           <Menu
             items={[
-              { label: 'Karte bearbeiten', onSelect: onEdit },
+              { label: 'Karte bearbeiten', onSelect: () => onEdit(revealed, visibleMs()) },
               { label: 'Karte aussetzen', onSelect: onSuspend },
               { label: 'Runde beenden', onSelect: onQuit },
             ]}

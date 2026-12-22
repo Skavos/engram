@@ -1,4 +1,5 @@
 import { Suspense, useEffect, useRef } from 'react';
+import { keepPausedOn } from './paused';
 import { isCalm, useRoute } from './router';
 import { Dashboard } from './screens/Dashboard';
 import { SafetyNet } from './components/SafetyNet';
@@ -24,6 +25,7 @@ export function App() {
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
+    keepPausedOn(route);
   }, [route.name]);
 
   // Right after the first paint: the other screens, so nothing has to load on a tap.

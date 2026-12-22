@@ -184,6 +184,15 @@ export function skipCurrent(s: SessionState): SessionState {
   });
 }
 
+/** Carry on after a break; cards that are gone by now (deleted, suspended, moved) are left out. */
+export function resumeSession(s: SessionState, available: (cardId: string) => boolean): SessionState {
+  return withFinalRepeat({
+    ...s,
+    failed: s.failed.filter(available),
+    queue: s.queue.filter((id, i) => i < s.position || available(id)),
+  });
+}
+
 /** Record an answer for the current card. */
 export function recordAnswer(s: SessionState, cardId: string, grade: Grade): SessionState {
   const answers = [...s.answers, { cardId, grade }];

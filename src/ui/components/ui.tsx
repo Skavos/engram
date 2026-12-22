@@ -112,11 +112,11 @@ export function Menu({ items }: { items: Array<{ label: string; onSelect: () => 
   );
 }
 
-export function Header({ title, back, menu }: { title?: string; back?: Route; menu?: ReactNode }) {
+export function Header({ title, back, onBack, menu }: { title?: string; back?: Route; /** Instead of opening `back`. */ onBack?: () => void; menu?: ReactNode }) {
   return (
     <header className="flex min-h-14 items-center gap-1 pt-2">
       {back ? (
-        <a href={href(back)} aria-label="Zurück" className="-ml-3 flex h-12 w-12 items-center justify-center text-muted">
+        <a href={href(back)} onClick={onBack && ((e) => (e.preventDefault(), onBack()))} aria-label="Zurück" className="-ml-3 flex h-12 w-12 items-center justify-center text-muted">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M15 18l-6-6 6-6" />
           </svg>
