@@ -31,3 +31,17 @@ export function roundLabel(r: { count: number; started: boolean }): string {
   if (r.started) return `Weiter durchgehen (noch ${r.count})`;
   return r.count === 1 ? 'Die eine Karte durchgehen' : `Alle ${r.count} durchgehen`;
 }
+
+/** Points that learning has to add before it is worth naming both values. */
+const WORTH_NAMING = 5;
+
+/**
+ * Learning is the condition for the forecast, so it says so. Where it hardly adds anything the value
+ * holds either way, and a difference of a point or two would only speak against learning.
+ */
+export function forecastLabel({ withPlan, withoutReview }: { withPlan: number; withoutReview: number }): string {
+  const [learned, left] = [Math.round(withPlan * 100), Math.round(withoutReview * 100)];
+  return learned - left >= WORTH_NAMING
+    ? `Am Klausurtag abrufbar: mit Lernen etwa ${learned} %, ohne ${left} %`
+    : `Am Klausurtag etwa ${learned} % abrufbar`;
+}

@@ -6,7 +6,7 @@ import { configureScheduler } from '../core/scheduler';
 self.onmessage = (e: MessageEvent<{ input: ForecastInput; weights?: number[] }>) => {
   try {
     configureScheduler(e.data.weights);
-    self.postMessage(forecastExamRecall(e.data.input).withPlan);
+    self.postMessage(forecastExamRecall(e.data.input));
   } catch {
     self.postMessage(null);
   }

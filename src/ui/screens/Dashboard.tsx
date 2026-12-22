@@ -6,8 +6,9 @@ import { REENTRY_HINT } from '../../core/reentry';
 import { planLine } from '../../core/habit';
 import { WEEK_TARGET_DAYS } from '../../core/stats';
 import { inFinalSprint, loadDashboard, nextExamForecast, type DashboardPlan } from '../plan';
+import type { Forecast } from '../../core/forecast';
 import { BATCH } from '../../core/checking';
-import { checkLabel, durationText, roundLabel } from '../labels';
+import { checkLabel, durationText, forecastLabel, roundLabel } from '../labels';
 import { navigate, type Route } from '../router';
 import { Link, Notice, noticeAction, Page, PrimaryButton, QuietButton, SecondaryButton } from '../components/ui';
 import { examUnasked } from '../components/ExamRow';
@@ -33,7 +34,7 @@ export function Dashboard({ route }: { route: Route }) {
   const [plan, setPlan] = useState<DashboardPlan | null>(null);
   const [pick, setPick] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
-  const [forecast, setForecast] = useState<number | null>(null);
+  const [forecast, setForecast] = useState<Forecast | null>(null);
   const chosen = plan?.options.find((o) => o.deck.id === pick) ?? plan?.options[0];
   const examDeckId = chosen && plan?.outlook[chosen.deck.id]?.hasExam ? chosen.deck.id : undefined;
 
@@ -189,7 +190,7 @@ export function Dashboard({ route }: { route: Route }) {
                       ) : plan.withChecked.has(chosen.deck.id) ? (
                         'Deine frisch geprüften Karten sind dabei.'
                       ) : front.hasExam ? (
-                        forecast !== null && <span className="fade-in">Am Klausurtag etwa {Math.round(forecast * 100)} % abrufbar</span>
+                        forecast !== null && <span className="fade-in">{forecastLabel(forecast)}</span>
                       ) : front.secured > 0 ? (
                         `${front.secured} ${front.secured === 1 ? 'Karte' : 'Karten'} sicher gelernt`
                       ) : null}

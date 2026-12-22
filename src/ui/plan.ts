@@ -458,13 +458,13 @@ export async function nextGoalBlock(preferDeckId: string, now = new Date()): Pro
   return null;
 }
 
-let forecastCache: { key: string; value: number | null } | null = null;
+let forecastCache: { key: string; value: Forecast | null } | null = null;
 
 /**
- * Predicted recall on the next exam day with the planned daily minutes (dashboard).
+ * Predicted recall on the next exam day, with the planned daily minutes and without (dashboard).
  * A simulation – cached until reviews, cards or the daily minutes change.
  */
-export async function nextExamForecast(deckId: string, now = new Date()): Promise<number | null> {
+export async function nextExamForecast(deckId: string, now = new Date()): Promise<Forecast | null> {
   const ctx = await loadDayContext(now);
   const key = `${deckId}:${learningDayKey(now)}:${ctx.cards.length}:${ctx.logsToday.length}:${ctx.settings.dailyMinutes}`;
   if (forecastCache?.key === key) return forecastCache.value;
@@ -476,14 +476,14 @@ export async function nextExamForecast(deckId: string, now = new Date()): Promis
   return value;
 }
 
-function inForecastWorker(input: ForecastInput, weights: number[] | undefined): Promise<number | null> {
+function inForecastWorker(input: ForecastInput, weights: number[] | undefined): Promise<Forecast | null> {
   return new Promise((resolve) => {
     const w = new Worker(new URL('./forecast.worker.ts', import.meta.url), { type: 'module' });
-    const done = (v: number | null) => {
+    const done = (v: Forecast | null) => {
       w.terminate();
       resolve(v);
     };
-    w.onmessage = (e: MessageEvent<number | null>) => done(e.data);
+    w.onmessage = (e: MessageEvent<Forecast | null>) => done(e.data);
     w.onerror = () => done(null);
     w.postMessage({ input, weights });
   });
