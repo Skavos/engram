@@ -420,14 +420,16 @@ export async function loadDashboard(now = new Date()): Promise<DashboardPlan> {
 
 export interface RetentionMetric {
   label: string;
+  /** Under which condition the number holds; the start page shows the same day with learning. */
+  note?: string;
   value: number | null;
 }
 
 /** The deck-level number shown before/after a session: exam recall if there is an exam, else recall tomorrow. */
 export function deckMetric(deck: Deck, cards: Card[], now: Date): RetentionMetric {
   const exam = deckExam(deck, now);
-  if (exam) return { label: 'Klausur-Abruf', value: meanRetention(cards, exam, true) };
-  return { label: 'Abruf morgen', value: meanRetention(cards, addDays(now, 1), false) };
+  if (exam) return { label: 'Am Klausurtag abrufbar', note: 'ohne weiteres Lernen', value: meanRetention(cards, exam, true) };
+  return { label: 'Morgen abrufbar', value: meanRetention(cards, addDays(now, 1), false) };
 }
 
 export async function tomorrowPreview(now = new Date()): Promise<{ cards: number; minutes: number }> {

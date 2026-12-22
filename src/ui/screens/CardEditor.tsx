@@ -211,10 +211,10 @@ export function CardEditor({ route, id, deckId }: { route: Route; id?: string; d
           ))}
         </div>
       </Row>
-      <Row name="Notiz" value={openRow === 'note' ? '' : form.explanation?.trim() || 'keine'} {...row('note')}>
+      <Row name="Erklärung" value={openRow === 'note' ? '' : form.explanation?.trim() || 'keine'} {...row('note')}>
         <TextArea
           rows={1}
-          aria-label="Notiz"
+          aria-label="Erklärung"
           placeholder="In eigenen Worten oder ein Beispiel"
           value={form.explanation ?? ''}
           onChange={(e) => set({ explanation: e.target.value })}

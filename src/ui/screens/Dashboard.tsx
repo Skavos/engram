@@ -76,7 +76,7 @@ export function Dashboard({ route }: { route: Route }) {
   return (
     <Page route={route} tone={chosen && !pileFront ? toneOf(chosen.deck) : undefined} fill>
       <div className="pt-10">
-        <h1 className="headline">{plan.goalReached && plan.hasCards ? 'Heute geschafft.' : 'Bereit für heute?'}</h1>
+        <h1 className="headline">{plan.goalReached && plan.hasCards ? 'Heute geschafft.' : 'Heute'}</h1>
         {plan.reentry ? (
           <p className="mt-3 text-muted">{REENTRY_HINT}</p>
         ) : (
@@ -95,11 +95,11 @@ export function Dashboard({ route }: { route: Route }) {
           <Notice
             action={
               <button type="button" onClick={() => void saveBackup()} className={noticeAction}>
-                Jetzt sichern
+                Sicherung speichern
               </button>
             }
           >
-            {plan.backupHint === 'old' ? 'Deine letzte Sicherung ist schon eine Weile her.' : 'Deine Karten liegen nur auf diesem Handy.'}
+            {plan.backupHint === 'old' ? 'Letzte Sicherung vor über zwei Wochen.' : 'Deine Karten liegen nur auf diesem Handy.'}
           </Notice>
         )}
         {/* Asked once per deck, and only when nothing else is waiting here. */}
@@ -199,7 +199,7 @@ export function Dashboard({ route }: { route: Route }) {
                       className="mt-4 w-full"
                       onClick={() => navigate({ name: 'sprint', deckId: chosen.deck.id, kind: chosen.kind })}
                     >
-                      {chosen.kind === 'goal' ? 'Sprint starten' : chosen.kind === 'all' ? (chosen.round?.started ? 'Weiter durchgehen' : 'Alle durchgehen') : 'Extra-Runde starten'}
+                      {chosen.kind === 'goal' ? 'Runde starten' : chosen.kind === 'all' ? (chosen.round?.started ? 'Weiter durchgehen' : 'Alle durchgehen') : 'Extra-Runde starten'}
                     </PrimaryButton>
                     {chosen.kind !== 'all' && chosen.round && (
                       <SecondaryButton

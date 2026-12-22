@@ -25,7 +25,7 @@ import { Markdown } from '../components/Markdown';
 import { CardAnswer, CardPrompt, revealsInPlace, successesOf } from '../components/CardFace';
 import { Disclosure, GradeButton, Menu, PrimaryButton, QuietButton } from '../components/ui';
 
-/** §5: „Lösung zeigen“ becomes fully active after ~1.5 s. */
+/** §5: „Antwort zeigen“ becomes fully active after ~1.5 s. */
 const REVEAL_DELAY_MS = 1500;
 
 interface Loaded {
@@ -172,6 +172,7 @@ export function Sprint({ deckId, kind, topic }: { deckId: string; kind: SessionK
       minutes: shownMinutes(s.activeMs),
       returned: s.reentry,
       metricLabel: s.before.label,
+      metricNote: s.before.note,
       before: s.before.value,
       after: after.value,
       leechIds: [
@@ -326,7 +327,7 @@ function CardView({
             items={[
               { label: 'Karte bearbeiten', onSelect: onEdit },
               { label: 'Karte aussetzen', onSelect: onSuspend },
-              { label: 'Sprint beenden', onSelect: onQuit },
+              { label: 'Runde beenden', onSelect: onQuit },
             ]}
           />
         </div>
@@ -372,7 +373,7 @@ function CardView({
                 aria-disabled={!ready}
                 style={{ opacity: ready ? 1 : 0.45, transition: 'opacity 250ms ease-out' }}
               >
-                Lösung zeigen
+                Antwort zeigen
               </PrimaryButton>
             </>
           ) : (

@@ -48,6 +48,7 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
   // A long list is no overview; searching still goes through all cards.
   const byTopic = !searching && groups.length > 1 && (cards?.length ?? 0) > FEW;
 
+  const ImportButton = cards?.length === 0 ? PrimaryButton : SecondaryButton;
   const outlook = deckOutlook(deck, cards ?? [], new Date());
 
   return (
@@ -56,10 +57,11 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
       tone={toneOf(deck)}
       footer={
         <div className="flex flex-wrap gap-2">
-          <PrimaryButton className="min-w-fit flex-1" onClick={() => navigate({ name: 'cardNew', deckId: id })}>
-            Karte anlegen
-          </PrimaryButton>
-          <QuietButton onClick={() => navigate({ name: 'import', deckId: id })}>Import</QuietButton>
+          {/* Most cards come from an import. Filled only while there is nothing to learn yet. */}
+          <ImportButton className="min-w-fit flex-1 !px-3" onClick={() => navigate({ name: 'import', deckId: id })}>
+            Karten importieren
+          </ImportButton>
+          <QuietButton className="!px-3" onClick={() => navigate({ name: 'cardNew', deckId: id })}>Karte anlegen</QuietButton>
         </div>
       }
     >
@@ -190,6 +192,8 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
         <input
           className={`${inputClass} mt-6`}
           placeholder="Karten durchsuchen"
+          enterKeyHint="search"
+          onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
           aria-label="Karten durchsuchen"
@@ -203,7 +207,7 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
           </Chip>
           {onlySlipping && slipping > 0 && (
             <Link to={{ name: 'improve', deckId: id }} className="inline-flex min-h-12 items-center text-sm text-ink underline underline-offset-4">
-              Mit KI verbessern
+              Karten verbessern
             </Link>
           )}
         </div>

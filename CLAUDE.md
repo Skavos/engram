@@ -87,12 +87,12 @@ Gib NUR das JSON aus.
 
 ## 5. UX-Regeln (alle Screens)
 - **Kein 3D-Flip.** Frage bleibt stehen, Antwort klappt darunter auf. Kernbegriff dezent hervorgehoben. Erklärung + Quelle erst per Tap.
-- „Lösung zeigen“ wird erst nach ~1,5 s voll aktiv (sichtbar, aber gedimmt davor).
+- „Antwort zeigen“ wird erst nach ~1,5 s voll aktiv (sichtbar, aber gedimmt davor).
 - ~~Etwa jede 5. Karte (zufällig): kleines Textfeld „2–5 Stichworte“ vor dem Aufdecken.~~ Entfernt, siehe 10.
 - **Daumenzone:** alle häufigen Aktionen unten, Touch-Targets ≥ 48 px. Seltene Aktionen (Bearbeiten, Aussetzen) oben rechts im Menü.
-- **Dashboard: genau eine Hauptaktion** („Sprint starten“ + Fach + geschätzte Minuten). Ist das Tagesziel erreicht, steht dort ein ruhiges „Heute geschafft.“, und die Hauptaktion wird zu „Extra-Runde (10 Karten)“. Darunter ruhig: nächste Klausur, Wochenrhythmus.
+- **Dashboard: genau eine Hauptaktion** („Runde starten“ + Fach + geschätzte Minuten). Ist das Tagesziel erreicht, steht dort ein ruhiges „Heute geschafft.“, und die Hauptaktion wird zu „Extra-Runde (10 Karten)“. Darunter ruhig: nächste Klausur, Wochenrhythmus.
 - Im Sprint: keine Bottom-Navigation, kein Timer, nur eine sehr dünne, blasse Fortschrittslinie oben.
-- **Abschluss-Screen:** echte Werte (z. B. „Klausur-Abruf 71 % → 74 %“), Wochenrhythmus („4 von 5 Tagen“), eine Zeile Vorschau auf morgen. Buttons: „Fertig für heute“ (primär) / „Noch 10 Karten“ (dezent, startet sofort eine Extra-Runde nach 3.7).
+- **Abschluss-Screen:** echte Werte (z. B. „Am Klausurtag abrufbar 74 %, vorher 71 %“), Wochenrhythmus („4 von 5 Tagen“), eine Zeile Vorschau auf morgen. Buttons: „Fertig für heute“ (primär) / „Noch 10 Karten“ (dezent, startet sofort eine Extra-Runde nach 3.7).
 - **Wochenrhythmus 5 von 7** statt Tages-Streak. Verpasste Tage werden nicht rot markiert.
 - Optik: „Karteikasten“ (siehe 10), Light + Dark (System folgen), 8-pt-Raster, Lesebreite ≤ 65ch, Übergänge 150–250 ms ease-out, `prefers-reduced-motion` respektieren.
 - Sprache der UI: Deutsch, freundlich, nie schuldzuweisend.
@@ -158,7 +158,7 @@ Kurz prüfen und im Commit/PR-Text abhaken: Abschnitt 5 eingehalten? Etwas aus A
     - Jedes Fach ist eine Registerkarte mit Reiter in eigener Kartenfarbe (`Deck.tone?`, sechs Farben in `core/tones.ts`, automatisch vergeben, unter ⋯ → „Name und Farbe“ änderbar). Farbe sagt nur, **welches** Fach, nie wie gut; der Name steht immer dabei.
     - Die einzige Zeichnung sind echte Vergessenskurven (`core/curves.ts`, ts-fsrs): eine Linie pro Karte (höchstens 18, gleichmäßig ausgewählt) von heute bis zur Klausur bzw. 30 Tage. Lernen macht sie flacher; der Abschluss zeigt vorher (gepunktet) und nachher. Keine Verzierung ohne Bedeutung.
     - Startseite: Fächer als gestaffelte Reiter (höchstens zwei hinter dem vordersten, Rest über „Alle Fächer zeigen“); Antippen holt ein Fach nach vorn. Startknopf immer im Bild.
-    - Der Sprint bleibt leer: nur Fortschrittslinie und Kernbegriff (nachts auch „Lösung zeigen“) tragen die Fachfarbe.
+    - Der Sprint bleibt leer: nur Fortschrittslinie und Kernbegriff (nachts auch „Antwort zeigen“) tragen die Fachfarbe.
     - Dunkel: dunkle Karten, nur Reiter, Kante, Kurven und Hauptknopf leuchten – keine großen hellen Flächen am Abend.
     - Darstellung Automatisch/Hell/Dunkel wählbar (Standard: dem System folgen). Kontraste aller Kartenfarben per Test geprüft.
   - Tastatur (5): Solange ein Textfeld aktiv ist, verschwindet die Navigation und die Aktionsleiste rutscht ans Inhaltsende – nichts verdeckt, was man tippt.
@@ -193,13 +193,13 @@ Kurz prüfen und im Commit/PR-Text abhaken: Abschnitt 5 eingehalten? Etwas aus A
   - Schrift: nichts unter 13 px; Textfelder wachsen mit dem Inhalt.
   - Kontraste: Text ≥ 4,5:1, bedeutungstragende Umrisse (`--line-strong`) ≥ 3:1 in Hell und Dunkel, geprüft per Test.
   - Umsetzung UX-Leitfaden §6 (Dez. 2026, auf Wunsch; Prüfbericht `docs/UX-PRUEFUNG.md`):
-    - Wenn-dann-Plan: `Settings.studyCue?`, `studyCueAsked?`; einmalige Frage nach der ersten Session, danach eine ruhige Zeile „In der Bahn: ein Sprint“ auf der Startseite; änderbar in den Einstellungen.
+    - Wenn-dann-Plan: `Settings.studyCue?`, `studyCueAsked?`; einmalige Frage nach der ersten Session, danach eine ruhige Zeile „In der Bahn: eine Runde“ auf der Startseite; änderbar in den Einstellungen.
     - Wochenrhythmus (5) zählt die Kalenderwoche Mo–So (Lerntage ab 4:00) statt der letzten 7 Tage – jeder Montag ist ein Neustart (Fresh Start), innerhalb der Woche Zielgradient. Kommende Tage blass, nie „verpasst“.
     - Lernbilanz unter Einstellungen → Erweitert: tatsächliche Trefferquote vs. Ziel 0,9 (ab 30 Wiederholungen), Lerntage/Woche, Minuten/Lerntag, Anteil hakender Karten. Keine Punkte, kein Ranking.
     - Rückkehr: Abschluss nach Re-Entry „Schön, dass du wieder da bist.“
     - Keine tägliche Erinnerung: ohne Server nicht zu einer festen Zeit zuverlässig; der Wenn-dann-Plan ersetzt sie.
     - Kein „Vorab raten“ (Material kommt erst nach der Vorlesung) und keine Pause nach überraschenden Fehlern („Noch nicht“ fällt erst nach dem Lesen der Antwort) – ausprobiert und auf Wunsch wieder entfernt.
-  - Kein Stichwort-Feld vor dem Aufdecken (5, auf Wunsch): ungenutzt und auf dem Handy mühsam; verdeckter Abruf (innerlich festlegen) wirkt fürs Behalten so gut wie geschriebener (Smith, Roediger & Karpicke 2013). Die 1,5-s-Verzögerung von „Lösung zeigen“ bleibt.
+  - Kein Stichwort-Feld vor dem Aufdecken (5, auf Wunsch): ungenutzt und auf dem Handy mühsam; verdeckter Abruf (innerlich festlegen) wirkt fürs Behalten so gut wie geschriebener (Smith, Roediger & Karpicke 2013). Die 1,5-s-Verzögerung von „Antwort zeigen“ bleibt.
   - Anki-Import (4, auf Wunsch): Import → ⋯ → „Aus Anki übernehmen“ liest `.apkg`/`.colpkg` (neues und altes Format) und den Textexport.
     - Anki-Karten gehen **ohne Prüf-Schritt** direkt in die Fächer: Es sind eigene, schon gelernte Karten, keine KI-Rohkarten (6.4 bleibt für KI-Karten bestehen).
     - Lernstand (S, D, Fälligkeit), Verlauf und Aussetzung wie in Anki; fehlt der FSRS-Zustand, wird der Verlauf mit ts-fsrs nachgerechnet. Tag `Klausurfrage` → Gewicht 3, sonst 1. Oberster Stapel = Fach, Unterstapel bzw. kleine Kopfzeile = Thema.
@@ -230,3 +230,8 @@ Kurz prüfen und im Commit/PR-Text abhaken: Abschnitt 5 eingehalten? Etwas aus A
     - Kernbegriff per Stift-Symbol markieren (`core/strong.ts`) statt Hinweis auf `**…**`. Die Vorschau erscheint von selbst unter dem Text, aber nur, wenn er mit Formel oder Markierung anders aussieht; der Schalter „Bearbeiten/Vorschau“ entfällt.
     - Import und „Karten verbessern“ ohne nummerierte Schritte: Der Hauptknopf ist immer der nächste Schritt, erst „Prompt kopieren“, danach „Antwort einfügen“ (`useChat`, einen Tag gemerkt, falls Android die App im Chat beendet). Das Fach steht groß oben, zum Ändern antippen.
     - Prüfen: „Übernehmen als Normal / Wichtig / Sehr wichtig“ oder „Verwerfen“, damit klar ist, dass der Tipp übernimmt.
+  - Textprüfung (5, auf Wunsch, Dez. 2026): Kein Satz ohne Information („Gut gemacht“, „Bereit für heute?“, „Kurz durchatmen“ sind weg), Begriffe sagen, was gemeint ist („Wann du lernst“ statt „Lernmoment“).
+    - Der Abruf am Klausurtag nennt auf dem Abschluss „ohne weiteres Lernen“, weil die Startseite denselben Tag mit Weiterlernen zeigt und beide Zahlen sich sonst widersprechen.
+    - Im Fach ist „Karten importieren“ der größere Knopf und „Karte anlegen“ der leise, weil fast alle Karten importiert werden. Gefüllt ist er nur in einem leeren Fach, sonst ist „Alle durchgehen“ die Hauptaktion.
+    - Nur noch ein Knopf für die Sicherung: Am Handy führten beide zum selben Download.
+    - Gleiches heißt gleich: In der Oberfläche immer „Runde“ (starten, beenden, geschafft), nie „Sprint“ oder „Block“; diese Wörter stehen nur noch hier und im Code. „Frage“ und „Antwort“, nicht „Lösung“ (nur „Lösungsweg“). Das Feld `explanation` heißt überall „Erklärung“, nicht „Notiz“. „Hakt immer wieder“ auch als Filter, „Klausur“ statt „Test“, „Sicherung speichern“ an jeder Stelle.

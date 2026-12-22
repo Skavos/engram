@@ -134,7 +134,7 @@ export function Review({ route, deckId }: { route: Route; deckId?: string }) {
             {taken === 0 ? 'Nichts übernommen.' : `${taken} ${taken === 1 ? 'Karte' : 'Karten'} übernommen.`}
           </h1>
           <p className="mt-2 text-muted">
-            {left > 0 ? `Noch ${left} im Stapel.${checked ? ' Mit etwas Abstand zum Lesen bringt das Lernen mehr.' : ''}` : 'Alles durchgesehen.'}
+            {left > 0 ? `Noch ${left} zu prüfen.${checked ? ' Mit etwas Abstand zum Lesen bringt das Lernen mehr.' : ''}` : 'Alles durchgesehen.'}
           </p>
           {history.length > 0 && (
             <button type="button" className={`${noticeAction} mt-2`} onClick={() => void undo()}>
@@ -335,11 +335,11 @@ function DraftView({
         </Row>
       )}
       {!editing && old === null && (
-        <Row small name="Notiz" value={noteOpen ? '' : note.trim() || 'keine'} open={noteOpen} onToggle={() => setNoteOpen((o) => !o)}>
+        <Row small name="Erklärung" value={noteOpen ? '' : note.trim() || 'keine'} open={noteOpen} onToggle={() => setNoteOpen((o) => !o)}>
           <TextArea
             autoFocus
             rows={1}
-            aria-label="Notiz"
+            aria-label="Erklärung"
             placeholder="In eigenen Worten oder ein Beispiel"
             value={note}
             onChange={(e) => setNote(e.target.value)}

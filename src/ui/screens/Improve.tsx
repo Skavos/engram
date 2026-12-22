@@ -107,7 +107,7 @@ export function Improve({ route, deckId }: { route: Route; deckId: string }) {
             Alle {usable.length}
           </Chip>
           <Chip disabled={gemini.busy} active={only} onClick={() => setOnlySlipping(true)}>
-            Nur was hakt ({slipping.length})
+            Hakt immer wieder ({slipping.length})
           </Chip>
         </div>
       )}

@@ -7,7 +7,7 @@ export const WEIGHT_LABEL: Record<Weight, string> = {
   3: 'Sehr wichtig',
 };
 
-export const WEIGHT_HINT = 'Wichtigere Karten kommen früher und öfter dran, vor allem kurz vor dem Test.';
+export const WEIGHT_HINT = 'Wichtigere Karten kommen früher und öfter dran, vor allem kurz vor der Klausur.';
 
 /** „28 Min.“, from an hour and a half on „2,5 Std.“. */
 export function durationText(minutes: number): string {

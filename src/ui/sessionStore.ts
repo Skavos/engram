@@ -15,6 +15,7 @@ export interface SessionSummary {
   /** First session after a pause of ≥ 3 days (re-entry). */
   returned: boolean;
   metricLabel: string;
+  metricNote?: string;
   before: number | null;
   after: number | null;
   /** Cards missed in this session that keep slipping (core/leech). */

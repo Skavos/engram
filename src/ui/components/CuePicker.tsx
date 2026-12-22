@@ -20,7 +20,7 @@ export function CuePicker({ value, onPick }: { value?: string; onPick: (cue: str
 
   return (
     <div>
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Lernmoment wählen">
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Wann du lernst">
         {presets.map((p) => (
           <Chip key={p} active={value === p} onClick={() => onPick(value === p ? undefined : p)}>
             {p}
@@ -51,7 +51,7 @@ export function CuePicker({ value, onPick }: { value?: string; onPick: (cue: str
             maxLength={CUE_MAX_LENGTH}
             onChange={(e) => setText(e.target.value)}
             placeholder="z. B. Nach dem Training"
-            aria-label="Eigener Lernmoment"
+            aria-label="Eigene Zeit oder Gelegenheit"
           />
           <SecondaryButton type="submit" className="shrink-0 px-4" disabled={!normalizeCue(text)}>
             OK

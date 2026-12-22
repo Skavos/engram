@@ -90,7 +90,7 @@ export function Done() {
           <p className="break-words pt-12 text-muted">{summary.deckName}</p>
           {/* Milkman et al. 2021: rewarding the return after a break worked best of 54 nudges. */}
           <h1 className="headline mt-1">
-            {summary.returned ? 'Schön, dass du wieder da bist.' : nextBlock && summary.kind !== 'all' ? 'Block geschafft.' : 'Gut gemacht.'}
+            {summary.returned ? 'Schön, dass du wieder da bist.' : 'Runde geschafft.'}
           </h1>
           <p className="mt-2 text-muted">
             {summary.answered} {summary.answered === 1 ? 'Karte' : 'Karten'} in etwa {summary.minutes} Min.
@@ -110,7 +110,9 @@ export function Done() {
         <dl className="mt-6 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-x-6">
           {summary.after !== null && (
             <Stat label={summary.metricLabel} value={<Rising from={summary.before} to={summary.after} />}>
-              {summary.before !== null && pct(summary.before) !== pct(summary.after) && `vorher ${pct(summary.before)}`}
+              {[summary.metricNote, summary.before !== null && pct(summary.before) !== pct(summary.after) && `vorher ${pct(summary.before)}`]
+                .filter(Boolean)
+                .join(', ')}
             </Stat>
           )}
           {week && (
@@ -127,7 +129,7 @@ export function Done() {
         {tomorrow && !nextBlock && (
           <p className="mt-6 text-sm text-muted">
             {tomorrow.cards === 0
-              ? 'Morgen steht nichts Dringendes an, Zeit für Neues.'
+              ? 'Morgen steht nichts Dringendes an.'
               : `Morgen etwa ${tomorrow.cards} ${tomorrow.cards === 1 ? 'Karte' : 'Karten'}, etwa ${tomorrow.minutes} Min.`}
           </p>
         )}
@@ -150,7 +152,6 @@ export function Done() {
           </>
         ) : nextBlock ? (
           <>
-            <p className="mb-3 text-center text-sm text-muted">Kurz durchatmen, dann weiter, wenn du magst.</p>
             <PrimaryButton
               className="w-full"
               onClick={() => navigate({ name: 'sprint', deckId: nextBlock.deck.id, kind: 'goal' }, { replace: true })}
@@ -266,7 +267,7 @@ function AskCue() {
   return (
     <section className="fade-in mt-10" aria-labelledby="cue-title">
       <h2 id="cue-title" className="text-sm text-muted">
-        Wann passt dein Sprint am besten?
+        Wann willst du lernen?
       </h2>
       {state === 'ask' ? (
         <div className="mt-3">
@@ -277,7 +278,7 @@ function AskCue() {
               setState(cue);
             }}
           />
-          <p className="mt-2 text-sm text-muted">Ein fester Moment macht Lernen zur Gewohnheit.</p>
+          <p className="mt-2 text-sm text-muted">Steht dann als Erinnerung auf der Startseite.</p>
         </div>
       ) : (
         <p className="fade-in value mt-1">{planLine(state)}</p>

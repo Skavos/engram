@@ -8,13 +8,13 @@ export type BackupOutcome = 'shared' | 'downloaded' | 'cancelled';
  * One tap: the backup goes to the share sheet (e.g. Google Drive – a second place, which is the
  * point of a backup); without file sharing it is downloaded. Must run inside a tap.
  */
-export async function saveBackup(opts: { download?: boolean } = {}): Promise<BackupOutcome> {
+export async function saveBackup(): Promise<BackupOutcome> {
   const now = new Date();
   const json = await exportBackup(now);
   const name = `recall-sicherung-${dayKey(now)}.json`;
   const file = new File([json], name, { type: 'application/json' });
 
-  if (!opts.download && typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
+  if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
     try {
       await navigator.share({ files: [file], title: 'Recall-Sicherung' });
     } catch (e) {

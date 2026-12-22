@@ -38,7 +38,7 @@ export function ExamRow({ deck }: { deck: Deck }) {
       )}
       {justLater && !open && (
         <p className="text-sm text-muted" role="status">
-          Alles klar. Tipp hier drauf, sobald du es weißt.
+          Tipp hier drauf, sobald du es weißt.
         </p>
       )}
       {open && (
@@ -49,7 +49,7 @@ export function ExamRow({ deck }: { deck: Deck }) {
             if (date) void answer({ examDate: date });
           }}
         >
-          <Field label="Wann ist die Klausur?" hint="Recall lernt dann gezielt auf diesen Tag hin.">
+          <Field label="Wann ist die Klausur?" hint="Danach richtet sich, wann du welche Karte wiederholst.">
             <input type="date" className={inputClass} value={date} min={dayKey(new Date())} onChange={(e) => setDate(e.target.value)} />
           </Field>
           <SecondaryButton type="submit" className="mt-4 w-full" disabled={!date || date === deck.examDate}>

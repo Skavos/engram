@@ -59,8 +59,8 @@ export function Settings({ route }: { route: Route }) {
 
   if (!settings || minutes === null || cpm === null) return <Page route={route}>{null}</Page>;
 
-  const doExport = async (download?: boolean) => {
-    const r = await saveBackup({ download });
+  const doExport = async () => {
+    const r = await saveBackup();
     if (r === 'shared') setMessage('Sicherung gespeichert.');
     if (r === 'downloaded') setMessage('Sicherung in „Downloads“ gespeichert. Am besten noch an einen zweiten Ort legen.');
   };
@@ -134,11 +134,6 @@ export function Settings({ route }: { route: Route }) {
             <QuietButton className="!px-0 !text-sm" onClick={() => fileRef.current?.click()}>
               Sicherung laden
             </QuietButton>
-            {typeof navigator.canShare === 'function' && (
-              <QuietButton className="!px-0 !text-sm" onClick={() => void doExport(true)}>
-                Nur aufs Handy laden
-              </QuietButton>
-            )}
             {persisted === false && (
               <QuietButton className="!px-0 !text-sm" onClick={() => void requestPersistence().then(setPersisted)}>
                 Dauerhaft speichern
@@ -161,7 +156,7 @@ export function Settings({ route }: { route: Route }) {
           </p>
         </Row>
 
-        <Row name="Lernmoment" value={settings.studyCue ?? 'offen'} {...row('cue')}>
+        <Row name="Wann du lernst" value={settings.studyCue ?? 'offen'} {...row('cue')}>
           <CuePicker
             value={settings.studyCue}
             onPick={(cue) => void updateSettings({ studyCue: cue, studyCueAsked: true })}

@@ -28,7 +28,7 @@ export class SafetyNet extends Component<{ children: ReactNode }, { failed: bool
     return (
       <div className="mx-auto flex min-h-full max-w-measure flex-col justify-center gap-6 px-6">
         <div>
-          <h1 className="headline">Da hat etwas gehakt.</h1>
+          <h1 className="headline">Etwas ist schiefgegangen.</h1>
           <p className="mt-3 text-muted">Dein Lernstand ist gespeichert.</p>
         </div>
         <PrimaryButton

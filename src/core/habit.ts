@@ -1,6 +1,6 @@
 /**
  * Implementation intention (Gollwitzer & Sheeran 2006): tie the sprint to a moment of the day
- * („Wenn X, dann ein Sprint“). The situation becomes the trigger – no reminder needed.
+ * („Wenn X, dann eine Runde“). The situation becomes the trigger – no reminder needed.
  */
 export const CUE_PRESETS = ['Nach dem Frühstück', 'In der Bahn', 'Nach der Vorlesung', 'Abends'] as const;
 
@@ -18,9 +18,9 @@ export function normalizeCue(text: string | undefined): string | undefined {
   return t.charAt(0).toLocaleUpperCase('de-DE') + t.slice(1);
 }
 
-/** The plan as one line: works for any phrase the user types („Nach dem Training: ein Sprint“). */
+/** The plan as one line: works for any phrase the user types („Nach dem Training: eine Runde“). */
 export function planLine(cue: string): string {
-  return `${cue}: ein Sprint`;
+  return `${cue}: eine Runde`;
 }
 
 /**
