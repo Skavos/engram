@@ -23,8 +23,6 @@ export function pausedRound<T>(route: Paused<T>['route']): Paused<T> | null {
   return same ? (paused as Paused<T>) : null;
 }
 
-export const isRoundPaused = () => paused !== null;
-
 /** Called for every screen shown. */
 export function keepPausedOn(route: Route): void {
   if (route.name !== 'sprint' && route.name !== 'cardEdit') paused = null;

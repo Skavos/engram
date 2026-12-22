@@ -18,9 +18,12 @@ interface CardListProps {
   slipping: ReadonlyMap<string, number>;
   /** Name the topic of each card. */
   topics?: boolean;
+  /** Only suspended cards are listed: says which live on as parts (core/siblings) instead. */
+  split?: ReadonlySet<string>;
 }
 
-export function CardList({ cards, slipping, topics }: CardListProps) {
+export function CardList({ cards, slipping, topics, split }: CardListProps) {
+  const stateOf = (c: Card) => (split ? split.has(c.id) && 'aufgeteilt' : c.suspended ? 'ausgesetzt' : slipping.has(c.id) && 'hakt');
   return (
     <ul className="mt-2 divide-y divide-line">
       {cards.map((c) => (
@@ -29,7 +32,7 @@ export function CardList({ cards, slipping, topics }: CardListProps) {
             <span className="flex-1">
               <span className={`block ${c.suspended ? 'text-muted' : ''}`}>{plainPreview(c.front, 90)}</span>
               <span className="block text-sm text-muted">
-                {[topics && c.topic && topicName(c.topic), c.suspended ? 'ausgesetzt' : slipping.has(c.id) ? 'hakt' : null].filter(Boolean).join(', ')}
+                {[topics && c.topic && topicName(c.topic), stateOf(c)].filter(Boolean).join(', ')}
               </span>
             </span>
             <WeightDots weight={c.weight} />
@@ -41,7 +44,7 @@ export function CardList({ cards, slipping, topics }: CardListProps) {
 }
 
 /** Counts what a round would ask, as the line below the deck's name does. */
-function stateOf(g: TopicGroup<Card>): string {
+function summaryOf(g: TopicGroup<Card>): string {
   const active = g.cards.filter((c) => !c.suspended);
   if (active.length === 0) return `${g.cards.length} ausgesetzt`;
   const count = `${active.length} ${active.length === 1 ? 'Karte' : 'Karten'}`;
@@ -74,7 +77,7 @@ export function TopicList({ deckId, groups, slipping }: { deckId: string; groups
           small
           stacked
           name={g.name || 'Ohne Thema'}
-          value={stateOf(g)}
+          value={summaryOf(g)}
           open={open === g.key}
           onToggle={() => setOpen((o) => (o === g.key ? null : g.key))}
         >

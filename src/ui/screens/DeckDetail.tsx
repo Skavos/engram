@@ -13,9 +13,12 @@ import { CardList, TopicList } from '../components/TopicList';
 import { topicGroups } from '../../core/topics';
 import { ExamRow } from '../components/ExamRow';
 import { surplusCards } from '../../core/duplicates';
+import { splitUp } from '../../core/siblings';
 
 /** So few cards are seen at a glance. */
 const FEW = 8;
+
+type View = 'slipping' | 'suspended' | null;
 
 const NONE: ReadonlyMap<string, number> = new Map();
 
@@ -29,7 +32,13 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
   const [renaming, setRenaming] = useState(false);
   const [name, setName] = useState('');
   const [filter, setFilter] = useState('');
-  const [onlySlipping, setOnlySlipping] = useState(false);
+  // Kept with this step of the history: coming back from a card shows the same list.
+  const [view, setView] = useState<View>(() => (history.state as { view?: View } | null)?.view ?? null);
+  const toggle = (v: View) => {
+    const next = view === v ? null : v;
+    history.replaceState({ ...history.state, view: next }, '');
+    setView(next);
+  };
 
   if (deck === undefined) return <Page route={route}>{null}</Page>;
   if (deck === null) return null;
@@ -39,13 +48,18 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
   const active = (cards?.length ?? 0) - paused;
   const slipping = slips.size;
   const doubles = surplusCards(cards ?? []).length;
-  const shown = (cards ?? []).filter(
+  const split = view === 'suspended' ? splitUp(cards ?? []) : undefined;
+  const matching = (cards ?? []).filter(
     (c) =>
-      (!onlySlipping || slips.has(c.id)) &&
+      (view !== 'slipping' || slips.has(c.id)) &&
+      (view !== 'suspended' || c.suspended) &&
       (!filter.trim() || `${c.front} ${c.back} ${c.topic ?? ''}`.toLowerCase().includes(filter.toLowerCase())),
   );
 
-  const searching = onlySlipping || !!filter.trim();
+  // Old versions of split cards last.
+  const shown = split ? [...matching].sort((a, b) => Number(split.has(a.id)) - Number(split.has(b.id))) : matching;
+
+  const searching = !!view || !!filter.trim();
   const groups = topicGroups(cards ?? [], new Date());
   // A long list is no overview; searching still goes through all cards.
   const byTopic = !searching && groups.length > 1 && (cards?.length ?? 0) > FEW;
@@ -202,17 +216,30 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
         />
       )}
 
-      {(slipping > 0 || onlySlipping) && (
-        <div className="mt-4 flex flex-wrap items-center gap-x-4">
-          <Chip active={onlySlipping} onClick={() => setOnlySlipping((v) => !v)}>
-            Hakt immer wieder ({slipping})
-          </Chip>
-          {onlySlipping && slipping > 0 && (
+      {(slipping > 0 || paused > 0 || view) && (
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          {(slipping > 0 || view === 'slipping') && (
+            <Chip active={view === 'slipping'} onClick={() => toggle('slipping')}>
+              Hakt immer wieder ({slipping})
+            </Chip>
+          )}
+          {(paused > 0 || view === 'suspended') && (
+            <Chip active={view === 'suspended'} onClick={() => toggle('suspended')}>
+              Ausgesetzt ({paused})
+            </Chip>
+          )}
+          {view === 'slipping' && slipping > 0 && (
             <Link to={{ name: 'improve', deckId: id }} className="inline-flex min-h-12 items-center text-sm text-ink underline underline-offset-4">
               Karten verbessern
             </Link>
           )}
         </div>
+      )}
+
+      {!!split?.size && (
+        <p className="mt-2 text-sm text-muted">
+          {split.size === 1 ? '1 davon ist' : `${split.size} davon sind`} in neue Karten aufgeteilt.
+        </p>
       )}
 
       {byTopic ? (
@@ -224,7 +251,7 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
               Nach Themen ordnen
             </Link>
           )}
-          <CardList slipping={slips} cards={shown} topics />
+          <CardList slipping={slips} cards={shown} topics split={split} />
         </>
       )}
       {cards && cards.length === 0 && (

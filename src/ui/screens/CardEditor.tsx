@@ -15,7 +15,6 @@ import { OcclusionInput, type Area } from '../components/OcclusionInput';
 import { WEIGHT_LABEL } from '../labels';
 import { Chip, Field, Header, inputClass, Menu, Notice, Page, PrimaryButton, QuietButton, Row, TextArea } from '../components/ui';
 import { toneOf } from '../../core/tones';
-import { isRoundPaused } from '../paused';
 import { navigate, type Route } from '../router';
 
 const WEIGHTS: Weight[] = [1, 2, 3];
@@ -76,8 +75,8 @@ export function CardEditor({ route, id, deckId }: { route: Route; id?: string; d
     ({ t, only }) => t === type || !only || (only === 'new' ? !id : deckKind === 'mint'),
   );
   const back: Route = { name: 'deck', id: form.deckId };
-  // Opened from a round: every way out leads back into it.
-  const toRound = id && isRoundPaused() ? () => history.back() : undefined;
+  // Every way out leads back to where the card was opened: a round, a filtered list, the end of a round.
+  const leave = id && history.length > 1 ? () => history.back() : undefined;
 
   const save = async () => {
     if (!valid || saving) return;
@@ -135,7 +134,7 @@ export function CardEditor({ route, id, deckId }: { route: Route; id?: string; d
       <Header
         title={id ? 'Karte bearbeiten' : 'Neue Karte'}
         back={back}
-        onBack={toRound}
+        onBack={leave}
         menu={
           <>
             <span role="status" className="text-sm text-muted">
@@ -152,7 +151,7 @@ export function CardEditor({ route, id, deckId }: { route: Route; id?: string; d
                     label: 'Löschen',
                     onSelect: () => {
                       if (window.confirm('Diese Karte samt Verlauf löschen?')) {
-                        void deleteCard(id).then(() => (void pruneMedia(), toRound ? toRound() : navigate(back, { replace: true })));
+                        void deleteCard(id).then(() => (void pruneMedia(), leave ? leave() : navigate(back, { replace: true })));
                       }
                     },
                   },

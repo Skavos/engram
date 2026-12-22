@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildDayQueue, buildExtraRound } from '../queue';
-import { noteKey, SIBLING_GAP, siblingsLast, spaceSiblings } from '../siblings';
+import { noteKey, SIBLING_GAP, siblingsLast, spaceSiblings, splitUp } from '../siblings';
 import { newCard } from './helpers';
 import { addMs } from '../time';
 import type { SchedCard } from '../types';
@@ -12,6 +12,27 @@ describe('Geschwisterkarten (gleicher Satz, gleiches Bild)', () => {
     expect(noteKey({ id: 'x', noteId: 'n' })).toBe('n');
     expect(noteKey({ id: 'x', ankiKey: 'a#b#2' })).toBe('a#b');
     expect(noteKey({ id: 'x' })).toBe('x');
+  });
+
+  it('knows which suspended cards live on as parts', () => {
+    const t0 = new Date(Date.UTC(2026, 11, 21, 10));
+    const at = (id: string, min: number, suspended: boolean, more: { noteId?: string; ankiKey?: string } = {}) => ({ id, suspended, createdAt: addMs(t0, min * 60_000), ...more });
+    const cards = [
+      at('own', 0, true),
+      at('own1', 90, false, { noteId: 'own' }),
+      at('anki', 0, true, { ankiKey: 'g#0' }),
+      at('anki1', 90, false, { noteId: 'g' }),
+      // Its only part was suspended as well.
+      at('gone', 0, true),
+      at('gone1', 90, true, { noteId: 'gone' }),
+      // Suspended by hand, while other questions from the same note go on.
+      at('b0', 0, true, { ankiKey: 'h#0' }),
+      at('b1', 90, false, { ankiKey: 'h#1' }),
+      at('gap0', 0, true, { noteId: 's' }),
+      at('gap1', 0.001, false, { noteId: 's' }),
+      at('alone', 0, true),
+    ];
+    expect([...splitUp(cards)]).toEqual(['own', 'anki']);
   });
 
   it('takes one card per note first', () => {

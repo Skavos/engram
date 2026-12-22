@@ -1,4 +1,4 @@
-import type { SchedCard } from './types';
+import type { Card, SchedCard } from './types';
 
 /**
  * Sibling cards come from one note – gaps of the same sentence, areas of the same picture. Shown
@@ -51,4 +51,18 @@ function oldest<C extends NoteFields>(rest: readonly C[], out: readonly C[]): nu
     if (at < bestAt) [best, bestAt] = [i, at];
   });
   return best;
+}
+
+/** Parts are made while checking, long after their card; gaps of one sentence are made all at once. */
+const LATER_MS = 60_000;
+
+/** Suspended cards that live on as parts made from them („Karten verbessern“): only the old version rests. */
+export function splitUp(cards: readonly Pick<Card, 'id' | 'noteId' | 'ankiKey' | 'suspended' | 'createdAt'>[]): Set<string> {
+  const newest = new Map<string, number>();
+  for (const c of cards) {
+    // Parts never come from Anki; an Anki sibling is a question of its own.
+    if (c.suspended || c.ankiKey || !c.noteId) continue;
+    newest.set(c.noteId, Math.max(newest.get(c.noteId) ?? 0, c.createdAt.getTime()));
+  }
+  return new Set(cards.filter((c) => c.suspended && (newest.get(noteKey(c)) ?? 0) > c.createdAt.getTime() + LATER_MS).map((c) => c.id));
 }
