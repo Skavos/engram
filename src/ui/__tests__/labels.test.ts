@@ -21,6 +21,8 @@ it('says what is recommended, when it is done and what is extra', () => {
 
 it('names the decks of today only when there is something to tell', () => {
   expect(decksToday({ learned: 1, of: 2 })).toBe('Heute 1 von 2 Fächern');
+  expect(decksToday({ learned: 1, of: 2, open: 'Bio' })).toBe('Heute 1 von 2 Fächern, offen: Bio');
+  expect(decksToday({ learned: 0, of: 1, open: 'Bio' })).toBeNull();
   expect(decksToday({ learned: 0, of: 2 })).toBeNull();
   expect(decksToday({ learned: 1, of: 1 })).toBeNull();
 });

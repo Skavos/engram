@@ -69,7 +69,7 @@ it('decks learned today: the total stays the same all day and leaves out decks w
   expect((await today(9)).today).toEqual({ learned: 0, of: 2 });
   // Today's minutes and new cards are used up by the first deck.
   for (const c of cards) await recordReview(c.id, Rating.Good, 's', 60_000, at(5, 10));
-  expect(await today(11)).toMatchObject({ count: 1, today: { learned: 1, of: 2 } });
+  expect(await today(11)).toMatchObject({ count: 1, today: { learned: 1, of: 2, open: 'Mathe' } });
   await recordReview(sum!.id, Rating.Good, 's', 1000, at(5, 12));
   const week = await today(13);
   expect(week.today).toEqual({ learned: 2, of: 2 });

@@ -383,11 +383,18 @@ export function deckOutlook(deck: Deck, cards: Card[], now: Date): DeckOutlook {
   };
 }
 
+export interface DecksToday {
+  learned: number;
+  of: number;
+  /** The name of the last one left, if it is only one. */
+  open?: string;
+}
+
 export interface Week extends WeekRhythm {
   /** Colours of the decks learned on each day, always in the same order. */
   tones: Tone[][];
   /** Decks learned today, out of all that had something to learn today. */
-  today: { learned: number; of: number };
+  today: DecksToday;
 }
 
 /** Something due or new, no matter whether today's minutes are already used up: „1 von 2“ must not change its 2. */
@@ -399,14 +406,13 @@ function hasWork(ctx: DayContext, deck: Deck): boolean {
 async function weekOf(ctx: DayContext): Promise<Week> {
   const { now, decks } = ctx;
   const logs = await logsSince(learningWeekStart(now));
-  const learned = new Set(ctx.logsToday.map((l) => l.deckId));
+  const ids = new Set(ctx.logsToday.map((l) => l.deckId));
+  const learned = decks.filter((d) => ids.has(d.id)).length;
+  const open = decks.filter((d) => !ids.has(d.id) && hasWork(ctx, d));
   return {
     ...weekRhythm(new Set(logs.map((l) => learningDayKey(l.review))), now),
     tones: weekDecks(logs, now).map((ids) => decks.filter((d) => ids.has(d.id)).map(toneOf)),
-    today: {
-      learned: decks.filter((d) => learned.has(d.id)).length,
-      of: decks.filter((d) => learned.has(d.id) || hasWork(ctx, d)).length,
-    },
+    today: { learned, of: learned + open.length, open: open.length === 1 ? open[0]!.name : undefined },
   };
 }
 

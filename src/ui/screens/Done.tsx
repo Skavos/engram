@@ -77,6 +77,8 @@ export function Done() {
     if (!summary) navigate({ name: 'home' }, { replace: true });
   }, [summary]);
   if (!summary) return null;
+  // Without the name of the open one: too long for this column, it stands on the start page.
+  const today = week && decksToday({ ...week.today, open: undefined });
 
   const reopen = async () => {
     const e = getEnding();
@@ -140,7 +142,7 @@ export function Done() {
           {week && (
             <Stat label="Diese Woche" value={`${week.count} von ${WEEK_TARGET_DAYS} Tagen`}>
               <WeekDots week={week} />
-              {decksToday(week.today) && <span className="mt-1 block">{decksToday(week.today)}</span>}
+              {today && <span className="mt-1 block">{today}</span>}
             </Stat>
           )}
         </dl>

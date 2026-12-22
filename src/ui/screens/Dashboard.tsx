@@ -97,7 +97,7 @@ export function Dashboard({ route }: { route: Route }) {
         {plan.hasCards && (
           <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted short:hidden">
             <WeekDots week={plan.week} />
-            <div>
+            <div className="min-w-40 flex-1">
               <p>
                 {plan.week.count} von {WEEK_TARGET_DAYS} Tagen diese Woche
               </p>
