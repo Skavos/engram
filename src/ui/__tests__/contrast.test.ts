@@ -38,6 +38,12 @@ describe.each(Object.entries(themes))('Kontraste %s', (_, t) => {
     // the curves and the swatch edge
     expect(ratio(t[`${tone}-line`]!, t[tone]!)).toBeGreaterThanOrEqual(3);
   });
+  it('the two grades are readable and none stands out more than the other', () => {
+    for (const g of ['again', 'good']) expect(ratio(t.ink!, t[g]!)).toBeGreaterThanOrEqual(7);
+    for (const g of ['again-line', 'good-line']) expect(ratio(t[g]!, t.paper!)).toBeGreaterThanOrEqual(3);
+    expect(ratio(t.again!, t.good!)).toBeLessThan(1.15);
+    expect(ratio(t['again-line']!, t['good-line']!)).toBeLessThan(1.15);
+  });
   it('meaningful outlines (fields, empty week dots) are visible', () => {
     for (const bg of backgrounds) expect(ratio(t['line-strong']!, t[bg]!)).toBeGreaterThanOrEqual(3);
   });

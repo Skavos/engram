@@ -31,7 +31,8 @@ async function failure(res: Response): Promise<GeminiError> {
   if (res.status === 429) return new GeminiError('Das Kontingent für den Key ist gerade erschöpft. Später nochmal versuchen oder den Weg über den Chat nehmen.');
   if (res.status === 413) return new GeminiError('Das Material ist zu groß. Teile es auf oder kürze es.');
   if (res.status >= 500) return new GeminiError('Gemini ist gerade nicht erreichbar. Später nochmal versuchen.');
-  return new GeminiError(`Gemini hat die Anfrage abgelehnt${detail ? `: ${detail}` : '.'}`);
+  console.warn('Gemini', res.status, detail);
+  return new GeminiError('Gemini hat die Anfrage abgelehnt. Wähle in den Einstellungen ein anderes Modell oder nimm den Weg über den Chat.');
 }
 
 interface ListedModel {

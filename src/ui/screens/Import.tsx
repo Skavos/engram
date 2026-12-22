@@ -7,7 +7,7 @@ import { fileToBase64, GEMINI_CUT, GeminiError, generateCards, MAX_FILE_BYTES, t
 import { toneOf } from '../../core/tones';
 import { navigate, type Route } from '../router';
 import { Problems, useChat } from '../components/ChatExchange';
-import { AddButton, Chip, Header, inputClass, Link, Menu, Page, PrimaryButton, QuietButton, Segmented, Slab } from '../components/ui';
+import { AddButton, Chip, Header, inputClass, Link, Menu, noticeAction, Page, PrimaryButton, QuietButton, Segmented, Slab } from '../components/ui';
 import { NewDeckForm } from './Decks';
 
 type Mode = 'gemini' | 'chat';
@@ -222,12 +222,12 @@ export function Import({ route, deckId }: { route: Route; deckId?: string }) {
               />
             </label>
             {file && (
-              <span className="min-w-0 flex-1 truncate text-sm text-muted">
-                {file.name}{' '}
-                <button type="button" className="text-muted underline" onClick={() => setFile(null)}>
-                  entfernen
+              <>
+                <span className="min-w-0 flex-1 truncate text-sm text-muted">{file.name}</span>
+                <button type="button" className={noticeAction} onClick={() => setFile(null)}>
+                  Entfernen
                 </button>
-              </span>
+              </>
             )}
           </div>
           <p className="mt-3 text-sm text-muted">Geht an Google ({settings.geminiModel}).</p>

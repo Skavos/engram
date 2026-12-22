@@ -21,7 +21,7 @@ import { beginRound } from '../round';
 import { getFreshCards, setLastSummary } from '../sessionStore';
 import { Markdown } from '../components/Markdown';
 import { CardAnswer, CardPrompt, revealsInPlace, successesOf } from '../components/CardFace';
-import { Disclosure, Menu, PrimaryButton, QuietButton, SecondaryButton } from '../components/ui';
+import { Disclosure, GradeButton, Menu, PrimaryButton, QuietButton } from '../components/ui';
 
 /** §5: „Lösung zeigen“ becomes fully active after ~1.5 s. */
 const REVEAL_DELAY_MS = 1500;
@@ -375,12 +375,12 @@ function CardView({
                 </div>
               )}
               <div className="grid grid-cols-2 gap-x-3">
-                <SecondaryButton big onClick={() => void rate(GRADES.again)}>
+                <GradeButton grade="again" onClick={() => void rate(GRADES.again)}>
                   Noch nicht
-                </SecondaryButton>
-                <PrimaryButton big onClick={() => void rate(GRADES.good)}>
+                </GradeButton>
+                <GradeButton grade="good" onClick={() => void rate(GRADES.good)}>
                   Gewusst
-                </PrimaryButton>
+                </GradeButton>
               </div>
             </div>
           )}

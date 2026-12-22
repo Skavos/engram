@@ -21,6 +21,12 @@
   --on-tone-muted: #1d3b41; /* explaining text on a card colour */
   --mark-strength: 60%;
 
+  /* The two grades: same weight, only the colour tells them apart (contrast.test) */
+  --again: #f7cfc6;
+  --again-line: #b8503d;
+  --good: #bfe3cc;
+  --good-line: #2f7f55;
+
   /* Card stock: one colour per deck (core/tones); the vivid colour is the same day and night */
   --orange-swatch: #ff9447;
   --sky-swatch: #6cc4f5;
@@ -80,6 +86,10 @@
     --accent-soft: #1d3a40;
     --on-tone-muted: #c3d3d2;
     --mark-strength: 38%;
+    --again: #5c2e29;
+    --again-line: #d9806f;
+    --good: #1b4736;
+    --good-line: #55a57f;
     --orange: #12292e;
     --orange-line: #ff9447;
     --sky: #12292e;
@@ -109,6 +119,10 @@
   --accent-soft: #1d3a40;
   --on-tone-muted: #c3d3d2;
   --mark-strength: 38%;
+  --again: #5c2e29;
+  --again-line: #d9806f;
+  --good: #1b4736;
+  --good-line: #55a57f;
   --orange: #12292e;
   --orange-line: #ff9447;
   --sky: #12292e;

@@ -61,17 +61,17 @@ export function Settings({ route }: { route: Route }) {
 
   const doExport = async (download?: boolean) => {
     const r = await saveBackup({ download });
-    if (r === 'shared') setMessage('Backup gesichert.');
-    if (r === 'downloaded') setMessage('Backup in „Downloads“ gespeichert. Am besten noch an einen zweiten Ort legen.');
+    if (r === 'shared') setMessage('Sicherung gespeichert.');
+    if (r === 'downloaded') setMessage('Sicherung in „Downloads“ gespeichert. Am besten noch an einen zweiten Ort legen.');
   };
 
   const doImport = async (file: File) => {
     const text = await file.text();
     const counts = await Promise.all([db.cards.count(), db.decks.count()]);
     const hasData = counts[0] + counts[1] > 0;
-    if (hasData && !window.confirm('Das Backup ersetzt alle aktuellen Fächer, Karten und den Verlauf. Fortfahren?')) return;
+    if (hasData && !window.confirm('Die Sicherung ersetzt alle aktuellen Fächer, Karten und den Verlauf. Fortfahren?')) return;
     const r = await restoreBackup(text);
-    setMessage(r.ok ? `Backup eingespielt: ${r.decks} Fächer, ${r.cards} Karten.` : r.error);
+    setMessage(r.ok ? `Sicherung geladen: ${r.decks} ${r.decks === 1 ? 'Fach' : 'Fächer'}, ${r.cards} ${r.cards === 1 ? 'Karte' : 'Karten'}.` : r.error);
   };
 
   const row = (id: string) => ({ open: open === id, onToggle: () => setOpen((o) => (o === id ? null : id)) });
@@ -119,7 +119,7 @@ export function Settings({ route }: { route: Route }) {
       </Slab>
 
       <div className="mt-2">
-        <Row name="Backup" value={settings.lastBackupAt ? ago(settings.lastBackupAt) : 'noch keins'} {...row('backup')}>
+        <Row name="Sicherung" value={settings.lastBackupAt ? ago(settings.lastBackupAt) : 'noch keine'} {...row('backup')}>
           <p className="text-sm text-muted">
             {persisted === false
               ? 'Alles liegt nur auf diesem Handy. Bei Platzmangel könnte der Browser es löschen.'
@@ -128,11 +128,11 @@ export function Settings({ route }: { route: Route }) {
                 : 'Alles liegt nur auf diesem Handy.'}
           </p>
           <SecondaryButton className="mt-4 w-full" onClick={() => void doExport()}>
-            Jetzt sichern
+            Sicherung speichern
           </SecondaryButton>
           <div className="mt-1 flex flex-wrap gap-x-6">
             <QuietButton className="!px-0 !text-sm" onClick={() => fileRef.current?.click()}>
-              Backup einspielen
+              Sicherung laden
             </QuietButton>
             {typeof navigator.canShare === 'function' && (
               <QuietButton className="!px-0 !text-sm" onClick={() => void doExport(true)}>

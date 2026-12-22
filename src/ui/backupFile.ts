@@ -11,12 +11,12 @@ export type BackupOutcome = 'shared' | 'downloaded' | 'cancelled';
 export async function saveBackup(opts: { download?: boolean } = {}): Promise<BackupOutcome> {
   const now = new Date();
   const json = await exportBackup(now);
-  const name = `recall-backup-${dayKey(now)}.json`;
+  const name = `recall-sicherung-${dayKey(now)}.json`;
   const file = new File([json], name, { type: 'application/json' });
 
   if (!opts.download && typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
     try {
-      await navigator.share({ files: [file], title: 'Recall-Backup' });
+      await navigator.share({ files: [file], title: 'Recall-Sicherung' });
     } catch (e) {
       if (e instanceof DOMException && e.name === 'AbortError') return 'cancelled';
       // Share failed for another reason – fall back to a download.

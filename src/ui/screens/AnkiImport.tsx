@@ -151,7 +151,7 @@ export function AnkiImport({ route }: { route: Route }) {
           <ul className="mt-4 space-y-1 text-sm text-muted">
             {plan.reviews > 0 && <li>Lernverlauf: {n(plan.reviews, 'Wiederholung', 'Wiederholungen')}</li>}
             {plan.images > 0 && <li>{n(plan.images, 'Bild', 'Bilder')}</li>}
-            {plan.params?.adopt && <li>Gedächtnis-Parameter aus Anki werden übernommen</li>}
+            {plan.params?.adopt && <li>Wie schnell du vergisst, wird aus Anki übernommen</li>}
             {plan.updated.length > 0 && (
               <li>{n(plan.updated.length, 'Karte', 'Karten')} schon da, Text wird aktualisiert, Lernstand bleibt</li>
             )}
@@ -210,8 +210,8 @@ export function AnkiImport({ route }: { route: Route }) {
             {r.added > 0 && <li>{n(r.added, 'Karte', 'Karten')} neu{r.decks ? `, ${n(r.decks, 'neues Fach', 'neue Fächer')}` : ''}</li>}
             {r.updated > 0 && <li>{n(r.updated, 'Text', 'Texte')} aktualisiert</li>}
             {r.caughtUp > 0 && <li>{n(r.caughtUp, 'Karte hat', 'Karten haben')} jetzt den Lernstand aus Anki</li>}
-            {r.paramsAdopted && <li>Gedächtnis-Parameter aus Anki gelten jetzt</li>}
-            {r.optimizeNow && <li>Die Parameter werden im Hintergrund an deinen Verlauf angepasst</li>}
+            {r.paramsAdopted && <li>Wie schnell du vergisst, kommt jetzt aus Anki</li>}
+            {r.optimizeNow && <li>Die Abstände werden im Hintergrund an deinen Verlauf angepasst</li>}
           </ul>
         </>
       );

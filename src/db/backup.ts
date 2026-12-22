@@ -158,6 +158,8 @@ export async function exportBackup(now = new Date()): Promise<string> {
   return JSON.stringify(backup, null, 1);
 }
 
+const NOT_A_BACKUP = 'Das ist keine Sicherung aus Recall. Es wurde nichts geändert.';
+
 export type RestoreResult = { ok: true; cards: number; decks: number } | { ok: false; error: string };
 
 /** Replaces all data with the backup's content – validated first, all-or-nothing. */
@@ -166,15 +168,12 @@ export async function restoreBackup(json: string): Promise<RestoreResult> {
   try {
     raw = JSON.parse(json);
   } catch {
-    return { ok: false, error: 'Die Datei ist kein gültiges JSON.' };
+    return { ok: false, error: NOT_A_BACKUP };
   }
   const parsed = backupSchema.safeParse(raw);
   if (!parsed.success) {
-    const first = parsed.error.issues[0];
-    return {
-      ok: false,
-      error: `Das sieht nicht nach einem Recall-Backup aus${first ? ` (${first.path.join('.')}: ${first.message})` : ''}.`,
-    };
+    console.warn('Backup rejected', parsed.error.issues[0]);
+    return { ok: false, error: NOT_A_BACKUP };
   }
   const b = parsed.data;
   const current = await db.settings.get('settings');

@@ -8,7 +8,7 @@ import { WEEK_TARGET_DAYS } from '../../core/stats';
 import { inFinalSprint, loadDashboard, nextExamForecast, type DashboardPlan } from '../plan';
 import { durationText, roundLabel } from '../labels';
 import { navigate, type Route } from '../router';
-import { Link, Notice, Page, PrimaryButton, QuietButton, SecondaryButton } from '../components/ui';
+import { Link, Notice, noticeAction, Page, PrimaryButton, QuietButton, SecondaryButton } from '../components/ui';
 import { examUnasked } from '../components/ExamRow';
 import { CardBox } from '../components/CardBox';
 import { CurveAxis, Curves } from '../components/Curves';
@@ -84,28 +84,37 @@ export function Dashboard({ route }: { route: Route }) {
 
       <div className="mt-6 flex flex-col gap-3">
         {plan.backupHint && (
-          <Notice>
-            {plan.backupHint === 'old' ? 'Dein letztes Backup ist schon eine Weile her.' : 'Deine Karten liegen nur auf diesem Handy.'}{' '}
-            <button type="button" onClick={() => void saveBackup()} className="text-ink underline underline-offset-4">
-              Jetzt sichern
-            </button>
+          <Notice
+            action={
+              <button type="button" onClick={() => void saveBackup()} className={noticeAction}>
+                Jetzt sichern
+              </button>
+            }
+          >
+            {plan.backupHint === 'old' ? 'Deine letzte Sicherung ist schon eine Weile her.' : 'Deine Karten liegen nur auf diesem Handy.'}
           </Notice>
         )}
         {plan.pendingDrafts > 0 && (
-          <Notice>
-            {plan.pendingDrafts === 1 ? '1 importierte Karte wartet' : `${plan.pendingDrafts} importierte Karten warten`} aufs Prüfen.{' '}
-            <Link to={{ name: 'review' }} className="text-ink underline underline-offset-4">
-              Ansehen
-            </Link>
+          <Notice
+            action={
+              <Link to={{ name: 'review' }} className={noticeAction}>
+                Ansehen
+              </Link>
+            }
+          >
+            {plan.pendingDrafts === 1 ? '1 importierte Karte wartet' : `${plan.pendingDrafts} importierte Karten warten`} aufs Prüfen.
           </Notice>
         )}
         {/* Asked once per deck, and only when nothing else is waiting here. */}
         {!plan.backupHint && plan.pendingDrafts === 0 && chosen && examUnasked(chosen.deck) && (
-          <Notice>
-            Wann ist die Klausur in {chosen.deck.name}?{' '}
-            <Link to={{ name: 'deck', id: chosen.deck.id }} className="text-ink underline underline-offset-4">
-              Eintragen
-            </Link>
+          <Notice
+            action={
+              <Link to={{ name: 'deck', id: chosen.deck.id }} className={noticeAction}>
+                Eintragen
+              </Link>
+            }
+          >
+            Wann ist die Klausur in {chosen.deck.name}?
           </Notice>
         )}
         {others.length > behind.length && (
@@ -156,7 +165,7 @@ export function Dashboard({ route }: { route: Route }) {
                   <div className="sticky bottom-[calc(4.25rem+1px+var(--edge-nav))] -mx-6 -mb-6 bg-tone px-6 pb-6 pt-3">
                     <p className="value">
                       {chosen.kind === 'goal'
-                        ? `${chosen.minutes} Min.`
+                        ? `Dauert etwa ${chosen.minutes === 1 ? '1 Minute' : `${chosen.minutes} Minuten`}`
                         : `${chosen.count} ${chosen.count === 1 ? 'Karte' : 'Karten'}, etwa ${durationText(chosen.minutes)}`}
                     </p>
                     <p className="min-h-5 text-sm text-muted">

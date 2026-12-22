@@ -30,6 +30,12 @@ export function SecondaryButton({ className = '', big, ...p }: SizedProps) {
   return <button type="button" {...p} className={`${base} ${h(big)} border border-line bg-surface text-ink ${className}`} />;
 }
 
+/** „Noch nicht“ and „Gewusst“: two honest answers of equal weight, told apart by colour and place. */
+export function GradeButton({ grade, className = '', ...p }: BtnProps & { grade: 'again' | 'good' }) {
+  const look = grade === 'again' ? 'border-again-line bg-again' : 'border-good-line bg-good';
+  return <button type="button" {...p} className={`${base} ${h(true)} border text-ink ${look} ${className}`} />;
+}
+
 /** Way out / less important alternative. */
 export function QuietButton({ className = '', big, ...p }: SizedProps) {
   return <button type="button" {...p} className={`${base} ${h(big)} text-muted ${className}`} />;
@@ -412,9 +418,18 @@ export function AddButton({ className = '', children, ...p }: BtnProps) {
   );
 }
 
-export function Notice({ children }: { children: ReactNode }) {
-  return <div className="rounded-2xl bg-sunk px-4 py-3 text-sm text-muted">{children}</div>;
+/** One quiet line; `action` is a link or button with `noticeAction`, a full thumb high. */
+export function Notice({ children, action }: { children: ReactNode; action?: ReactNode }) {
+  if (!action) return <div className="rounded-2xl bg-sunk px-4 py-3 text-sm text-muted">{children}</div>;
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-4 rounded-2xl bg-sunk px-4 text-sm text-muted">
+      <p className="min-w-0 flex-[1_1_12rem] py-3">{children}</p>
+      {action}
+    </div>
+  );
 }
+
+export const noticeAction = 'inline-flex min-h-12 items-center text-sm text-ink underline underline-offset-4';
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (

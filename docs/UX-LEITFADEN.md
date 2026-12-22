@@ -181,10 +181,10 @@ Je öfter, desto näher am Daumen; je seltener, desto leiser. Die Häufigkeiten 
 | Hunderte Male am Tag | Lösung zeigen, Noch nicht / Gewusst | Unten, groß, immer gleiche Stelle |
 | Täglich | Sprint, Extra-Runde | Startseite, einzige Hauptaktion |
 | Etwa wöchentlich | Skript importieren, prüfen, Karte anlegen | Navigation bzw. unten im Fach |
-| Alle paar Wochen | Backup sichern | Hinweis auf der Startseite, zweiter Block der Einstellungen |
+| Alle paar Wochen | Sicherung speichern | Hinweis auf der Startseite, zweiter Block der Einstellungen |
 | Alle paar Wochen | Karten mit KI verbessern | ⋯ im Fach, dazu ein Link neben dem Filter „Hakt immer wieder“ |
 | Einmal pro Semester und Fach | Klausurdatum | Einmal gefragt, danach eine Zeile im Fach (selten, aber folgenreich) |
-| Ein- bis zweimal überhaupt | Aus Anki übernehmen, Backup einspielen, Gemini-Key | ⋯ im Import (sichtbar, solange die App leer ist) bzw. weiter unten in den Einstellungen |
+| Ein- bis zweimal überhaupt | Aus Anki übernehmen, Sicherung laden, Gemini-Key | ⋯ im Import (sichtbar, solange die App leer ist) bzw. weiter unten in den Einstellungen |
 
 ### Neuere Studien (Nachtrag Dezember 2026, nach Abstracts und Zusammenfassungen)
 
@@ -234,7 +234,7 @@ zufriedenstellend. Für eine Lern-App zusätzlich: **lernt man wirklich mehr** u
 3. Material importieren (Prompt kopieren → Chat → Antwort einfügen) und einen 10er-Block prüfen
 4. Fach mit Klausurdatum anlegen und die Prognose verstehen
 5. Nach einer Woche Pause wieder einsteigen
-6. Backup erstellen und (auf Testgerät) wieder einspielen
+6. Sicherung speichern und (auf Testgerät) wieder laden
 
 ### Lern-Kennzahlen (alles lokal, aus `ReviewLog`)
 
