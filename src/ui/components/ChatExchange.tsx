@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { parseImport, type ImportCard } from '../../db/importSchema';
-import { Disclosure, inputClass, Notice, PrimaryButton, SecondaryButton } from './ui';
+import { Disclosure, inputClass, Notice, PrimaryButton, QuietButton } from './ui';
 
 async function copyText(text: string): Promise<void> {
   try {
@@ -15,54 +15,29 @@ async function copyText(text: string): Promise<void> {
   }
 }
 
-/** Step „Prompt kopieren“: the way out to a chat. */
-export function CopyPrompt({ title, hint, prompt, onCopied }: { title: string; hint: string; prompt: string; onCopied?: () => void }) {
-  const [copied, setCopied] = useState(false);
-  const [show, setShow] = useState(false);
-  const copy = async () => {
-    await copyText(prompt);
-    onCopied?.();
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 2500);
-  };
-  return (
-    <section className="mt-8">
-      <h2 className="value">{title}</h2>
-      <p className="mt-1 text-sm text-muted">{hint}</p>
-      <SecondaryButton className="mt-3 w-full" onClick={() => void copy()}>
-        {copied ? 'Kopiert' : 'Prompt kopieren'}
-      </SecondaryButton>
-      <Disclosure className="mt-1" open={show} onToggle={() => setShow((o) => !o)}>
-        Prompt ansehen
-      </Disclosure>
-      {show && (
-        <pre className="fade-in mt-1 max-h-60 overflow-auto whitespace-pre-wrap break-words rounded-2xl bg-sunk p-4 text-sm leading-relaxed text-muted">
-          {prompt}
-        </pre>
-      )}
-    </section>
-  );
-}
-
-/** A long answer that broke off waits for its rest – also if Android drops the app in between. */
-const HELD_KEY = 'engram.heldAnswer';
-interface Held {
-  /** The screen (and deck) it was pasted on. */
+/**
+ * Where the exchange with the chat stands. Android may drop the app while you are over there, so
+ * it is remembered (for a day): that the prompt is out, and the part of an answer that broke off.
+ */
+const KEY = 'engram.chat';
+interface Exchange {
+  /** The screen (and deck) it belongs to. */
   place: string;
+  at: number;
   cards: ImportCard[];
 }
-function readHeld(place: string): ImportCard[] {
+function readExchange(place: string): Exchange | null {
   try {
-    const h = JSON.parse(localStorage.getItem(HELD_KEY) ?? 'null') as Held | null;
-    return h?.place === place ? h.cards : [];
+    const x = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Exchange | null;
+    return x?.place === place && Date.now() - x.at < 24 * 3600_000 ? x : null;
   } catch {
-    return [];
+    return null;
   }
 }
-function writeHeld(place: string, cards: ImportCard[]) {
+function writeExchange(x: Exchange | null) {
   try {
-    if (cards.length) localStorage.setItem(HELD_KEY, JSON.stringify({ place, cards } satisfies Held));
-    else localStorage.removeItem(HELD_KEY);
+    if (x) localStorage.setItem(KEY, JSON.stringify(x));
+    else localStorage.removeItem(KEY);
   } catch {
     /* private mode: kept in memory only */
   }
@@ -75,50 +50,71 @@ function join(a: ImportCard[], b: ImportCard[]): ImportCard[] {
 }
 
 /**
- * Step „Antwort einfügen“: the way back. The answer is usually on the clipboard already – one tap
- * instead of long-press and paste; the text field is only the fallback.
+ * Prompt out, answer back. One next step at a time: first the prompt is the main button, once it
+ * is copied the answer is. The answer is usually on the clipboard already – one tap instead of
+ * long-press and paste; the text field is only the fallback.
  */
-export function usePasteAnswer({
+export function useChat({
   place,
+  prompt,
+  hint,
+  attach,
   onCards,
   onProblem,
   check,
   allowEmpty,
 }: {
   place: string;
+  prompt: string;
+  /** What to do with the prompt. */
+  hint: string;
+  /** The same once it is copied. */
+  attach: string;
   onCards: (cards: ImportCard[]) => Promise<void>;
   onProblem: (errors: string[]) => void;
-  /** Something to settle before pasting makes sense. */
+  /** Something to settle first. */
   check?: () => string | null;
   allowEmpty?: boolean;
 }) {
+  const [now, setNowState] = useState(() => readExchange(place));
+  const [show, setShow] = useState(false);
   const [manual, setManual] = useState(false);
   const [raw, setRaw] = useState('');
-  const [held, setHeldState] = useState(() => readHeld(place));
   const ref = useRef<HTMLTextAreaElement>(null);
-  const setHeld = (cards: ImportCard[]) => {
-    setHeldState(cards);
-    writeHeld(place, cards);
+  const setNow = (x: Exchange | null) => {
+    setNowState(x);
+    writeExchange(x);
   };
+  const held = now?.cards ?? [];
 
-  const submit = async (text: string) => {
-    const r = parseImport(text, { allowEmpty });
-    if (!r.ok) {
-      onProblem(r.errors);
-      setManual(true);
-      return;
-    }
-    onProblem([]);
-    setRaw('');
-    const cards = join(held, r.cards);
-    if (r.cut) return setHeld(cards);
-    setHeld([]);
-    await onCards(cards);
-  };
   const blocked = () => {
     const problem = check?.();
     if (problem) onProblem([problem]);
     return !!problem;
+  };
+  const copy = async () => {
+    if (blocked()) return;
+    await copyText(prompt);
+    onProblem([]);
+    setShow(false);
+    setManual(false);
+    setRaw('');
+    setNow({ place, at: Date.now(), cards: [] }); // a new prompt starts a new answer
+  };
+  const submit = async (text: string) => {
+    if (text.trim() === prompt.trim()) return onProblem(['Das ist noch der Prompt. Kopier im Chat die Antwort.']);
+    const r = parseImport(text, { allowEmpty });
+    if (!r.ok) {
+      onProblem(r.errors);
+      return;
+    }
+    onProblem([]);
+    setRaw('');
+    setManual(false);
+    const cards = join(held, r.cards);
+    if (r.cut) return setNow({ place, at: Date.now(), cards });
+    setNow(null);
+    await onCards(cards);
   };
   const paste = async () => {
     if (blocked()) return;
@@ -130,64 +126,73 @@ export function usePasteAnswer({
       window.setTimeout(() => ref.current?.focus(), 50);
       return;
     }
-    if (!text.trim()) return onProblem(['Die Zwischenablage ist leer. Kopiere zuerst die Antwort im Chat.']);
-    setRaw(text);
-    await submit(text);
+    if (!text.trim()) return onProblem(['Die Zwischenablage ist leer. Kopier zuerst die Antwort im Chat.']);
+    await submit(text); // if it was the wrong text, the button stays: copy again, tap again
   };
   const takeHeld = async () => {
     if (blocked()) return;
-    setHeld([]);
+    setNow(null);
     await onCards(held);
   };
 
-  const step = (title: string, placeholder: string) => (
-    <section className="mt-8">
-      <h2 className="value">{title}</h2>
-      <p className="mt-1 text-sm text-muted">Die Antwort im Chat kopieren, dann unten tippen.</p>
+  const body = (
+    <section className="mt-6">
+      <p role="status">
+        {held.length > 0
+          ? `Die Antwort bricht nach ${held.length} ${held.length === 1 ? 'Karte' : 'Karten'} ab. Schreib im Chat „weiter“ und füg den Rest auch ein.`
+          : now
+            ? attach
+            : hint}
+      </p>
       {held.length > 0 && (
-        <div className="mt-3" role="status">
-          <Notice>
-            <p>
-              Die Antwort bricht nach {held.length} {held.length === 1 ? 'Karte' : 'Karten'} ab. Schreib im Chat „weiter“ und füge den Rest auch ein.
-            </p>
-            <button type="button" className="min-h-12 text-ink underline underline-offset-4" onClick={() => void takeHeld()}>
-              Nur diese prüfen
-            </button>
-          </Notice>
-        </div>
+        <button type="button" className="min-h-12 text-sm underline underline-offset-4" onClick={() => void takeHeld()}>
+          Nur diese prüfen
+        </button>
       )}
-      <Disclosure className="mt-1" open={manual} onToggle={() => setManual((m) => !m)}>
-        Von Hand einfügen
-      </Disclosure>
+      <div className="mt-2">
+        {now || manual ? (
+          <Disclosure open={manual} onToggle={() => setManual((v) => !v)}>
+            Von Hand einfügen
+          </Disclosure>
+        ) : (
+          <Disclosure open={show} onToggle={() => setShow((v) => !v)}>
+            Prompt ansehen
+          </Disclosure>
+        )}
+      </div>
+      {show && !now && !manual && (
+        <pre className="fade-in mt-1 whitespace-pre-wrap break-words font-[inherit] text-sm leading-relaxed text-muted">{prompt}</pre>
+      )}
       {manual && (
         <textarea
           ref={ref}
-          rows={8}
-          className={`${inputClass} fade-in mt-1 font-mono text-sm`}
-          placeholder={placeholder}
+          rows={6}
+          className={`${inputClass} fade-in`}
+          placeholder="Antwort aus dem Chat"
           value={raw}
           onChange={(e) => setRaw(e.target.value)}
           spellCheck={false}
-          aria-label="JSON aus dem Chat"
+          aria-label="Antwort aus dem Chat"
         />
       )}
     </section>
   );
-  const button =
+  const footer =
     manual && raw.trim() ? (
       <PrimaryButton className="w-full" onClick={() => void (blocked() || submit(raw))}>
-        Weiter zum Prüfen
+        Weiter
       </PrimaryButton>
     ) : (
-      <PrimaryButton className="w-full" onClick={() => void paste()}>
-        {held.length > 0 ? 'Rest einfügen' : 'Antwort einfügen'}
-      </PrimaryButton>
+      <div>
+        <PrimaryButton className="w-full" onClick={() => void (now ? paste() : copy())}>
+          {!now ? 'Prompt kopieren' : held.length > 0 ? 'Rest einfügen' : 'Antwort einfügen'}
+        </PrimaryButton>
+        <QuietButton className="mt-1 w-full" onClick={() => void (now ? copy() : paste())}>
+          {now ? 'Prompt nochmal kopieren' : 'Antwort einfügen'}
+        </QuietButton>
+      </div>
     );
-  /** A new prompt starts a new answer. */
-  const reset = () => {
-    if (held.length) setHeld([]);
-  };
-  return { step, button, reset };
+  return { body, footer };
 }
 
 /** What still keeps an answer from being used; scrolls into view. */
@@ -204,7 +209,7 @@ export function Problems({ errors }: { errors: string[] }) {
           <p>{errors[0]}</p>
         ) : (
           <>
-            <p className="font-semibold text-ink">Fast geschafft. Ein paar Dinge passen noch nicht:</p>
+            <p className="font-semibold text-ink">Das passt noch nicht:</p>
             <ul className="mt-1 list-disc space-y-1 pl-5">
               {errors.slice(0, 8).map((e) => (
                 <li key={e}>{e}</li>

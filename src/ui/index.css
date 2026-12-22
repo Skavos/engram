@@ -101,6 +101,10 @@ button {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+/* Text fields show it with their line and the cursor. */
+:is(input:not([type='range'], [type='checkbox'], [type='radio']), textarea):focus-visible {
+  outline: none;
+}
 
 /*
  * Type roles – differences big enough to be meant (CRAP: contrast, repetition).
@@ -190,6 +194,33 @@ button {
 }
 .slab {
   border-bottom: var(--edge, 0) solid var(--tone-swatch);
+}
+
+/* Tabs on a single card (IndexCard). */
+.card-tab {
+  display: flex;
+  flex: none;
+  max-width: 80vw;
+  min-height: 3rem;
+  align-items: center;
+  padding: 0.25rem 0.75rem;
+  border-radius: 10px 10px 0 0;
+  color: var(--ink-muted);
+  font-family: var(--font-title);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.card-tab[data-active] {
+  background: var(--tone-swatch);
+  color: #0d2a30;
+}
+.card-tab:focus-visible {
+  outline-offset: -3px;
+}
+.no-scrollbar {
+  scrollbar-width: none;
 }
 
 /* Slider: a line with a small card on it, instead of the browser's default. */

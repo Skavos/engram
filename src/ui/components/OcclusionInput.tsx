@@ -98,7 +98,7 @@ export function OcclusionInput({
       ) : (
         <>
           <div>
-            <p className="mb-2 text-sm font-semibold text-muted">Zieh über das, was verdeckt sein soll</p>
+            <p className="mb-2 text-sm text-muted">Zieh über das, was verdeckt sein soll</p>
             <div className="text-center">
               <div
                 ref={box}
@@ -119,15 +119,15 @@ export function OcclusionInput({
             </div>
             <div className="flex flex-wrap items-center justify-between gap-x-3">
               <span className="text-sm text-muted">
-                {areas.length ? 'Antippen entfernt eine Fläche.' : 'Jede Fläche wird eine eigene Karte.'}
+                {areas.length ? 'Antippen entfernt eine Fläche' : 'Je Fläche eine Karte'}
               </span>
               <QuietButton className="!px-0 !text-sm" onClick={open}>
                 Anderes Bild
               </QuietButton>
             </div>
           </div>
-          <Field label="Frage zum Bild (optional)">
-            <TextArea rows={1} placeholder="z. B. Was liegt hier?" value={title} onChange={(e) => onTitle(e.target.value)} />
+          <Field label="Frage zum Bild">
+            <TextArea rows={1} placeholder="Was liegt hier?" value={title} onChange={(e) => onTitle(e.target.value)} />
           </Field>
         </>
       )}

@@ -33,7 +33,7 @@ export function Decks({ route }: { route: Route }) {
       <Header title="Fächer" />
       {adding && <NewDeckForm onDone={() => setAdding(false)} />}
       {decks && decks.length === 0 && !adding && (
-        <p className="mt-8 text-muted">Noch keine Fächer. Leg das erste an, z. B. „Kognitionspsychologie“.</p>
+        <p className="mt-8 text-muted">Noch keine Fächer.</p>
       )}
       <div className="min-h-6 flex-1" />
       {decks && decks.length > 0 && (
@@ -76,8 +76,8 @@ export function NewDeckForm({ onDone, onCreated }: { onDone: () => void; onCreat
         void submit();
       }}
     >
-      <Field label="Name des Fachs">
-        <input autoFocus className={inputClass} value={name} onChange={(e) => setName(e.target.value)} placeholder="z. B. Lineare Algebra" />
+      <Field label="Name">
+        <input autoFocus className={inputClass} value={name} onChange={(e) => setName(e.target.value)} placeholder="Lineare Algebra" />
       </Field>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Art des Fachs">
         {(Object.keys(KIND_LABEL) as DeckKind[]).map((k) => (
@@ -86,7 +86,7 @@ export function NewDeckForm({ onDone, onCreated }: { onDone: () => void; onCreat
           </Chip>
         ))}
       </div>
-      <Field label="Klausur- oder Testdatum (optional)">
+      <Field label="Klausur, falls schon bekannt">
         <input type="date" className={inputClass} value={exam} min={dayKey(new Date())} onChange={(e) => setExam(e.target.value)} />
       </Field>
       <div className="flex flex-wrap gap-2">

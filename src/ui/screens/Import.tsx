@@ -6,11 +6,13 @@ import { importPrompt, parseImport, type ImportCard } from '../../db/importSchem
 import { fileToBase64, GEMINI_CUT, GeminiError, generateCards, MAX_FILE_BYTES, type Material } from '../../ai/gemini';
 import { toneOf } from '../../core/tones';
 import { navigate, type Route } from '../router';
-import { CopyPrompt, Problems, usePasteAnswer } from '../components/ChatExchange';
-import { AddButton, Chip, Header, inputClass, Link, Menu, Page, PrimaryButton, QuietButton, Segmented } from '../components/ui';
+import { Problems, useChat } from '../components/ChatExchange';
+import { AddButton, Chip, Header, inputClass, Link, Menu, Page, PrimaryButton, QuietButton, Segmented, Slab } from '../components/ui';
 import { NewDeckForm } from './Decks';
 
 type Mode = 'gemini' | 'chat';
+
+const NO_DECK = 'Wähl zuerst das Fach.';
 
 const DECK_KEY = 'engram.importDeck';
 /** Android may reload the app while you are in the chat – remember the chosen deck. */
@@ -38,6 +40,7 @@ export function Import({ route, deckId }: { route: Route; deckId?: string }) {
     setPickedState(id);
     rememberDeck(id);
   };
+  const [choosing, setChoosing] = useState(false);
   const [adding, setAdding] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const [mode, setMode] = useState<Mode | null>(null);
@@ -54,22 +57,26 @@ export function Import({ route, deckId }: { route: Route; deckId?: string }) {
     navigate({ name: 'review' });
   };
 
-  const answer = usePasteAnswer({
+  const deck = decks?.find((d) => d.id === target);
+  const prompt = importPrompt(deck?.kind);
+  const chat = useChat({
     place: 'import',
+    prompt,
+    hint: 'Füg den Prompt in Claude oder Gemini ein und häng dein Skript an. Die Antwort fügst du dann hier ein.',
+    attach: 'Kopiert. Jetzt im Chat einfügen, Skript anhängen, dann die Antwort kopieren und hier einfügen.',
     onCards: toDrafts,
     onProblem: setErrors,
-    check: () => (target ? null : 'Wähle zuerst das Fach, in das die Karten sollen.'),
+    check: () => (target ? null : NO_DECK),
   });
 
   if (!decks || !settings || cardCount === undefined) return <Page route={route}>{null}</Page>;
 
   const hasKey = !!settings.geminiApiKey && !!settings.geminiModel;
   const activeMode: Mode = mode ?? (hasKey ? 'gemini' : 'chat');
-  const deck = decks.find((d) => d.id === target);
-  const prompt = importPrompt(deck?.kind);
+  const choose = choosing || !target;
 
   const submitGemini = async () => {
-    if (!target) return setErrors(['Wähle zuerst das Fach, in das die Karten sollen.']);
+    if (!target) return setErrors([NO_DECK]);
     if (!material.trim() && !file) return setErrors(['Füge Text ein oder wähle eine Datei.']);
     setBusy(true);
     setErrors([]);
@@ -108,7 +115,7 @@ export function Import({ route, deckId }: { route: Route; deckId?: string }) {
     activeMode === 'gemini' ? (
       busy ? (
         <div className="text-center">
-          <p className="text-sm text-muted">Gemini liest dein Material … das dauert meist unter einer Minute.</p>
+          <p className="text-sm text-muted">Gemini liest, meist unter einer Minute.</p>
           <QuietButton className="mt-1 w-full" onClick={() => abortRef.current?.abort()}>
             Abbrechen
           </QuietButton>
@@ -119,28 +126,69 @@ export function Import({ route, deckId }: { route: Route; deckId?: string }) {
         </PrimaryButton>
       )
     ) : (
-      answer.button
+      chat.footer
     );
 
   return (
-    <Page route={route} footer={footer}>
-      {/* Moving over from Anki happens once or twice, a script nearly every week: visible while the
-          app is still empty, after that in the menu. */}
-      <Header
-        title="Karten importieren"
-        menu={cardCount > 0 && <Menu items={[{ label: 'Aus Anki übernehmen', onSelect: () => navigate({ name: 'anki' }) }]} />}
-      />
-      {cardCount === 0 && (
-        <p className="mt-2 text-sm text-muted">
-          Schon Karten in Anki?{' '}
-          <Link to={{ name: 'anki' }} className="inline-flex min-h-12 items-center text-ink underline underline-offset-4">
-            Übernehmen
-          </Link>
-        </p>
+    <Page route={route} tone={deck && toneOf(deck)} footer={adding || !target ? undefined : footer}>
+      <Slab className="pb-5">
+        {/* Moving over from Anki happens once or twice, a script nearly every week: visible while the
+            app is still empty, after that in the menu. */}
+        <Header
+          title="Karten importieren"
+          menu={cardCount > 0 && <Menu items={[{ label: 'Aus Anki übernehmen', onSelect: () => navigate({ name: 'anki' }) }]} />}
+        />
+        <button
+          type="button"
+          aria-expanded={choose}
+          disabled={!target}
+          onClick={() => setChoosing((o) => !o)}
+          className="mt-4 flex w-full items-end justify-between gap-3 text-left"
+        >
+          <span className="min-w-0">
+            <span className="block text-sm text-muted">Fach</span>
+            <span className="headline block">{deck?.name ?? (decks.length ? 'Welches?' : 'Noch keins')}</span>
+          </span>
+          {target && <span className="shrink-0 pb-1 text-sm text-muted underline underline-offset-4">{choosing ? 'Fertig' : 'Ändern'}</span>}
+        </button>
+      </Slab>
+
+      {choose && (
+        <section className="fade-in mt-5">
+          {!adding && (
+            <div className="flex flex-wrap gap-2">
+              {decks.map((d) => (
+                <Chip
+                  key={d.id}
+                  tone={toneOf(d)}
+                  active={target === d.id}
+                  onClick={() => {
+                    setPicked(d.id);
+                    setChoosing(false);
+                    setErrors([]);
+                  }}
+                >
+                  {d.name}
+                </Chip>
+              ))}
+              <AddButton onClick={() => setAdding(true)}>Neues Fach</AddButton>
+            </div>
+          )}
+          {adding && (
+            <NewDeckForm
+              onDone={() => setAdding(false)}
+              onCreated={(id) => {
+                setPicked(id);
+                setChoosing(false);
+                setErrors([]);
+              }}
+            />
+          )}
+        </section>
       )}
-      {hasKey && (
+      {hasKey && !choose && (
         <Segmented
-          className="mt-2"
+          className="mt-5"
           label="Weg wählen"
           value={activeMode}
           onChange={(m) => setMode(m)}
@@ -151,34 +199,20 @@ export function Import({ route, deckId }: { route: Route; deckId?: string }) {
         />
       )}
 
-      <section className="mt-8">
-        <h2 className="value">1. Fach</h2>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {decks.map((d) => (
-            <Chip key={d.id} tone={toneOf(d)} active={target === d.id} onClick={() => setPicked(d.id)}>
-              {d.name}
-            </Chip>
-          ))}
-          {!adding && <AddButton onClick={() => setAdding(true)}>Neues Fach</AddButton>}
-        </div>
-        {adding && <NewDeckForm onDone={() => setAdding(false)} onCreated={(id) => setPicked(id)} />}
-      </section>
-
-      {activeMode === 'gemini' ? (
-        <section className="mt-8">
-          <h2 className="value">2. Material</h2>
+      {choose ? null : activeMode === 'gemini' ? (
+        <section className="mt-5">
           <textarea
-            rows={8}
-            className={`${inputClass} mt-2`}
-            placeholder="Text einfügen, z. B. von einer Webseite oder aus deinem Skript"
+            rows={5}
+            className={inputClass}
+            placeholder="Text aus deinem Skript"
             value={material}
             onChange={(e) => setMaterial(e.target.value)}
             aria-label="Material"
             disabled={busy}
           />
           <div className="mt-3 flex items-center gap-3">
-            <label className="inline-flex min-h-12 cursor-pointer items-center rounded-2xl border border-line bg-surface px-4 text-sm">
-              {file ? 'Andere Datei' : 'PDF oder Textdatei wählen'}
+            <label className="inline-flex min-h-12 cursor-pointer items-center rounded-xl border border-line bg-surface px-4 text-sm">
+              {file ? 'Andere Datei' : 'PDF oder Textdatei'}
               <input
                 type="file"
                 accept="application/pdf,.pdf,text/plain,.txt,.md,text/markdown"
@@ -196,16 +230,21 @@ export function Import({ route, deckId }: { route: Route; deckId?: string }) {
               </span>
             )}
           </div>
-          <p className="mt-3 text-sm text-muted">Geht an Google ({settings.geminiModel}). Danach prüfst du die Karten.</p>
+          <p className="mt-3 text-sm text-muted">Geht an Google ({settings.geminiModel}).</p>
         </section>
       ) : (
-        <>
-          <CopyPrompt title="2. Prompt kopieren" hint="In Claude oder Gemini einfügen, Material anhängen, abschicken." prompt={prompt} onCopied={answer.reset} />
-          {answer.step('3. Antwort einfügen', '[{"front": "…", "back": "…", "source": {"doc": "…", "page": 1}, "topic": "…"}]')}
-        </>
+        chat.body
       )}
 
       <Problems errors={errors} />
+      {cardCount === 0 && !adding && (
+        <p className="mt-6 text-sm text-muted">
+          Schon Karten in Anki?{' '}
+          <Link to={{ name: 'anki' }} className="inline-flex min-h-12 items-center text-ink underline underline-offset-4">
+            Übernehmen
+          </Link>
+        </p>
+      )}
     </Page>
   );
 }

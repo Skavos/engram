@@ -331,12 +331,15 @@ export function Disclosure({
 export function Row({
   name,
   value,
+  small,
   open,
   onToggle,
   children,
 }: {
   name: string;
   value?: string;
+  /** Where the rows only accompany something bigger, e.g. the card above them. */
+  small?: boolean;
   open: boolean;
   onToggle: () => void;
   children: ReactNode;
@@ -344,10 +347,10 @@ export function Row({
   return (
     <section className="border-b border-line">
       <h2>
-        <button type="button" aria-expanded={open} onClick={onToggle} className="flex min-h-16 w-full items-center gap-3 py-3 text-left">
+        <button type="button" aria-expanded={open} onClick={onToggle} className={`flex w-full items-center gap-3 text-left ${small ? 'min-h-14 py-2' : 'min-h-16 py-3'}`}>
           <span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3">
-            <span className="value min-w-0">{name}</span>
-            <span className="text-sm text-muted">{value}</span>
+            <span className={small ? '' : 'value min-w-0'}>{name}</span>
+            <span className={`text-sm text-muted ${small ? 'min-w-0 max-w-full truncate' : ''}`}>{value}</span>
           </span>
           <Chevron open={open} />
         </button>
@@ -416,15 +419,16 @@ export function Notice({ children }: { children: ReactNode }) {
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-sm font-semibold text-muted">{label}</span>
+      <span className="block text-sm text-muted">{label}</span>
       {children}
       {hint && <span className="mt-1 block text-sm text-muted">{hint}</span>}
     </label>
   );
 }
 
+/** You write on a line, as on a card – no boxes. */
 export const inputClass =
-  'w-full rounded-xl border border-line-strong bg-surface px-4 py-3 text-base text-ink placeholder:text-faint focus:border-accent focus:outline-none';
+  'w-full rounded-none border-0 border-b-2 border-line-strong bg-transparent px-0 py-2 min-h-12 text-base text-ink placeholder:text-faint focus:border-ink focus:outline-none';
 
 /** A text field that grows with its content – long answers are never cut off. */
 export function TextArea({ className = '', value, ...p }: TextareaHTMLAttributes<HTMLTextAreaElement> & { value: string }) {

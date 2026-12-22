@@ -8,8 +8,8 @@ import { canImprove, hardestFirst, improvePrompt, MAX_CARDS } from '../../core/i
 import { isLeech } from '../../core/leech';
 import { toneOf } from '../../core/tones';
 import { navigate, type Route } from '../router';
-import { CopyPrompt, Problems, usePasteAnswer } from '../components/ChatExchange';
-import { Chip, Header, Notice, Page, PrimaryButton, QuietButton, Segmented } from '../components/ui';
+import { Problems, useChat } from '../components/ChatExchange';
+import { Chip, Header, Notice, Page, PrimaryButton, QuietButton, Segmented, Slab } from '../components/ui';
 
 export function Improve({ route, deckId }: { route: Route; deckId: string }) {
   const deck = useLiveQuery(async () => (await db.decks.get(deckId)) ?? null, [deckId]);
@@ -27,8 +27,18 @@ export function Improve({ route, deckId }: { route: Route; deckId: string }) {
     if (n > 0) navigate({ name: 'review' });
     else setNothing(true);
   };
-  const answer = usePasteAnswer({
+  const usable = hardestFirst((cards ?? []).filter(canImprove));
+  const slipping = usable.filter(isLeech);
+  const only = onlySlipping && slipping.length > 0;
+  const wanted = only ? slipping : usable;
+  const picked = wanted.slice(0, MAX_CARDS);
+  const prompt = improvePrompt(deck?.name ?? '', picked);
+
+  const chat = useChat({
     place: `improve/${deckId}`,
+    prompt,
+    hint: 'Füg den Prompt in Claude oder Gemini ein, die Karten sind schon dabei. Die Antwort fügst du dann hier ein.',
+    attach: 'Kopiert. Jetzt im Chat einfügen und abschicken, dann die Antwort kopieren und hier einfügen.',
     allowEmpty: true,
     onCards: take,
     onProblem: (e) => {
@@ -47,15 +57,8 @@ export function Improve({ route, deckId }: { route: Route; deckId: string }) {
     );
   }
 
-  const usable = hardestFirst(cards.filter(canImprove));
-  const slipping = usable.filter(isLeech);
-  const only = onlySlipping && slipping.length > 0;
-  const wanted = only ? slipping : usable;
-  const picked = wanted.slice(0, MAX_CARDS);
-
   const hasKey = !!settings.geminiApiKey && !!settings.geminiModel;
   const way = mode ?? (hasKey ? 'gemini' : 'chat');
-  const prompt = improvePrompt(deck.name, picked);
 
   const askGemini = async () => {
     setBusy(true);
@@ -78,10 +81,10 @@ export function Improve({ route, deckId }: { route: Route; deckId: string }) {
   };
 
   const footer = !picked.length ? undefined : way === 'chat' ? (
-    answer.button
+    chat.footer
   ) : busy ? (
     <div className="text-center">
-      <p className="text-sm text-muted">Gemini liest deine Karten … bei vielen dauert das ein paar Minuten.</p>
+      <p className="text-sm text-muted">Gemini liest. Bei vielen Karten dauert das ein paar Minuten.</p>
       <QuietButton className="mt-1 w-full" onClick={() => abort.current?.abort()}>
         Abbrechen
       </QuietButton>
@@ -94,11 +97,32 @@ export function Improve({ route, deckId }: { route: Route; deckId: string }) {
 
   return (
     <Page route={route} tone={toneOf(deck)} footer={footer}>
-      <Header title="Karten verbessern" back={{ name: 'deck', id: deckId }} />
-      <p className="mt-2 text-sm text-muted">Eine KI macht Vorschläge, du entscheidest bei jeder Karte.</p>
+      <Slab className="pb-5">
+        <Header title="Karten verbessern" back={{ name: 'deck', id: deckId }} />
+        <p className="mt-4 text-sm text-muted">{deck.name}</p>
+        <p className="headline">{picked.length === 1 ? '1 Karte' : `${picked.length || 'Keine'} Karten`}</p>
+        <p className="mt-1 text-sm text-muted">
+          {picked.length === 0
+            ? 'Karten mit Bild bleiben, wie sie sind.'
+            : wanted.length > MAX_CARDS
+              ? `Die schwierigsten von ${wanted.length}`
+              : wanted.length > 1 && 'Die schwierigsten zuerst'}
+        </p>
+      </Slab>
+
+      {slipping.length > 0 && (
+        <div className="mt-5 flex flex-wrap gap-2">
+          <Chip disabled={busy} active={!only} onClick={() => setOnlySlipping(false)}>
+            Alle {usable.length}
+          </Chip>
+          <Chip disabled={busy} active={only} onClick={() => setOnlySlipping(true)}>
+            Nur was hakt ({slipping.length})
+          </Chip>
+        </div>
+      )}
       {hasKey && picked.length > 0 && (
         <Segmented
-          className="mt-4"
+          className="mt-5"
           label="Weg wählen"
           value={way}
           onChange={setMode}
@@ -108,57 +132,13 @@ export function Improve({ route, deckId }: { route: Route; deckId: string }) {
           ]}
         />
       )}
-
-      {picked.length === 0 ? (
-        <p className="mt-8 text-muted">Hier gibt es noch keine passenden Karten. Karten mit Bild bleiben, wie sie sind.</p>
-      ) : (
-        <section className="mt-8">
-          <h2 className="value">{way === 'chat' ? '1. Karten' : 'Karten'}</h2>
-          {slipping.length > 0 && (
-            <div className="mt-2 flex flex-wrap gap-2">
-              <Chip disabled={busy} active={!only} onClick={() => setOnlySlipping(false)}>
-                Alle ({usable.length})
-              </Chip>
-              <Chip disabled={busy} active={only} onClick={() => setOnlySlipping(true)}>
-                Nur was hakt ({slipping.length})
-              </Chip>
-            </div>
-          )}
-          <p className="mt-2 text-sm text-muted">
-            {wanted.length > MAX_CARDS
-              ? `Die ${MAX_CARDS} schwierigsten von ${wanted.length} Karten`
-              : slipping.length > 0
-                ? 'Die schwierigsten stehen oben und sind markiert.'
-                : wanted.length === 1
-                  ? 'Eine Karte'
-                  : `Alle ${wanted.length} Karten, die schwierigsten zuerst`}
-          </p>
-        </section>
-      )}
-
       {nothing && (
-        <div className="mt-4" role="status">
-          <Notice>Hier war nichts zu verbessern. Die Karten bleiben, wie sie sind.</Notice>
+        <div className="mt-5" role="status">
+          <Notice>Nichts zu verbessern. Die Karten bleiben, wie sie sind.</Notice>
         </div>
       )}
-
-      {picked.length > 0 && way === 'chat' && (
-        <>
-          <CopyPrompt
-            title="2. Prompt kopieren"
-            hint="In Claude oder Gemini einfügen und abschicken. Die Karten sind schon dabei."
-            prompt={prompt}
-            onCopied={() => {
-              setNothing(false);
-              answer.reset();
-            }}
-          />
-          {answer.step('3. Antwort einfügen', '[{"id": "…", "front": "…", "back": "…", "why": "…"}]')}
-        </>
-      )}
-      {picked.length > 0 && way === 'gemini' && (
-        <p className="mt-3 text-sm text-muted">Geht an Google ({settings.geminiModel}). Danach prüfst du die Vorschläge.</p>
-      )}
+      {picked.length > 0 &&
+        (way === 'chat' ? chat.body : <p className="mt-5 text-sm text-muted">Geht an Google ({settings.geminiModel}).</p>)}
       <Problems errors={errors} />
     </Page>
   );

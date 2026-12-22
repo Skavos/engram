@@ -24,14 +24,14 @@ export function ClozeInput({
   return (
     <div className="space-y-5">
       <Field label="Satz">
-        <TextArea rows={3} value={text} onChange={(e) => onChange(e.target.value, keepPicked(text, e.target.value, picked))} />
+        <TextArea rows={1} className="!text-lg" value={text} onChange={(e) => onChange(e.target.value, keepPicked(text, e.target.value, picked))} />
       </Field>
       {tokens.some(canBlank) && (
         <div>
-          <p className="mb-1 text-sm font-semibold text-muted" id="cloze-words">
-            Tippe auf die Wörter, die fehlen sollen
+          <p className="text-sm text-muted" id="cloze-words">
+            Tipp an, was fehlen soll
           </p>
-          <div role="group" aria-labelledby="cloze-words" className="rounded-2xl bg-sunk px-3 py-2 text-lg">
+          <div role="group" aria-labelledby="cloze-words" className="text-lg">
             {tokens.map((t, i) => (
               <span key={i}>
                 {t.space.includes('\n') && <br />}
@@ -57,7 +57,7 @@ export function ClozeInput({
               </span>
             ))}
           </div>
-          {gaps.length > 1 && <p className="mt-1 text-sm text-muted">Jede Lücke wird eine eigene Karte.</p>}
+          {gaps.length > 1 && <p className="text-sm text-muted">Je Lücke eine Karte</p>}
         </div>
       )}
     </div>
