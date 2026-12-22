@@ -124,6 +124,18 @@ export function UndoButton({ onClick, className = '' }: { onClick: () => void; c
   );
 }
 
+/** Settings are rarely needed: top right on „Heute“, out of the thumb zone but in sight. */
+export function SettingsLink({ className = '' }: { className?: string }) {
+  return (
+    <a href={href({ name: 'settings' })} aria-label="Einstellungen" className={`-mr-3 flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-muted ${className}`}>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="3" />
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.8 1.17V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-2.9-1.17l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 3.09 14H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.28-2.91l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 10 3.09V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 2.8 1.17l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 20.91 10H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+      </svg>
+    </a>
+  );
+}
+
 export function Header({ title, back, onBack, menu }: { title?: string; back?: Route; /** Instead of opening `back`. */ onBack?: () => void; menu?: ReactNode }) {
   return (
     <header className="flex min-h-14 items-center gap-1 pt-2">
@@ -150,7 +162,7 @@ const NAV: Array<{ label: string; route: Route; match: string[]; icon: ReactNode
   {
     label: 'Heute',
     route: { name: 'home' },
-    match: ['home', 'done'],
+    match: ['home', 'done', 'settings'],
     icon: icon(
       <>
         <circle cx="12" cy="12" r="4" />
@@ -174,12 +186,6 @@ const NAV: Array<{ label: string; route: Route; match: string[]; icon: ReactNode
     route: { name: 'create' },
     match: ['create', 'import', 'review', 'anki'],
     icon: icon(<path d="M12 5v14M5 12h14" />),
-  },
-  {
-    label: 'Einstellungen',
-    route: { name: 'settings' },
-    match: ['settings'],
-    icon: icon(<path d="M4 7h9m4 0h3M4 17h3m4 0h9M15 5v4M9 15v4" />),
   },
 ];
 
@@ -260,7 +266,7 @@ export function Page({
                     key={n.label}
                     href={href(n.route)}
                     aria-current={active ? 'page' : undefined}
-                    className={`flex min-h-[64px] min-w-0 flex-1 flex-col items-center justify-center gap-[4px] text-[length:min(0.8125rem,3.8vw)] transition-colors duration-150 ${
+                    className={`flex min-h-[64px] min-w-0 flex-1 flex-col items-center justify-center gap-[4px] text-[length:min(0.8125rem,5vw)] transition-colors duration-150 ${
                       active ? 'font-semibold text-ink' : 'text-muted'
                     }`}
                   >
@@ -271,7 +277,7 @@ export function Page({
                     >
                       {n.icon}
                     </span>
-                    {/* Large system font: the labels stop growing where four of them still fit side by side. */}
+                    {/* Large system font: the labels stop growing where three of them still fit side by side. */}
                     <span className="max-w-full text-center leading-tight break-words hyphens-auto">{n.label}</span>
                   </a>
                 );

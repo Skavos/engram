@@ -259,5 +259,6 @@ Kurz prüfen und im Commit/PR-Text abhaken: Abschnitt 5 eingehalten? Etwas aus A
     - Im Fach steht zuerst „Empfohlene Runde (5 Min.)“, darunter wie bisher „Alle N durchgehen“.
     - Die Minuten der nächsten Runde stehen auf dem Startknopf („Runde starten (3 Min.)“) statt als eigene Zeile darüber: eine Angabe weniger, und sie steht dort, wo man entscheidet.
   - Letzte Antwort zurücknehmen (3.6, `src/ui/lastStep.ts`, `undoAnswer`): Pfeil neben ⋯, auch auf dem Abschluss, beliebig viele Schritte innerhalb der Runde, auch für „Karte aussetzen“. Lernstand, Verlauf, Minuten und Fortschritt sind danach wie vorher, die Karte liegt aufgedeckt da. Grund: Ein Vertipper verfälschte sonst den Abstand für Wochen.
+  - Einstellungen als Zahnrad oben rechts auf „Heute“ statt in der Navigation (5, auf Wunsch): selten gebraucht, nahm aber ein Viertel der Daumenzone ein. Gleicher Platz wie in Klarheit; zurück geht es mit dem Pfeil. Unten bleiben Heute, Fächer, Erstellen.
   - „Fehlende Karten finden“ und „Karten verbessern“ stehen auch unter „Erstellen“ (4/5), sobald ein Fach Karten hat; vorher waren sie nur im ⋯-Menü eines Fachs zu finden.
   - Nichts ändert sich still (gilt für alle eigenen Apps, auf Wunsch): Ein Knopf tut nur, was darauf steht. Ändert sich noch etwas mit, steht es am Knopf oder in der Rückmeldung.

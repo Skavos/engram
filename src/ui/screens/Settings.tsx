@@ -83,7 +83,7 @@ export function Settings({ route }: { route: Route }) {
   return (
     <Page route={route}>
       <Slab className="pb-6">
-        <Header title="Einstellungen" />
+        <Header title="Einstellungen" back={{ name: 'home' }} />
         <label htmlFor="minutes" className="mt-4 block">
           <span className="text-sm text-muted">Lernzeit pro Tag</span>
           <span className="headline block">{minutes} Minuten</span>

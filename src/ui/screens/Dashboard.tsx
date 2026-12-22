@@ -12,7 +12,7 @@ import type { Forecast } from '../../core/forecast';
 import { BATCH } from '../../core/checking';
 import { checkLabel, durationText, forecastLabel, mixLabel, roundLabel } from '../labels';
 import { navigate, type Route } from '../router';
-import { Link, Notice, noticeAction, Page, PrimaryButton, QuietButton, SecondaryButton } from '../components/ui';
+import { Link, Notice, noticeAction, Page, PrimaryButton, QuietButton, SecondaryButton, SettingsLink } from '../components/ui';
 import { examUnasked } from '../components/ExamRow';
 import { CardBox } from '../components/CardBox';
 import { CurveAxis, Curves } from '../components/Curves';
@@ -85,7 +85,10 @@ export function Dashboard({ route }: { route: Route }) {
   return (
     <Page route={route} tone={chosen && !pileFront ? toneOf(chosen.deck) : undefined} fill>
       <div className="pt-10 short:pt-3">
-        <h1 className="headline">{plan.goalReached && plan.hasCards ? 'Heute geschafft.' : 'Heute'}</h1>
+        <div className="flex items-start justify-between gap-3">
+          <h1 className="headline">{plan.goalReached && plan.hasCards ? 'Heute geschafft.' : 'Heute'}</h1>
+          <SettingsLink />
+        </div>
         {plan.reentry ? (
           <p className="mt-3 text-muted">{REENTRY_HINT}</p>
         ) : (
