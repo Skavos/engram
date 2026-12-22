@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cardsPerMinute, clampDailyMinutes, dailyGoal, DEFAULT_CARDS_PER_MINUTE, estimateMinutes } from '../goal';
-import { weekRhythm } from '../stats';
+import { weekDecks, weekRhythm } from '../stats';
 import { addDays, dayKey } from '../time';
 import { T0 } from './helpers';
 
@@ -38,6 +38,18 @@ describe('Wochenrhythmus', () => {
     expect(r.count).toBe(0);
     expect(r.future.filter(Boolean)).toHaveLength(6);
   });
+});
+
+it('knows which decks were learned on which day, a day ends at 4:00', () => {
+  const at = (day: number, h: number) => new Date(2027, 0, day, h); // 4 Jan 2027 is a Monday
+  const logs = [
+    { deckId: 'a', review: at(4, 3) }, // still Sunday
+    { deckId: 'a', review: at(4, 20) },
+    { deckId: 'b', review: at(5, 1) }, // Monday night
+    { deckId: 'b', review: at(6, 9) },
+    { deckId: 'b', review: at(6, 10) },
+  ];
+  expect(weekDecks(logs, at(7, 12)).map((d) => [...d].join())).toEqual(['a,b', '', 'b', '', '', '', '']);
 });
 
 describe('Tagwechsel um 4 Uhr', () => {

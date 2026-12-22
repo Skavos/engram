@@ -29,15 +29,17 @@ import {
   meanRetention,
   securedCount,
   WEEK_TARGET_DAYS,
+  weekDecks,
   weekRhythm,
   type WeekRhythm,
 } from '../core/stats';
 import type { SessionKind } from '../core/session';
 import type { Card, Deck, ReviewLogEntry, Settings } from '../core/types';
 import { contentChanged } from '../core/leech';
+import { toneOf, type Tone } from '../core/tones';
 import { topicKey } from '../core/topics';
 import { db, type DraftCard } from '../db/db';
-import { activeDayKeys, getSettings, recentDurations, todayLogs } from '../db/repo';
+import { getSettings, logsSince, recentDurations, todayLogs } from '../db/repo';
 import { CHECKED_ROUND, openChecked, restingIds, type CheckedCard } from '../core/checking';
 import { checkedToday } from './checked';
 import { roundStart } from './round';
@@ -381,6 +383,33 @@ export function deckOutlook(deck: Deck, cards: Card[], now: Date): DeckOutlook {
   };
 }
 
+export interface Week extends WeekRhythm {
+  /** Colours of the decks learned on each day, always in the same order. */
+  tones: Tone[][];
+  /** Decks learned today, out of all that had something to learn today. */
+  today: { learned: number; of: number };
+}
+
+/** Something due or new, no matter whether today's minutes are already used up: „1 von 2“ must not change its 2. */
+function hasWork(ctx: DayContext, deck: Deck): boolean {
+  const open = { ...ctx, timeLeftMs: 1, newAllowed: Math.max(1, ctx.newAllowed) };
+  return goalQueue(open, deck, 1).cards.length > 0;
+}
+
+async function weekOf(ctx: DayContext): Promise<Week> {
+  const { now, decks } = ctx;
+  const logs = await logsSince(learningWeekStart(now));
+  const learned = new Set(ctx.logsToday.map((l) => l.deckId));
+  return {
+    ...weekRhythm(new Set(logs.map((l) => learningDayKey(l.review))), now),
+    tones: weekDecks(logs, now).map((ids) => decks.filter((d) => ids.has(d.id)).map(toneOf)),
+    today: {
+      learned: decks.filter((d) => learned.has(d.id)).length,
+      of: decks.filter((d) => learned.has(d.id) || hasWork(ctx, d)).length,
+    },
+  };
+}
+
 export interface DashboardPlan {
   hasCards: boolean;
   goal: DayGoal;
@@ -390,7 +419,7 @@ export interface DashboardPlan {
   options: PlanOption[];
   /** Per deck id, for the decks in `options`. */
   outlook: Record<string, DeckOutlook>;
-  week: WeekRhythm;
+  week: Week;
   backupHint: 'never' | 'old' | null;
   pendingDrafts: number;
   /** The decks they belong to. */
@@ -410,7 +439,7 @@ function deckRank(deck: Deck, now: Date): number {
 
 export async function loadDashboard(now = new Date()): Promise<DashboardPlan> {
   const ctx = await loadDayContext(now);
-  const [activeDays, drafts] = await Promise.all([activeDayKeys(learningWeekStart(now)), db.drafts.toArray()]);
+  const [week, drafts] = await Promise.all([weekOf(ctx), db.drafts.toArray()]);
   const pileDecks = [...new Set(drafts.map((d) => d.deckId))].flatMap((id) => ctx.decks.find((d) => d.id === id)?.name ?? []);
 
   const byPriority = (a: PlanOption, b: PlanOption) =>
@@ -464,7 +493,7 @@ export async function loadDashboard(now = new Date()): Promise<DashboardPlan> {
     reentry: ctx.reentry && !goalReached,
     options,
     outlook: Object.fromEntries(options.map((o) => [o.deck.id, deckOutlook(o.deck, cardsOf(ctx, o.deck.id), now)])),
-    week: weekRhythm(activeDays, now),
+    week,
     backupHint,
     pendingDrafts: drafts.length,
     pileDecks,
@@ -496,8 +525,8 @@ export async function tomorrowPreview(now = new Date()): Promise<{ cards: number
   return { cards: due, minutes: estimateMinutes(due, ctx.cpm) };
 }
 
-export async function weekNow(now = new Date()) {
-  return weekRhythm(await activeDayKeys(learningWeekStart(now)), now);
+export async function weekNow(now = new Date()): Promise<Week> {
+  return weekOf(await loadDayContext(now));
 }
 
 /** After a block: is there more of today's goal? Prefers the same deck. */

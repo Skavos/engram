@@ -3,9 +3,9 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
 import { plainPreview } from '../markdown';
 import { NOTHING_LEFT_TEXT } from '../../core/queue';
-import { WEEK_TARGET_DAYS, type WeekRhythm } from '../../core/stats';
-import { extraQueue, loadDayContext, nextCheckedRound, nextGoalBlock, roundLeft, todaysGoal, tomorrowPreview, weekNow, type CheckedRound, type DayGoal as Goal, type PlanOption } from '../plan';
-import { checkedLabel, roundLabel } from '../labels';
+import { WEEK_TARGET_DAYS } from '../../core/stats';
+import { extraQueue, loadDayContext, nextCheckedRound, nextGoalBlock, roundLeft, todaysGoal, tomorrowPreview, weekNow, type CheckedRound, type DayGoal as Goal, type PlanOption, type Week } from '../plan';
+import { checkedLabel, decksToday, roundLabel } from '../labels';
 import { getEnding, setEnding, takeBack } from '../lastStep';
 import { pauseRound } from '../paused';
 import { navigate } from '../router';
@@ -47,7 +47,7 @@ function Rising({ from, to }: { from: number | null; to: number }) {
 export function Done() {
   const summary = getLastSummary();
   const [tomorrow, setTomorrow] = useState<{ cards: number; minutes: number } | null>(null);
-  const [week, setWeek] = useState<WeekRhythm | null>(null);
+  const [week, setWeek] = useState<Week | null>(null);
   const [goal, setGoal] = useState<Goal | null>(null);
   const [ending, setEndingShown] = useState(getEnding);
   const [nothingLeft, setNothingLeft] = useState(false);
@@ -139,7 +139,8 @@ export function Done() {
           )}
           {week && (
             <Stat label="Diese Woche" value={`${week.count} von ${WEEK_TARGET_DAYS} Tagen`}>
-              <WeekDots days={week.days} future={week.future} />
+              <WeekDots week={week} />
+              {decksToday(week.today) && <span className="mt-1 block">{decksToday(week.today)}</span>}
             </Stat>
           )}
         </dl>
@@ -224,9 +225,9 @@ function FinalButtons({ nothingLeft, onMore }: { nothingLeft: boolean; onMore: (
             Karten erstellen
           </QuietButton>
         ) : (
-          <QuietButton className="mt-1 w-full" onClick={onMore}>
-            Extra-Runde, 10 Karten
-          </QuietButton>
+          <SecondaryButton className="mt-2 w-full" onClick={onMore}>
+            Extra-Runde starten
+          </SecondaryButton>
         )}
     </>
   );

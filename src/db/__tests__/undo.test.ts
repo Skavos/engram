@@ -59,3 +59,22 @@ it('today: what is recommended shrinks to nothing, the rest is extra', async () 
   expect(plan.options[0]).toMatchObject({ kind: 'extra', count: 10 });
   expect(mixLabel(plan.options[0]!.mix!)).toBe('10 neu');
 });
+
+it('decks learned today: the total stays the same all day and leaves out decks with nothing to do', async () => {
+  const [bio, mathe, leer] = [await createDeck('Bio', 'theorie'), await createDeck('Mathe', 'mint'), await createDeck('Leer', 'theorie')];
+  const add = async (deckId: string, n: number) => Promise.all(Array.from({ length: n }, (_, i) => createCard({ deckId, front: `${deckId}${i}`, back: 'b', weight: 1 }, at(4, 9))));
+  const cards = await add(bio.id, 30);
+  const [sum] = await add(mathe.id, 3);
+  const today = async (h: number) => (await loadDashboard(at(5, h))).week;
+  expect((await today(9)).today).toEqual({ learned: 0, of: 2 });
+  // Today's minutes and new cards are used up by the first deck.
+  for (const c of cards) await recordReview(c.id, Rating.Good, 's', 60_000, at(5, 10));
+  expect(await today(11)).toMatchObject({ count: 1, today: { learned: 1, of: 2 } });
+  await recordReview(sum!.id, Rating.Good, 's', 1000, at(5, 12));
+  const week = await today(13);
+  expect(week.today).toEqual({ learned: 2, of: 2 });
+  // 5 Jan 2027 is a Tuesday.
+  expect(week.tones.map((t) => t.length)).toEqual([0, 2, 0, 0, 0, 0, 0]);
+  expect([...week.tones[1]!].sort()).toEqual([bio.tone, mathe.tone].sort());
+  expect(leer.tone).toBeDefined();
+});

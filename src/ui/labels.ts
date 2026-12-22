@@ -30,6 +30,11 @@ export function goalDetail(g: DayGoal): string {
   return 'Das war das Empfohlene. Alles Weitere ist extra.';
 }
 
+/** „Heute 1 von 2 Fächern“; nothing with a single deck or before the first card. */
+export function decksToday(t: { learned: number; of: number }): string | null {
+  return t.learned > 0 && t.of > 1 ? `Heute ${t.learned} von ${t.of} Fächern` : null;
+}
+
 /** „6 fällig, 3 neu, 1 vorgezogen“ */
 export function mixLabel(m: ExtraMix): string {
   return [m.due && `${m.due} fällig`, m.fresh && `${m.fresh} neu`, m.early && `${m.early} vorgezogen`].filter(Boolean).join(', ');

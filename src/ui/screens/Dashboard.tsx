@@ -10,7 +10,7 @@ import { sayFailed } from '../components/Failed';
 import { useReturns } from '../returns';
 import type { Forecast } from '../../core/forecast';
 import { BATCH } from '../../core/checking';
-import { checkLabel, durationText, forecastLabel, mixLabel, roundLabel } from '../labels';
+import { checkLabel, decksToday, durationText, forecastLabel, mixLabel, roundLabel } from '../labels';
 import { navigate, type Route } from '../router';
 import { Link, Notice, noticeAction, Page, PrimaryButton, QuietButton, SecondaryButton, SettingsLink } from '../components/ui';
 import { examUnasked } from '../components/ExamRow';
@@ -80,7 +80,6 @@ export function Dashboard({ route }: { route: Route }) {
   const others = plan.options.filter((o) => pileFront || o !== chosen);
   const behind = showAll ? others : others.slice(0, pileFront ? MAX_BEHIND + 1 : MAX_BEHIND);
 
-  const StartButton = chosen?.kind === 'extra' ? SecondaryButton : PrimaryButton;
 
   return (
     <Page route={route} tone={chosen && !pileFront ? toneOf(chosen.deck) : undefined} fill>
@@ -96,10 +95,15 @@ export function Dashboard({ route }: { route: Route }) {
         )}
         {plan.hasCards && !plan.reentry && <DayGoal className="mt-4" goal={plan.goal} />}
         {plan.hasCards && (
-          <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted short:hidden">
-            <WeekDots days={plan.week.days} future={plan.week.future} />
-            {plan.week.count} von {WEEK_TARGET_DAYS} Tagen diese Woche
-          </p>
+          <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted short:hidden">
+            <WeekDots week={plan.week} />
+            <div>
+              <p>
+                {plan.week.count} von {WEEK_TARGET_DAYS} Tagen diese Woche
+              </p>
+              {decksToday(plan.week.today) && <p>{decksToday(plan.week.today)}</p>}
+            </div>
+          </div>
         )}
       </div>
 
@@ -180,19 +184,23 @@ export function Dashboard({ route }: { route: Route }) {
               ) : chosen && front ? (
                 <>
                   {front.curves.length > 0 && (
-                    <>
-                      <div className="-mx-6 mt-2">
-                        <Curves curves={front.curves} className="h-[clamp(4rem,calc(100dvh-44rem),9rem)]" />
-                      </div>
-                      <CurveAxis end={front.end} />
-                    </>
+                    <div className="-mx-6 mt-2">
+                      <Curves curves={front.curves} className="h-[clamp(4rem,calc(100dvh-44rem),9rem)]" />
+                    </div>
                   )}
                   {/* Always in reach, also with many decks, hints or a small phone. */}
-                  <div className="sticky bottom-[calc(68px+1px+var(--edge-nav))] -mx-6 -mb-6 bg-tone px-6 pb-6 pt-3">
-                    {/* The next recommended round says its minutes on the button, right where they count. */}
-                    {chosen.kind !== 'goal' && (
+                  <div className="sticky bottom-[calc(68px+1px+var(--edge-nav))] -mx-6 -mb-6 bg-tone px-6 pb-6">
+                    {/* In here it is never half covered when the page is a little too long. */}
+                    {front.curves.length > 0 && (
+                      <div className="short:hidden">
+                        <CurveAxis end={front.end} />
+                      </div>
+                    )}
+                    <div className="pt-3" />
+                    {/* A round says its minutes on the button, right where they count. */}
+                    {chosen.kind === 'all' && (
                       <p className="value">
-                        {`${chosen.kind === 'extra' ? 'Extra: ' : ''}${chosen.count} ${chosen.count === 1 ? 'Karte' : 'Karten'}, etwa ${durationText(chosen.minutes)}`}
+                        {`${chosen.count} ${chosen.count === 1 ? 'Karte' : 'Karten'}, etwa ${durationText(chosen.minutes)}`}
                       </p>
                     )}
                     <p className="min-h-5 text-sm text-muted">
@@ -210,14 +218,14 @@ export function Dashboard({ route }: { route: Route }) {
                         `${front.secured} ${front.secured === 1 ? 'Karte' : 'Karten'} sicher gelernt`
                       ) : null}
                     </p>
-                    {/* Filled only while something is recommended: done must look done. */}
-                    <StartButton
+                    {/* The same button for extra rounds, only the word changes: learning more is as welcome. */}
+                    <PrimaryButton
                       big
                       className="mt-4 w-full"
                       onClick={() => navigate({ name: 'sprint', deckId: chosen.deck.id, kind: chosen.kind })}
                     >
-                      {chosen.kind === 'goal' ? `Runde starten (${chosen.minutes} Min.)` : chosen.kind === 'all' ? (chosen.round?.started ? 'Weiter durchgehen' : 'Alle durchgehen') : 'Extra-Runde starten'}
-                    </StartButton>
+                      {chosen.kind === 'goal' ? `Runde starten (${chosen.minutes} Min.)` : chosen.kind === 'all' ? (chosen.round?.started ? 'Weiter durchgehen' : 'Alle durchgehen') : `Extra-Runde starten (${chosen.minutes} Min.)`}
+                    </PrimaryButton>
                     {chosen.kind !== 'all' && chosen.round && (
                       <SecondaryButton
                         className="mt-2 w-full"
@@ -250,14 +258,13 @@ const listed = (names: string[]) =>
 /** The front card for „Prüfen“. What was checked is learned with its deck. */
 function Pile({ plan }: { plan: DashboardPlan }) {
   const left = plan.pendingDrafts;
-  const CheckButton = plan.goalReached ? SecondaryButton : PrimaryButton;
   return (
     <div className="pt-4">
       <p className="value">{left === 1 ? '1 Karte' : `${left} Karten`} zum Prüfen</p>
       <p className="min-h-5 text-sm text-muted">{listed(plan.pileDecks)}</p>
-      <CheckButton big className="mt-4 w-full" onClick={() => navigate({ name: 'review' })}>
+      <PrimaryButton big className="mt-4 w-full" onClick={() => navigate({ name: 'review' })}>
         {checkLabel(left, BATCH)}
-      </CheckButton>
+      </PrimaryButton>
     </div>
   );
 }

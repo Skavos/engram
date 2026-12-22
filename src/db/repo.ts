@@ -1,6 +1,6 @@
 import { nextTone } from '../core/tones';
 import { newFsrsCard, rate, Rating, type Grade } from '../core/scheduler';
-import { learningDayKey, learningDayStart } from '../core/time';
+import { learningDayStart } from '../core/time';
 import { DEFAULT_DAILY_MINUTES } from '../core/goal';
 import { sameKey, surplusCards } from '../core/duplicates';
 import { toSuggestions, type AnswerCard, type Suggestion } from '../core/improve';
@@ -260,11 +260,6 @@ export async function todayLogs(now = new Date()): Promise<ReviewLogEntry[]> {
 export async function recentDurations(limit = 200): Promise<number[]> {
   const logs = await db.reviewLogs.orderBy('review').reverse().limit(limit).toArray();
   return logs.map((l) => l.durationMs).filter((d): d is number => typeof d === 'number');
-}
-
-export async function activeDayKeys(since: Date): Promise<Set<string>> {
-  const logs = await logsSince(learningDayStart(since));
-  return new Set(logs.map((l) => learningDayKey(l.review)));
 }
 
 /* ---------- Import → Prüfen ---------- */

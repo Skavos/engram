@@ -1,7 +1,7 @@
 import { addDays, learningDayKey, learningDayStart } from './time';
 import { importance } from './priority';
 import { isNew, retrievability } from './scheduler';
-import type { SchedCard } from './types';
+import type { ReviewLogEntry, SchedCard } from './types';
 
 /** §5: weekly rhythm “5 of 7” instead of a streak. */
 export const WEEK_TARGET_DAYS = 5;
@@ -39,6 +39,15 @@ export function weekRhythm(activeDays: ReadonlySet<string>, now: Date): WeekRhyt
     if (key === today) past = false;
   }
   return { days, future, count: days.filter(Boolean).length };
+}
+
+/** The decks learned on each day of this week (Mon–Sun). A day ends at 4:00, like everywhere. */
+export function weekDecks(logs: ReadonlyArray<Pick<ReviewLogEntry, 'deckId' | 'review'>>, now: Date): Set<string>[] {
+  const monday = learningWeekStart(now);
+  const keys = Array.from({ length: 7 }, (_, i) => learningDayKey(addDays(monday, i)));
+  const days = keys.map(() => new Set<string>());
+  for (const l of logs) days[keys.indexOf(learningDayKey(l.review))]?.add(l.deckId);
+  return days;
 }
 
 /** Weighted mean R at `at` over active cards. New cards count as 0 if `includeNew`. */
