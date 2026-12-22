@@ -11,6 +11,12 @@ export interface DraftCard {
   topic?: string;
   cardType?: CardType;
   steps?: string[];
+  /** Suggested new version of this card (core/improve) … */
+  revises?: string;
+  /** … or one of several parts of it. */
+  split?: boolean;
+  /** The model's reason for the change. */
+  why?: string;
   importedAt: Date;
 }
 

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type DraftCard } from '../../db/db';
-import { acceptDraft, discardDraft, updateDraft } from '../../db/repo';
+import { acceptDraft, acceptRevision, discardDraft, updateDraft } from '../../db/repo';
 import type { Weight } from '../../core/types';
 import { CardAnswer, CardPrompt } from '../components/CardFace';
+import { Markdown } from '../components/Markdown';
 import { Disclosure, Field, Header, inputClass, Menu, Page, PrimaryButton, QuietButton, SecondaryButton, TextArea } from '../components/ui';
 import { WEIGHT_LABEL } from '../labels';
 import { toneOf, type Tone } from '../../core/tones';
@@ -19,11 +20,15 @@ export function Review({ route }: { route: Route }) {
   const [batch, setBatch] = useState<string[] | null>(null);
   const [done, setDone] = useState(0);
   const [accepted, setAccepted] = useState<Card[]>([]);
+  /** Reworded cards: nothing new to learn, they keep their schedule. */
+  const [revised, setRevised] = useState(0);
+  const [improving, setImproving] = useState<string | null>(null);
 
   const startBatch = (list: DraftCard[]) => {
     setBatch(list.slice(0, BATCH).map((d) => d.id));
     setDone(0);
     setAccepted([]);
+    setRevised(0);
   };
 
   useEffect(() => {
@@ -58,6 +63,7 @@ export function Review({ route }: { route: Route }) {
       navigate({ name: 'sprint', deckId: learn[0]!.deckId, kind: 'fresh' });
     };
     const next = () => startBatch(drafts);
+    const taken = accepted.length + revised;
     return (
       <Page
         route={route}
@@ -78,21 +84,34 @@ export function Review({ route }: { route: Route }) {
                 Erst die nächsten {Math.min(BATCH, left)} prüfen
               </SecondaryButton>
             )}
-            <QuietButton className="w-full" onClick={() => navigate({ name: 'home' })}>
-              Später
-            </QuietButton>
+            {learn.length === 0 && left === 0 ? (
+              <>
+                <PrimaryButton big className="w-full" onClick={() => navigate({ name: 'home' })}>
+                  Fertig
+                </PrimaryButton>
+                {improving && (
+                  <QuietButton className="w-full" onClick={() => navigate({ name: 'improve', deckId: improving })}>
+                    Weitere Karten verbessern
+                  </QuietButton>
+                )}
+              </>
+            ) : (
+              <QuietButton className="w-full" onClick={() => navigate({ name: 'home' })}>
+                Später
+              </QuietButton>
+            )}
           </div>
         }
       >
         <div className="pt-16">
           <p className="headline">
-            {accepted.length === 0
-              ? 'Nichts übernommen.'
-              : `${accepted.length} ${accepted.length === 1 ? 'Karte' : 'Karten'} übernommen.`}
+            {taken === 0 ? 'Nichts übernommen.' : `${taken} ${taken === 1 ? 'Karte' : 'Karten'} übernommen.`}
           </p>
           <p className="mt-2 text-muted">
             {learn.length > 0
-              ? 'Am besten gleich einmal lernen, solange alles frisch ist.'
+              ? revised > 0
+                ? 'Die neuen am besten gleich einmal lernen.'
+                : 'Am besten gleich einmal lernen, solange alles frisch ist.'
               : left > 0
                 ? `Noch ${left} im Stapel.`
                 : 'Alles durchgesehen.'}
@@ -114,7 +133,9 @@ export function Review({ route }: { route: Route }) {
       total={batch?.length ?? 0}
       onDecided={(card) => {
         setDone((n) => n + 1);
-        if (card) setAccepted((a) => [...a, card]);
+        if (current.revises) setImproving(current.deckId);
+        if (card && current.revises && !current.split) setRevised((n) => n + 1);
+        else if (card) setAccepted((a) => [...a, card]);
       }}
     />
   );
@@ -138,6 +159,9 @@ function DraftView({
   const [noteOpen, setNoteOpen] = useState(false);
   const [note, setNote] = useState('');
   const [editing, setEditing] = useState(false);
+  // undefined while loading, null: there is no old card (any more) – then this is simply a new one.
+  const found = useLiveQuery(async () => (draft.revises ? ((await db.cards.get(draft.revises)) ?? null) : null), [draft.revises]);
+  const old = draft.revises ? found : null;
   const noteRef = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     if (noteOpen) window.setTimeout(() => noteRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
@@ -150,6 +174,8 @@ function DraftView({
     } else onDecided(await acceptDraft(draft, w, note.trim() || undefined));
   };
 
+  const takeRevision = async () => onDecided(await acceptRevision(draft));
+
   return (
     <Page
       route={route}
@@ -160,6 +186,15 @@ function DraftView({
           <PrimaryButton big className="w-full" onClick={() => setEditing(false)}>
             Fertig
           </PrimaryButton>
+        ) : old === undefined ? null : old ? (
+          <div>
+            <PrimaryButton big className="w-full" onClick={() => void takeRevision()}>
+              Übernehmen
+            </PrimaryButton>
+            <QuietButton className="mt-1 w-full" onClick={() => void decide('discard')}>
+              {draft.split ? 'Nicht übernehmen' : 'Alte behalten'}
+            </QuietButton>
+          </div>
         ) : (
           <div>
             <p className="text-center text-sm text-muted">Wie wichtig für den Test?</p>
@@ -201,6 +236,7 @@ function DraftView({
         <DraftEditor draft={draft} />
       ) : (
         <div className="fade-in mt-6 space-y-6">
+          {draft.why && <p className="text-sm text-muted">Grund: {draft.why}</p>}
           <CardPrompt card={draft} successes={0} />
           <div className="border-t border-line pt-6">
             <CardAnswer card={draft} successes={0} />
@@ -211,28 +247,53 @@ function DraftView({
               </p>
             )}
           </div>
-          <div>
-            <Disclosure open={noteOpen} onToggle={() => setNoteOpen((o) => !o)}>
-              Eigene Notiz
-            </Disclosure>
-            {noteOpen && (
-              <div className="fade-in mt-2">
-                <textarea
-                  ref={noteRef}
-                  autoFocus
-                  rows={2}
-                  aria-label="Eigene Notiz"
-                  className={inputClass}
-                  placeholder="In eigenen Worten oder ein Beispiel"
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                />
-              </div>
-            )}
-          </div>
+          {old ? (
+            <Before draft={draft} old={old} />
+          ) : (
+            <div>
+              <Disclosure open={noteOpen} onToggle={() => setNoteOpen((o) => !o)}>
+                Eigene Notiz
+              </Disclosure>
+              {noteOpen && (
+                <div className="fade-in mt-2">
+                  <textarea
+                    ref={noteRef}
+                    autoFocus
+                    rows={2}
+                    aria-label="Eigene Notiz"
+                    className={inputClass}
+                    placeholder="In eigenen Worten oder ein Beispiel"
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                  />
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
     </Page>
+  );
+}
+
+/** What the card says today – only the sides that would change, or all of it when it is split. */
+function Before({ draft, old }: { draft: DraftCard; old: Card }) {
+  const steps = (c: { steps?: string[] }) => (c.steps ?? []).map((s, i) => `${i + 1}. ${s}`).join('\n');
+  const sides = [
+    { label: 'Bisherige Frage', text: old.front, changed: old.front !== draft.front },
+    { label: 'Bisheriger Lösungsweg', text: steps(old), changed: steps(old) !== steps(draft) },
+    { label: 'Bisherige Antwort', text: old.back, changed: old.back !== draft.back },
+  ].filter((s) => s.text && (draft.split || s.changed));
+  return (
+    <section className="space-y-4 rounded-2xl bg-sunk px-4 py-4 text-muted">
+      {draft.split && <p className="text-sm">Ein Teil der alten Karte. Übernimmst du ihn, wird sie ausgesetzt.</p>}
+      {sides.map((s) => (
+        <div key={s.label}>
+          <h2 className="text-sm">{s.label}</h2>
+          <Markdown text={s.text} />
+        </div>
+      ))}
+    </section>
   );
 }
 

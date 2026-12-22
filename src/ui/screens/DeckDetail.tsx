@@ -63,6 +63,7 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
                   setRenaming(true);
                 },
               },
+              ...(active > 0 ? [{ label: 'Karten verbessern', onSelect: () => navigate({ name: 'improve', deckId: id }) }] : []),
               {
                 label: 'Fach löschen',
                 onSelect: () => {
@@ -137,10 +138,15 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
       )}
 
       {(slipping > 0 || onlySlipping) && (
-        <div className="mt-4">
+        <div className="mt-4 flex flex-wrap items-center gap-x-4">
           <Chip active={onlySlipping} onClick={() => setOnlySlipping((v) => !v)}>
             Hakt immer wieder ({slipping})
           </Chip>
+          {onlySlipping && slipping > 0 && (
+            <Link to={{ name: 'improve', deckId: id }} className="inline-flex min-h-12 items-center text-sm text-ink underline underline-offset-4">
+              Mit KI verbessern
+            </Link>
+          )}
         </div>
       )}
 

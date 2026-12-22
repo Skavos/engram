@@ -182,6 +182,7 @@ Je öfter, desto näher am Daumen; je seltener, desto leiser. Die Häufigkeiten 
 | Täglich | Sprint, Extra-Runde | Startseite, einzige Hauptaktion |
 | Etwa wöchentlich | Skript importieren, prüfen, Karte anlegen | Navigation bzw. unten im Fach |
 | Alle paar Wochen | Backup sichern | Hinweis auf der Startseite, zweiter Block der Einstellungen |
+| Alle paar Wochen | Karten mit KI verbessern | ⋯ im Fach, dazu ein Link neben dem Filter „Hakt immer wieder“ |
 | Einmal pro Semester und Fach | Klausurdatum | Einmal gefragt, danach eine Zeile im Fach (selten, aber folgenreich) |
 | Ein- bis zweimal überhaupt | Aus Anki übernehmen, Backup einspielen, Gemini-Key | ⋯ im Import (sichtbar, solange die App leer ist) bzw. weiter unten in den Einstellungen |
 

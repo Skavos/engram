@@ -2,7 +2,9 @@ import { nextTone } from '../core/tones';
 import { newFsrsCard, rate, type Grade } from '../core/scheduler';
 import { learningDayKey, learningDayStart } from '../core/time';
 import { DEFAULT_DAILY_MINUTES } from '../core/goal';
+import { toSuggestions } from '../core/improve';
 import { contentChanged } from '../core/leech';
+import { noteKey } from '../core/siblings';
 import type { Card, CardSource, CardType, Deck, DeckKind, ReviewLogEntry, Settings, Weight } from '../core/types';
 import type { ImportCard } from './importSchema';
 import { db, type DraftCard } from './db';
@@ -191,9 +193,14 @@ export async function activeDayKeys(since: Date): Promise<Set<string>> {
 /* ---------- Import → Prüfen ---------- */
 
 export async function addDrafts(deckId: string, items: ImportCard[], now = new Date()): Promise<number> {
-  const drafts: DraftCard[] = items.map((it, i) => ({
+  // Answers to „Karten verbessern“ carry the ids of existing cards, wherever they are pasted.
+  const suggestions = toSuggestions(items, items.some((it) => it.id) ? await db.cards.toArray() : [], deckId);
+  const drafts: DraftCard[] = suggestions.map((it, i) => ({
     id: uid(),
-    deckId,
+    deckId: it.deckId,
+    ...(it.revises ? { revises: it.revises } : {}),
+    ...(it.split ? { split: true } : {}),
+    ...(it.why ? { why: it.why } : {}),
     front: it.front,
     back: it.back,
     source: it.source,
@@ -201,8 +208,48 @@ export async function addDrafts(deckId: string, items: ImportCard[], now = new D
     ...typeFields(it.type, it.steps),
     importedAt: new Date(now.getTime() + i), // keeps import order
   }));
-  await db.drafts.bulkAdd(drafts);
+  await db.transaction('rw', db.drafts, async () => {
+    // A newer suggestion for the same card replaces the one still waiting.
+    const again = new Set(drafts.map((d) => d.revises).filter(Boolean));
+    if (again.size) await db.drafts.filter((d) => !!d.revises && again.has(d.revises)).delete();
+    await db.drafts.bulkAdd(drafts);
+  });
   return drafts.length;
+}
+
+/**
+ * Accept a suggestion for an existing card. A reworded card asks for the same knowledge, so it keeps
+ * its schedule and history. The parts of a split card are new questions and start fresh; the old card
+ * is suspended, not deleted – history and Anki link stay.
+ */
+export async function acceptRevision(draft: DraftCard): Promise<Card | undefined> {
+  return db.transaction('rw', [db.cards, db.drafts], async () => {
+    const old = draft.revises ? await db.cards.get(draft.revises) : undefined;
+    if (!old) return undefined;
+    const input: CardInput = {
+      deckId: old.deckId,
+      front: draft.front,
+      back: draft.back,
+      explanation: old.explanation,
+      source: draft.source,
+      topic: draft.topic,
+      cardType: draft.cardType,
+      steps: draft.steps,
+      weight: old.weight,
+    };
+    let card: Card;
+    if (draft.split) {
+      card = await createCard(input);
+      card.noteId = noteKey(old);
+      await db.cards.update(card.id, { noteId: card.noteId });
+      await setSuspended(old.id, true);
+    } else {
+      await updateCard(old.id, input);
+      card = (await db.cards.get(old.id))!;
+    }
+    await db.drafts.delete(draft.id);
+    return card;
+  });
 }
 
 /** Accept a reviewed draft: it becomes an active card only now. */

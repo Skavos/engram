@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
 import { addDrafts, getSettings } from '../../db/repo';
@@ -6,7 +6,8 @@ import { importPrompt, parseImport } from '../../db/importSchema';
 import { fileToBase64, GeminiError, generateCards, MAX_FILE_BYTES, type Material } from '../../ai/gemini';
 import { toneOf } from '../../core/tones';
 import { navigate, type Route } from '../router';
-import { AddButton, Chip, Disclosure, Header, inputClass, Link, Menu, Notice, Page, PrimaryButton, QuietButton, SecondaryButton, Segmented } from '../components/ui';
+import { CopyPrompt, Problems, usePasteAnswer } from '../components/ChatExchange';
+import { AddButton, Chip, Header, inputClass, Link, Menu, Page, PrimaryButton, QuietButton, Segmented } from '../components/ui';
 import { NewDeckForm } from './Decks';
 
 type Mode = 'gemini' | 'chat';
@@ -37,83 +38,41 @@ export function Import({ route, deckId }: { route: Route; deckId?: string }) {
     setPickedState(id);
     rememberDeck(id);
   };
-  const [manual, setManual] = useState(false);
-  const rawRef = useRef<HTMLTextAreaElement>(null);
   const [adding, setAdding] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const [showPrompt, setShowPrompt] = useState(false);
-  const [raw, setRaw] = useState('');
   const [errors, setErrors] = useState<string[]>([]);
   const [mode, setMode] = useState<Mode | null>(null);
   const [material, setMaterial] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
-  const errorRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (errors.length) errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }, [errors]);
+  const target = decks?.some((d) => d.id === picked) ? picked : decks?.length === 1 ? decks[0]!.id : undefined;
+  const toDrafts = async (text: string, fromGemini: boolean): Promise<boolean> => {
+    const r = parseImport(text);
+    if (!r.ok) {
+      setErrors(fromGemini ? ['Gemini hat geantwortet, aber nicht alles passt:', ...r.errors] : r.errors);
+      return false;
+    }
+    setErrors([]);
+    await addDrafts(target!, r.cards);
+    setMaterial('');
+    setFile(null);
+    navigate({ name: 'review' });
+    return true;
+  };
+
+  const answer = usePasteAnswer({
+    onAnswer: (text) => toDrafts(text, false),
+    onProblem: setErrors,
+    check: () => (target ? null : 'Wähle zuerst das Fach, in das die Karten sollen.'),
+  });
 
   if (!decks || !settings || cardCount === undefined) return <Page route={route}>{null}</Page>;
 
   const hasKey = !!settings.geminiApiKey && !!settings.geminiModel;
   const activeMode: Mode = mode ?? (hasKey ? 'gemini' : 'chat');
-  const target = decks.some((d) => d.id === picked) ? picked : decks.length === 1 ? decks[0]!.id : undefined;
   const deck = decks.find((d) => d.id === target);
   const prompt = importPrompt(deck?.kind);
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(prompt);
-    } catch {
-      const ta = document.createElement('textarea');
-      ta.value = prompt;
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      ta.remove();
-    }
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 2500);
-  };
-
-  const toDrafts = async (text: string, fromGemini: boolean) => {
-    const r = parseImport(text);
-    if (!r.ok) {
-      setErrors(fromGemini ? ['Gemini hat geantwortet, aber nicht alles passt:', ...r.errors] : r.errors);
-      return;
-    }
-    setErrors([]);
-    await addDrafts(target!, r.cards);
-    setRaw('');
-    setMaterial('');
-    setFile(null);
-    navigate({ name: 'review' });
-  };
-
-  /** The chat answer is usually already on the clipboard – one tap instead of long-press → paste. */
-  const pasteAnswer = async () => {
-    if (!target) return setErrors(['Wähle zuerst das Fach, in das die Karten sollen.']);
-    let text = '';
-    try {
-      text = await navigator.clipboard.readText();
-    } catch {
-      setManual(true);
-      window.setTimeout(() => rawRef.current?.focus(), 50);
-      return;
-    }
-    if (!text.trim()) return setErrors(['Die Zwischenablage ist leer. Kopiere zuerst die Antwort im Chat.']);
-    setRaw(text);
-    const r = parseImport(text);
-    if (!r.ok) setManual(true);
-    await toDrafts(text, false);
-  };
-
-  const submitChat = async () => {
-    if (!target) return setErrors(['Wähle zuerst das Fach, in das die Karten sollen.']);
-    await toDrafts(raw, false);
-  };
 
   const submitGemini = async () => {
     if (!target) return setErrors(['Wähle zuerst das Fach, in das die Karten sollen.']);
@@ -163,15 +122,7 @@ export function Import({ route, deckId }: { route: Route; deckId?: string }) {
         </PrimaryButton>
       )
     ) : (
-      manual && raw.trim() ? (
-        <PrimaryButton className="w-full" onClick={() => void submitChat()}>
-          Weiter zum Prüfen
-        </PrimaryButton>
-      ) : (
-        <PrimaryButton className="w-full" onClick={() => void pasteAnswer()}>
-          Antwort einfügen
-        </PrimaryButton>
-      )
+      answer.button
     );
 
   return (
@@ -252,63 +203,12 @@ export function Import({ route, deckId }: { route: Route; deckId?: string }) {
         </section>
       ) : (
         <>
-          <section className="mt-8">
-            <h2 className="value">2. Prompt kopieren</h2>
-            <p className="mt-1 text-sm text-muted">In Claude oder Gemini einfügen, Material anhängen, abschicken.</p>
-            <SecondaryButton className="mt-3 w-full" onClick={() => void copy()}>
-              {copied ? 'Kopiert' : 'Prompt kopieren'}
-            </SecondaryButton>
-            <Disclosure className="mt-1" open={showPrompt} onToggle={() => setShowPrompt((o) => !o)}>
-              Prompt ansehen
-            </Disclosure>
-            {showPrompt && (
-              <pre className="fade-in mt-1 max-h-60 overflow-auto whitespace-pre-wrap rounded-2xl bg-sunk p-4 text-sm leading-relaxed text-muted">
-                {prompt}
-              </pre>
-            )}
-          </section>
-
-          <section className="mt-8">
-            <h2 className="value">3. Antwort einfügen</h2>
-            <p className="mt-1 text-sm text-muted">Die Antwort im Chat kopieren, dann unten tippen.</p>
-            <Disclosure className="mt-1" open={manual} onToggle={() => setManual((m) => !m)}>
-              Von Hand einfügen
-            </Disclosure>
-            {manual && (
-              <textarea
-                ref={rawRef}
-                rows={8}
-                className={`${inputClass} fade-in mt-1 font-mono text-sm`}
-                placeholder='[{"front": "…", "back": "…", "source": {"doc": "…", "page": 1}, "topic": "…"}]'
-                value={raw}
-                onChange={(e) => setRaw(e.target.value)}
-                spellCheck={false}
-                aria-label="JSON aus dem Chat"
-              />
-            )}
-          </section>
+          <CopyPrompt title="2. Prompt kopieren" hint="In Claude oder Gemini einfügen, Material anhängen, abschicken." prompt={prompt} />
+          {answer.step('3. Antwort einfügen', '[{"front": "…", "back": "…", "source": {"doc": "…", "page": 1}, "topic": "…"}]')}
         </>
       )}
 
-      {errors.length > 0 && (
-        <div ref={errorRef} className="mt-4" role="status">
-          <Notice>
-            {errors.length === 1 ? (
-              <p>{errors[0]}</p>
-            ) : (
-              <>
-                <p className="font-semibold text-ink">Fast geschafft. Ein paar Dinge passen noch nicht:</p>
-                <ul className="mt-1 list-disc space-y-1 pl-5">
-                  {errors.slice(0, 8).map((e) => (
-                    <li key={e}>{e}</li>
-                  ))}
-                </ul>
-              </>
-            )}
-            {errors.length > 8 && <p className="mt-1">… und {errors.length - 8} weitere.</p>}
-          </Notice>
-        </div>
-      )}
+      <Problems errors={errors} />
     </Page>
   );
 }

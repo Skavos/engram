@@ -31,6 +31,9 @@ const pageSchema = z
   .pipe(z.number().int().positive());
 
 export const importCardSchema = z.object({
+  /** Only in answers to „Karten verbessern“ (core/improve). */
+  id: z.union([z.string().trim(), z.number().transform(String)]).optional().catch(undefined),
+  why: z.string().trim().min(1).optional().catch(undefined),
   front: text('front'),
   back: text('back'),
   source: z
@@ -62,7 +65,8 @@ function extractJson(raw: string): string {
   return start >= 0 && end > start ? body.slice(start, end + 1) : body.trim();
 }
 
-export function parseImport(raw: string): ParseResult {
+/** `allowEmpty`: an answer to „Karten verbessern“ may say that nothing needs to change. */
+export function parseImport(raw: string, { allowEmpty = false } = {}): ParseResult {
   if (!raw.trim()) return { ok: false, errors: ['Bitte füge zuerst das JSON aus dem Chat ein.'] };
   let data: unknown;
   try {
@@ -76,7 +80,7 @@ export function parseImport(raw: string): ParseResult {
   if (!Array.isArray(data)) {
     return { ok: false, errors: ['Erwartet wird eine Liste von Karten: [ {…}, {…} ].'] };
   }
-  if (data.length === 0) return { ok: false, errors: ['In der Liste sind keine Karten.'] };
+  if (data.length === 0 && !allowEmpty) return { ok: false, errors: ['In der Liste sind keine Karten.'] };
 
   const cards: ImportCard[] = [];
   const errors: string[] = [];
