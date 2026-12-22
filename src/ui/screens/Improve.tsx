@@ -83,8 +83,8 @@ export function Improve({ route, deckId }: { route: Route; deckId: string }) {
               ? 'Prüf erst die Vorschläge, die schon da sind.'
               : 'Karten mit Bild bleiben, wie sie sind.'
             : wanted.length > MAX_CARDS
-              ? `Die schwierigsten von ${wanted.length}`
-              : wanted.length > 1 && 'Die schwierigsten zuerst'}
+              ? `Die schwierigsten von ${wanted.length}. Prüfen musst du nur, was sich ändert.`
+              : 'Prüfen musst du nur, was sich ändert.'}
         </p>
       </Slab>
 

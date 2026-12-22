@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newFsrsCard } from '../scheduler';
-import { canImprove, cardsToImprove, hardestFirst, improvePrompt, shortId, toSuggestions } from '../improve';
+import { canImprove, cardsToImprove, hardestFirst, improvePrompt, shortId, toSuggestions, worthChecking } from '../improve';
 import type { Card } from '../types';
 
 const T0 = new Date('2026-12-01T10:00:00Z');
@@ -99,5 +99,19 @@ describe('Karten verbessern: Antwort zuordnen', () => {
     const [r] = toSuggestions([{ id: s(4), front: 'Klarer', back: 'Antwort 4' }], [steps], 'd');
     expect(r).toMatchObject({ type: 'steps', steps: ['a', 'b'] });
     expect(toSuggestions([{ id: s(4), front: 'Frage 4', back: 'Antwort 4' }], [steps], 'd')).toEqual([]);
+  });
+});
+
+describe('Karten verbessern: nur prüfen, was sich ändert', () => {
+  const differs = (a: string, b: string) => worthChecking({ front: a, back: 'x' }, { front: b, back: 'x' });
+  it('drops punctuation, quotation marks, spaces and bold type', () => {
+    expect(differs('Was ist ein **Reiz**?', 'Was ist ein Reiz')).toBe(false);
+    expect(differs('Was heißt "Reiz"?', 'Was  heißt „Reiz“?')).toBe(false);
+  });
+  it('keeps everything that may change the meaning', () => {
+    expect(differs('Wie groß ist $-x$?', 'Wie groß ist $x$?')).toBe(true);
+    expect(differs('Was ist $P(A)$?', 'Was ist $p(A)$?')).toBe(true);
+    expect(differs('Was ist ein Reiz?', 'Was ist kein Reiz?')).toBe(true);
+    expect(worthChecking({ front: 'a', back: 'x', steps: ['1', '2'] }, { front: 'a', back: 'x', steps: ['1', '3'] })).toBe(true);
   });
 });

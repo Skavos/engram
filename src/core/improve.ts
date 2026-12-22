@@ -61,7 +61,7 @@ export function improvePrompt(deckName: string, cards: readonly Exported[]): str
     }),
   );
   const rules = [
-    'Gib nur Karten zurück, die dadurch wirklich besser werden. Gute Karten lässt du weg.',
+    'Gib nur Karten zurück, die dadurch wirklich besser werden. Gute Karten lässt du weg. Ein anderer Wortlaut allein ist keine Verbesserung: Ich prüfe jede Karte einzeln.',
     'Fragt eine Karte mehrere Dinge ab, teile sie auf: mehrere Einträge mit derselben "id".',
     'Frage eindeutig und ohne die anderen Karten verständlich; sie verlangt aktives Abrufen (kein Ja/Nein, kein Multiple Choice).',
     'Antwort max. 2 Sätze; Formeln in LaTeX ($...$).',
@@ -115,6 +115,20 @@ export interface Suggestion {
   importance?: Weight;
 }
 
+const bare = (t: string | undefined) =>
+  (t ?? '')
+    .replace(/\*\*/g, '')
+    .replace(/[„“”"‚‘’']/g, '"')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/[.!?:]+$/, '');
+
+/** Worth a look: more than another full stop, other quotation marks, spaces or bold type. */
+export function worthChecking(before: Pick<Card, 'front' | 'back' | 'steps'>, after: Pick<Card, 'front' | 'back' | 'steps'>): boolean {
+  const all = (c: Pick<Card, 'front' | 'back' | 'steps'>) => JSON.stringify([c.front, c.back, ...(c.steps ?? [])].map(bare));
+  return all(before) !== all(after);
+}
+
 type Original = Pick<Card, 'id' | 'deckId' | 'front' | 'back' | 'steps' | 'cardType' | 'source' | 'topic'> & Partial<Pick<Card, 'weight'>>;
 
 /** Sorts an answer into changed cards, parts of a split card and new cards; unchanged ones drop out. */
@@ -142,7 +156,7 @@ export function toSuggestions(items: readonly AnswerCard[], cards: readonly Orig
     // A model may leave out what it did not touch.
     s.type ??= card.cardType;
     if (s.type === 'steps') s.steps ??= card.steps;
-    return contentChanged(card, s) || (s.importance && card.weight && s.importance !== card.weight) ? s : null;
+    return worthChecking(card, s) || (s.importance && card.weight && s.importance !== card.weight) ? s : null;
   });
   return out
     .filter((s): s is Suggestion => s !== null)
