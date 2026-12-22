@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Rating, type Grade } from 'ts-fsrs';
-import { createSession, currentCardId, isFinished, layoutSession, MAX_SEEN, recordAnswer, RELEARN_GAP, resumeSession, skipCurrent, wrapUp, type SessionState } from '../session';
+import { createSession, currentCardId, isFinished, layoutSession, MAX_SEEN, recordAnswer, RELEARN_GAP, resumeSession, roundProgress, skipCurrent, wrapUp, type SessionState } from '../session';
 import { retrievability } from '../scheduler';
 import type { SchedCard } from '../types';
 import { newCard, reviewCard, T0 } from './helpers';
@@ -137,6 +137,37 @@ describe('resumeSession (nach dem Bearbeiten)', () => {
   });
   it('never brings back a missed card that is gone, and ends when nothing is left', () => {
     expect(isFinished(resumeSession(started(), () => false))).toBe(true);
+  });
+});
+
+describe('roundProgress', () => {
+  const ids = (n: number) => Array.from({ length: n }, (_, i) => `c${i}`);
+  it('moves with every answer, also after a missed one, and is full exactly at the end', () => {
+    for (const missEvery of [2, 3, 4, 7, 1000]) {
+      let s = createSession('s', 'd', 'all', ids(40));
+      let last = roundProgress(s);
+      expect(last).toBe(0);
+      for (let i = 1; !isFinished(s); i++) {
+        s = recordAnswer(s, currentCardId(s)!, i % missEvery ? Rating.Good : Rating.Again);
+        expect(roundProgress(s)).toBeGreaterThan(last);
+        last = roundProgress(s);
+        expect(last === 1).toBe(isFinished(s));
+      }
+    }
+  });
+  it('goes on where the round was left', () => {
+    let s = createSession('s', 'd', 'all', ids(60));
+    expect(roundProgress(s, { earlier: 40 })).toBeCloseTo(0.4);
+    s = recordAnswer(s, 'c0', Rating.Good);
+    expect(roundProgress(s, { earlier: 40 })).toBeCloseTo(0.41);
+  });
+  it('a block of minutes counts the time used, or the cards if they run out first', () => {
+    let s = createSession('s', 'd', 'goal', ids(40));
+    s = recordAnswer(s, 'c0', Rating.Again);
+    expect(roundProgress(s, { time: 0.5 })).toBe(0.5);
+    expect(roundProgress(s, { time: 0.01 })).toBeCloseTo(1 / 41);
+    // Time is up, the missed card comes back: not full yet.
+    expect(roundProgress(wrapUp(recordAnswer(s, 'c1', Rating.Good)), { time: 1.1 })).toBeCloseTo(2 / 3);
   });
 });
 

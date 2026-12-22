@@ -234,6 +234,8 @@ export interface FullRound {
   cards: Card[];
   /** A round is under way today. */
   started: boolean;
+  /** Cards of the round already behind. */
+  done: number;
 }
 
 const inTopic = (cards: Card[], topic?: string) => (topic ? cards.filter((c) => topicKey(c.topic) === topic) : cards);
@@ -249,7 +251,9 @@ export function fullRound(ctx: DayContext, deck: Deck, topic?: string): FullRoun
       else if (l.rating !== Rating.Manual) missed.delete(l.cardId);
     }
   }
-  return { cards: buildFullRound({ cards: inTopic(availableCards(ctx, deck), topic), now: ctx.now, since, missed }), started: !!since };
+  const all = inTopic(availableCards(ctx, deck), topic).filter((c) => !c.suspended);
+  const cards = buildFullRound({ cards: all, now: ctx.now, since, missed });
+  return { cards, started: !!since, done: all.length - cards.length };
 }
 
 export interface RoundInfo {

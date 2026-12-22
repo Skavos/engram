@@ -6,6 +6,7 @@ import {
   isFinished,
   recordAnswer,
   resumeSession,
+  roundProgress,
   skipCurrent,
   wrapUp,
   type SessionKind,
@@ -42,9 +43,9 @@ interface Loaded {
   budgetMs: number | null;
   /** Learning time so far (visible time per card, capped). */
   activeMs: number;
-  /** Cards this session is expected to take – the progress line moves per answered card. */
-  planned: number;
-  /** Progress never steps back (a missed card coming back adds to the queue). */
+  /** „Alle durchgehen“: cards of the round done before a break. */
+  earlier: number;
+  /** 0–1, never steps back. */
   progress: number;
   /** Gentle re-entry after a pause – the end screen welcomes the return. */
   reentry: boolean;
@@ -70,18 +71,10 @@ function useVisibleClock(startMs: number): () => number {
   return useCallback(() => acc.current + (since.current !== null ? performance.now() - since.current : 0), []);
 }
 
-/**
- * The progress line counts cards, never the clock (a running clock would push). A goal block ends
- * by time, so the expected number of cards is estimated from the own pace.
- */
-function plannedCards(queued: number, budgetMs: number | null, cpm: number): number {
-  if (budgetMs === null) return Math.max(1, queued);
-  return Math.max(1, Math.min(queued, Math.round((budgetMs / 60_000) * cpm)));
-}
-
-/** One step per answer; it waits just short of the end until the session really is done. */
-function progressAfter(prev: number, answered: number, planned: number): number {
-  return Math.max(prev, Math.min(0.95, answered / planned));
+/** Moves only with an answer, never by itself: a running clock would push. */
+function withProgress(s: Loaded): Loaded {
+  const time = s.budgetMs === null ? 0 : s.activeMs / s.budgetMs;
+  return { ...s, progress: Math.max(s.progress, roundProgress(s.session, { earlier: s.earlier, time })) };
 }
 
 /** Keep the screen on while thinking about a card (no dimming mid-answer). */
@@ -153,25 +146,26 @@ export function Sprint({ deckId, kind, topic }: { deckId: string; kind: SessionK
       if (paused) {
         const now = new Map(ctx.cards.filter((c) => c.deckId === deckId).map((c) => [c.id, c]));
         const session = resumeSession(paused.round.session, (id) => now.get(id)?.suspended === false);
-        const next = { ...paused.round, deck, cards: now, session };
+        const next = withProgress({ ...paused.round, deck, cards: now, session });
         if (!alive) return;
         if (!isFinished(session)) setState(next);
         else if (session.answers.length > 0) finish(next, session);
         else setState('empty');
         return;
       }
+      let earlier = 0;
       if (kind === 'all') {
         const round = fullRound(ctx, deck, topic);
         if (!round.started || round.cards.length === 0) {
           beginRound(deck.id, new Date(), topic);
           ctx = { ...ctx, now: new Date() };
-        }
+        } else earlier = round.done;
       }
       const { cards, mode } = sessionQueue(ctx, deck, kind, topic);
       if (cards.length === 0) return alive && setState('empty');
       const deckCards = ctx.cards.filter((c) => c.deckId === deck.id);
       if (!alive) return;
-      setState({
+      setState(withProgress({
         deck,
         cards: new Map(deckCards.map((c) => [c.id, c])),
         initial: new Map(deckCards.map((c) => [c.id, c])),
@@ -181,10 +175,10 @@ export function Sprint({ deckId, kind, topic }: { deckId: string; kind: SessionK
         fineGrades: !!ctx.settings.fineGrades,
         budgetMs: kind === 'goal' ? goalBudget(ctx) : null,
         activeMs: 0,
-        planned: plannedCards(cards.length, kind === 'goal' ? goalBudget(ctx) : null, ctx.cpm),
+        earlier,
         progress: 0,
         reentry: mode === 'reentry',
-      });
+      }));
     })();
     return () => {
       alive = false;
@@ -228,7 +222,7 @@ export function Sprint({ deckId, kind, topic }: { deckId: string; kind: SessionK
         let session = recordAnswer(s.session, card.id, grade);
         // Time is up: end after this card (one final repeat of a missed card at most).
         if (s.budgetMs !== null && activeMs >= s.budgetMs) session = wrapUp(session);
-        const next = { ...s, session, activeMs, progress: progressAfter(s.progress, session.answers.length, s.planned) };
+        const next = withProgress({ ...s, session, activeMs });
         if (isFinished(session)) finish(next, session);
         else setState(next);
       }}
@@ -241,7 +235,7 @@ export function Sprint({ deckId, kind, topic }: { deckId: string; kind: SessionK
         await setSuspended(card.id, true);
         const session = skipCurrent(s.session);
         if (isFinished(session)) finish(s, session);
-        else setState({ ...s, session });
+        else setState(withProgress({ ...s, session }));
       }}
       onQuit={() => (s.session.answers.length > 0 ? finish(s, s.session) : navigate({ name: 'home' }, { replace: true }))}
     />

@@ -171,6 +171,17 @@ function withFinalRepeat(s: SessionState): SessionState {
   return { ...s, queue: [...s.queue, pick], repeatsAdded: s.repeatsAdded + 1 };
 }
 
+/**
+ * How much of the round is behind, 0–1. Nothing is estimated or dressed up: cards shown out of all that
+ * are to come, a missed card's return included – it adds one step, so the line still never stands still
+ * or goes back. A block of real minutes may end before its cards do; then the time used counts.
+ */
+export function roundProgress(s: SessionState, { earlier = 0, time = 0 }: { /** Cards of this round from before a break. */ earlier?: number; time?: number } = {}): number {
+  const cards = (earlier + s.position) / Math.max(1, earlier + s.queue.length);
+  // Time is up, but one missed card still comes back.
+  return time < 1 ? Math.max(cards, time) : cards;
+}
+
 /** Skip the current card without rating it (e.g. it was just suspended). */
 export function skipCurrent(s: SessionState): SessionState {
   const id = currentCardId(s);
