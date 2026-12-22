@@ -120,11 +120,6 @@ export function Done() {
             </Stat>
           )}
         </dl>
-        {summary.practised > 0 && (
-          <p className="mt-6 text-sm text-muted">
-            Umformulierte Karten behalten ihren Abstand, du hattest die Antwort gerade erst gelesen.
-          </p>
-        )}
         {tomorrow && !nextBlock && (
           <p className="mt-6 text-sm text-muted">
             {tomorrow.cards === 0

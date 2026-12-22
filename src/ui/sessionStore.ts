@@ -9,8 +9,6 @@ export interface SessionSummary {
   /** Only this topic was gone through. */
   topic?: string;
   answered: number;
-  /** Known answers that did not count for the schedule (core/checking). */
-  practised: number;
   minutes: number;
   /** First session after a pause of ≥ 3 days (re-entry). */
   returned: boolean;

@@ -130,7 +130,7 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
       )}
       {!!today?.resting && (
         <p className="pb-5 text-center text-sm text-muted">
-          {today.resting === 1 ? '1 Karte pausiert' : `${today.resting} Karten pausieren`} heute wegen des Prüfens.
+          {today.resting === 1 ? '1 weitere Karte ist' : `${today.resting} weitere Karten sind`} morgen wieder dabei.
         </p>
       )}
       </Slab>

@@ -46,8 +46,6 @@ interface Loaded {
   planned: number;
   /** Progress never steps back (a missed card coming back adds to the queue). */
   progress: number;
-  /** Known answers that left the schedule alone. */
-  practised: number;
   /** Gentle re-entry after a pause – the end screen welcomes the return. */
   reentry: boolean;
 }
@@ -131,7 +129,6 @@ export function Sprint({ deckId, kind, topic }: { deckId: string; kind: SessionK
       topic,
       kind: session.kind,
       answered: session.answers.length,
-      practised: s.practised,
       minutes: shownMinutes(s.activeMs),
       returned: s.reentry,
       metricLabel: s.before.label,
@@ -186,7 +183,6 @@ export function Sprint({ deckId, kind, topic }: { deckId: string; kind: SessionK
         activeMs: 0,
         planned: plannedCards(cards.length, kind === 'goal' ? goalBudget(ctx) : null, ctx.cpm),
         progress: 0,
-        practised: 0,
         reentry: mode === 'reentry',
       });
     })();
@@ -232,7 +228,7 @@ export function Sprint({ deckId, kind, topic }: { deckId: string; kind: SessionK
         let session = recordAnswer(s.session, card.id, grade);
         // Time is up: end after this card (one final repeat of a missed card at most).
         if (s.budgetMs !== null && activeMs >= s.budgetMs) session = wrapUp(session);
-        const next = { ...s, session, activeMs, practised: s.practised + (practice ? 1 : 0), progress: progressAfter(s.progress, session.answers.length, s.planned) };
+        const next = { ...s, session, activeMs, progress: progressAfter(s.progress, session.answers.length, s.planned) };
         if (isFinished(session)) finish(next, session);
         else setState(next);
       }}
