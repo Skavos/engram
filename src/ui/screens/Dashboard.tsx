@@ -6,6 +6,8 @@ import { REENTRY_HINT } from '../../core/reentry';
 import { planLine } from '../../core/habit';
 import { WEEK_TARGET_DAYS } from '../../core/stats';
 import { inFinalSprint, loadDashboard, nextExamForecast, type DashboardPlan } from '../plan';
+import { sayFailed } from '../components/Failed';
+import { useReturns } from '../returns';
 import type { Forecast } from '../../core/forecast';
 import { BATCH } from '../../core/checking';
 import { checkLabel, durationText, forecastLabel, roundLabel } from '../labels';
@@ -31,6 +33,7 @@ export function Dashboard({ route }: { route: Route }) {
     const [c, l, d, s, decks] = await Promise.all([db.cards.count(), db.reviewLogs.count(), db.drafts.count(), db.settings.get('settings'), db.decks.toArray()]);
     return `${c}:${l}:${d}:${s?.dailyMinutes}:${s?.lastBackupAt?.getTime()}:${s?.studyCue}:${decks.map((x) => [x.name, x.tone, x.examDate, x.examStatus].join()).join(';')}`;
   });
+  const returns = useReturns();
   const [plan, setPlan] = useState<DashboardPlan | null>(null);
   const [pick, setPick] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
@@ -52,11 +55,13 @@ export function Dashboard({ route }: { route: Route }) {
 
   useEffect(() => {
     let alive = true;
-    loadDashboard().then((p) => alive && setPlan(p));
+    loadDashboard()
+      .then((p) => alive && setPlan(p))
+      .catch((e: unknown) => setPlan(() => { throw e; })); // to SafetyNet, not an empty page
     return () => {
       alive = false;
     };
-  }, [version]);
+  }, [version, returns]);
 
   // Warm the sprint chunk so the first card appears instantly.
   useEffect(() => {
@@ -95,7 +100,7 @@ export function Dashboard({ route }: { route: Route }) {
         {plan.backupHint && (
           <Notice
             action={
-              <button type="button" onClick={() => void saveBackup()} className={noticeAction}>
+              <button type="button" onClick={() => void saveBackup().catch(() => sayFailed())} className={noticeAction}>
                 Sicherung speichern
               </button>
             }

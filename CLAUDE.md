@@ -242,3 +242,10 @@ Kurz prüfen und im Commit/PR-Text abhaken: Abschnitt 5 eingehalten? Etwas aus A
     - Im Fach ist „Karten importieren“ der größere Knopf und „Karte anlegen“ der leise, weil fast alle Karten importiert werden. Gefüllt ist er nur in einem leeren Fach, sonst ist „Alle durchgehen“ die Hauptaktion.
     - Nur noch ein Knopf für die Sicherung: Am Handy führten beide zum selben Download.
     - Gleiches heißt gleich: In der Oberfläche immer „Runde“ (starten, beenden, geschafft), nie „Sprint“ oder „Block“; diese Wörter stehen nur noch hier und im Code. „Frage“ und „Antwort“, nicht „Lösung“ (nur „Lösungsweg“). Das Feld `explanation` heißt überall „Erklärung“, nicht „Notiz“. „Hakt immer wieder“ auch als Filter, „Klausur“ statt „Test“, „Sicherung speichern“ an jeder Stelle.
+  - Verlässlichkeit (3/7, auf Wunsch, Dez. 2026, `src/db/__tests__/reliable.test.ts`): geprüft mit einem simulierten Lerner über Monate, der den echten Plan und die echte Datenbank benutzt.
+    - Fällig ist ein Lerntag, keine Uhrzeit (`isDue`): Was abends gelernt wurde, ist am fälligen Tag schon morgens dran. Vorher kamen kurze Abstände im Schnitt einen halben bis ganzen Tag zu spät, wenn die Lernzeit wechselte. Schritte von Minuten behalten ihre Uhrzeit.
+    - Kommt die App zurück auf den Bildschirm, rechnen Startseite und Fach neu (`useReturns`); sonst stand morgens noch „Heute geschafft“ von gestern.
+    - Jede Antwort gilt erst als gespeichert, wenn sie auf dem Speicher liegt (`chromeTransactionDurability: 'strict'`). Scheitert das Schreiben, sagt es jede Seite gleich (`Failed`), und die Karte bleibt stehen.
+    - Eine Sicherung wird beim Erstellen einmal zurückgelesen; ließe sie sich nicht laden, gilt sie nicht als gespeichert.
+    - Der Verlauf zieht mit, wenn eine Karte das Fach wechselt. War die Handyuhr einmal voraus, blockiert das keine Karte.
+    - Die Klausur-Prognose rechnet die Zeit für wiederkehrende „Noch nicht“-Karten mit; bei knapper Zeit lag sie vorher etwa 5 Punkte zu hoch.

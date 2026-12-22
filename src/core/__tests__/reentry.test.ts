@@ -8,10 +8,10 @@ import { isReentry, orderReentry, REENTRY_WARMUP, weightedDayLoss } from '../ree
 import type { SchedCard, Weight } from '../types';
 import { newCard, T0 } from './helpers';
 
-/** 60 cards learned over 3 weeks with random outcomes, then a 10-day pause. */
+/** 150 cards learned over 3 weeks with random outcomes, then a 10-day pause. */
 function deckAfterPause(seed: number): { cards: SchedCard[]; lastActive: Date; now: Date } {
   const rng = createRng(seed);
-  const cards: SchedCard[] = Array.from({ length: 60 }, (_, i) =>
+  const cards: SchedCard[] = Array.from({ length: 150 }, (_, i) =>
     newCard(`c${i}`, { weight: ((i % 3) + 1) as Weight, createdAt: addMs(T0, i) }),
   );
   let lastActive = T0;

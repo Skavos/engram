@@ -1,7 +1,8 @@
 import { createRng } from './rng';
 import { addDays, addMs, learningDayKey } from './time';
 import type { Grade } from './scheduler';
-import { rate } from './scheduler';
+import { rate, Rating } from './scheduler';
+import { MAX_SEEN } from './session';
 import { isFinalSprint, orderByExamPriority, orderFinalSprint, ratingDistribution } from './priority';
 import { eligibleCards } from './queue';
 import { meanRetention } from './stats';
@@ -54,12 +55,18 @@ export function forecastExamRecall(input: ForecastInput): Forecast {
         const ordered = final
           ? orderFinalSprint(local, tp, exam)
           : orderByExamPriority(eligibleCards(local, tp), tp, exam, { dailyTarget: perDay });
-        const batch = ordered.slice(0, capacity);
-        capacity -= batch.length;
-        batch.forEach((c, k) => {
-          const tt = addMs(tp, k * 7_500);
-          c.fsrs = rate(c.fsrs, sampleGrade(c, tt, rng), tt).card;
-        });
+        let k = 0;
+        for (const c of ordered) {
+          // A missed card comes back in the same round until it is known (core/session), which takes time too.
+          for (let seen = 0; seen < MAX_SEEN && capacity > 0; seen++) {
+            const tt = addMs(tp, k++ * 7_500 + seen * 60_000);
+            const grade = sampleGrade(c, tt, rng);
+            c.fsrs = rate(c.fsrs, grade, tt).card;
+            capacity--;
+            if (grade !== Rating.Again) break;
+          }
+          if (capacity <= 0) break;
+        }
       }
     }
     total += meanRetention(local, exam, true) ?? 0;

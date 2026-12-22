@@ -2,6 +2,7 @@ import { Suspense, useEffect, useRef } from 'react';
 import { keepPausedOn } from './paused';
 import { isCalm, useRoute } from './router';
 import { Dashboard } from './screens/Dashboard';
+import { Failed } from './components/Failed';
 import { SafetyNet } from './components/SafetyNet';
 import { preloadScreens, screen } from './screens';
 import { maybeOptimize } from '../optimizer/run';
@@ -94,6 +95,7 @@ export function App() {
   }
   return (
     <SafetyNet>
+      <Failed />
       <Suspense fallback={<div className="min-h-full" />}>{view}</Suspense>
     </SafetyNet>
   );

@@ -179,7 +179,7 @@ export function Sprint({ deckId, kind, topic }: { deckId: string; kind: SessionK
         progress: 0,
         reentry: mode === 'reentry',
       }));
-    })();
+    })().catch((e: unknown) => setState(() => { throw e; })); // to SafetyNet, not an empty page
     return () => {
       alive = false;
     };

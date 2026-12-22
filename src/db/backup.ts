@@ -126,14 +126,17 @@ export type Backup = z.input<typeof backupSchema>;
 
 /** Complete data export (§7). The Gemini key stays on the device and is not exported. */
 export async function exportBackup(now = new Date()): Promise<string> {
-  const [decks, cards, logs, drafts, settingsRow, media] = await Promise.all([
-    db.decks.toArray(),
-    db.cards.toArray(),
-    db.reviewLogs.toArray(),
-    db.drafts.toArray(),
-    db.settings.get('settings'),
-    db.media.toArray(),
-  ]);
+  // One moment for all tables, so cards and history belong together.
+  const [decks, cards, logs, drafts, settingsRow, media] = await db.transaction('r', db.tables, () =>
+    Promise.all([
+      db.decks.toArray(),
+      db.cards.toArray(),
+      db.reviewLogs.toArray(),
+      db.drafts.toArray(),
+      db.settings.get('settings'),
+      db.media.toArray(),
+    ]),
+  );
   const backup = {
     format: BACKUP_FORMAT,
     version: BACKUP_VERSION,
@@ -157,7 +160,11 @@ export async function exportBackup(now = new Date()): Promise<string> {
       studyCueAsked: settingsRow?.studyCueAsked,
     },
   };
-  return JSON.stringify(backup, null, 1);
+  const json = JSON.stringify(backup, null, 1);
+  // A backup is worth what can be read back from it: try it now, not on the day it is needed.
+  const check = backupSchema.safeParse(JSON.parse(json));
+  if (!check.success) throw new Error(`Backup cannot be restored: ${JSON.stringify(check.error.issues[0])}`);
+  return json;
 }
 
 const NOT_A_BACKUP = 'Das ist keine Sicherung aus Recall. Es wurde nichts geändert.';

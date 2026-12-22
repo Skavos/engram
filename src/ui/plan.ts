@@ -466,9 +466,10 @@ let forecastCache: { key: string; value: Forecast | null } | null = null;
  */
 export async function nextExamForecast(deckId: string, now = new Date()): Promise<Forecast | null> {
   const ctx = await loadDayContext(now);
-  const key = `${deckId}:${learningDayKey(now)}:${ctx.cards.length}:${ctx.logsToday.length}:${ctx.settings.dailyMinutes}`;
-  if (forecastCache?.key === key) return forecastCache.value;
   const deck = ctx.decks.find((d) => d.id === deckId);
+  const counted = ctx.cards.map((c) => (c.suspended ? 0 : c.deckId === deckId ? c.weight : 4)).join('');
+  const key = [deckId, deck?.examDate, learningDayKey(now), counted, ctx.logsToday.length, ctx.settings.dailyMinutes, ctx.settings.fsrsWeights].join(':');
+  if (forecastCache?.key === key) return forecastCache.value;
   const input = deck ? forecastInput(ctx, deck, ctx.settings.dailyMinutes) : null;
   // The simulation runs off the main thread.
   const value = input ? await inForecastWorker(input, ctx.settings.fsrsWeights) : null;

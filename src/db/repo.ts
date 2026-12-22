@@ -24,8 +24,10 @@ export async function getSettings(): Promise<Settings> {
 }
 
 export async function updateSettings(patch: Partial<Settings>): Promise<void> {
-  const current = await getSettings();
-  await db.settings.put({ ...current, ...patch, key: 'settings' });
+  // In one go: two changes at the same time must not undo each other.
+  await db.transaction('rw', db.settings, async () => {
+    await db.settings.put({ ...(await getSettings()), ...patch, key: 'settings' });
+  });
 }
 
 /* ---------- Decks ---------- */
@@ -56,8 +58,10 @@ export async function updateDeck(id: string, patch: Partial<Omit<Deck, 'id'>>): 
 
 export async function deleteDeck(id: string): Promise<void> {
   await db.transaction('rw', [db.decks, db.cards, db.reviewLogs, db.drafts], async () => {
-    await db.cards.where('deckId').equals(id).delete();
-    await db.reviewLogs.where('deckId').equals(id).delete();
+    const ids = await db.cards.where('deckId').equals(id).primaryKeys();
+    await db.cards.bulkDelete(ids);
+    // By card: cards moved away before keep their history.
+    await db.reviewLogs.where('cardId').anyOf(ids).delete();
     await db.drafts.where('deckId').equals(id).delete();
     await db.decks.delete(id);
   });
@@ -124,7 +128,13 @@ export async function createSiblings(common: Omit<CardInput, 'front' | 'back'>, 
 
 export async function updateCard(id: string, input: CardInput): Promise<void> {
   const c = clean(input);
+  await db.transaction('rw', [db.cards, db.reviewLogs], () => putContent(id, c));
+}
+
+async function putContent(id: string, c: CardInput): Promise<void> {
   const before = await db.cards.get(id);
+  // The history moves with the card, or deleting the old deck would take it along.
+  if (before && before.deckId !== c.deckId) await db.reviewLogs.where('cardId').equals(id).modify({ deckId: c.deckId });
   // A reworded card starts fresh – old lapses belonged to the old wording.
   const fresh = before && contentChanged(before, c) ? { lapseBaseline: before.fsrs.lapses } : {};
   // explicit undefined so cleared optional fields are removed
@@ -329,7 +339,7 @@ export async function dropDoubleDrafts(): Promise<void> {
  * is suspended, not deleted – history and Anki link stay.
  */
 export async function acceptRevision(draft: DraftCard): Promise<Card | undefined> {
-  return db.transaction('rw', [db.cards, db.drafts], async () => {
+  return db.transaction('rw', [db.cards, db.drafts, db.reviewLogs], async () => {
     // Already decided: a quick second tap must not create it twice.
     if (!(await db.drafts.get(draft.id))) return undefined;
     const old = draft.revises ? await db.cards.get(draft.revises) : undefined;

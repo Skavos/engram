@@ -49,7 +49,8 @@ export class EngramDB extends Dexie {
   media!: EntityTable<MediaRow, 'name'>;
 
   constructor(name = 'engram') {
-    super(name);
+    // An answer counts as saved once it is on the disk, not just handed to Android (Chrome's default).
+    super(name, { chromeTransactionDurability: 'strict' });
     this.version(1).stores({
       decks: 'id, name',
       cards: 'id, deckId, createdAt',

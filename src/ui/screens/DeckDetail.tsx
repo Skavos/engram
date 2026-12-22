@@ -8,6 +8,7 @@ import { Chip, Field, Header, inputClass, Link, Menu, Notice, noticeAction, Page
 import { TONE_LABEL, toneOf, TONES } from '../../core/tones';
 import { CurveAxis, Curves } from '../components/Curves';
 import { deckOutlook, deckRound } from '../plan';
+import { useReturns } from '../returns';
 import { durationText, roundLabel } from '../labels';
 import { CardList, TopicList } from '../components/TopicList';
 import { topicGroups } from '../../core/topics';
@@ -25,7 +26,8 @@ const NONE: ReadonlyMap<string, number> = new Map();
 export function DeckDetail({ route, id }: { route: Route; id: string }) {
   const deck = useLiveQuery(() => db.decks.get(id), [id]);
   const cards = useLiveQuery(() => db.cards.where('deckId').equals(id).sortBy('createdAt'), [id]);
-  const today = useLiveQuery(() => deckRound(id), [id]);
+  const returns = useReturns();
+  const today = useLiveQuery(() => deckRound(id), [id, returns]);
   const round = today?.round;
   const toCheck = useLiveQuery(() => db.drafts.where('deckId').equals(id).count(), [id]) ?? 0;
   const slips = useLiveQuery(async () => slippingOf(await db.cards.where('deckId').equals(id).toArray()), [id]) ?? NONE;

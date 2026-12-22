@@ -1,6 +1,6 @@
 import { checkParameters, createEmptyCard, fsrs, migrateParameters, Rating, State, type Grade } from 'ts-fsrs';
 import type { FsrsCard } from './types';
-import { DAY_MS } from './time';
+import { DAY_MS, learningDayStart } from './time';
 
 /** §3.1: ts-fsrs, request_retention = 0.9, no fitting in the app. */
 export const REQUEST_RETENTION = 0.9;
@@ -65,8 +65,13 @@ export function isShortTerm(c: FsrsCard): boolean {
   return c.state === State.Learning || c.state === State.Relearning;
 }
 
+/**
+ * Intervals of days are due for the whole learning day, not from the same time of day on: after an
+ * evening session, tomorrow's cards are there in the morning. Steps of minutes keep their time.
+ */
 export function isDue(c: FsrsCard, now: Date): boolean {
-  return c.state !== State.New && c.due.getTime() <= now.getTime();
+  if (c.state === State.New) return false;
+  return (isShortTerm(c) ? c.due : learningDayStart(c.due)).getTime() <= now.getTime();
 }
 
 /**
@@ -83,5 +88,7 @@ export function retrievability(c: FsrsCard, at: Date): number {
 
 /** Rate a card at the real current time (§2: time is always real). */
 export function rate(c: FsrsCard, grade: Grade, now: Date) {
-  return scheduler.next(c, now, grade);
+  // The phone's clock was ahead once: ts-fsrs refuses a review before the last one.
+  const ahead = !!c.last_review && new Date(c.last_review).getTime() > now.getTime();
+  return scheduler.next(ahead ? { ...c, last_review: now } : c, now, grade);
 }

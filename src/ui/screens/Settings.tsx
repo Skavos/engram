@@ -60,7 +60,8 @@ export function Settings({ route }: { route: Route }) {
   if (!settings || minutes === null || cpm === null) return <Page route={route}>{null}</Page>;
 
   const doExport = async () => {
-    const r = await saveBackup();
+    const r = await saveBackup().catch((e: unknown) => console.error(e));
+    if (!r) setMessage('Die Sicherung hat nicht geklappt. Bitte nochmal versuchen.');
     if (r === 'shared') setMessage('Sicherung gespeichert.');
     if (r === 'downloaded') setMessage('Sicherung in „Downloads“ gespeichert. Am besten noch an einen zweiten Ort legen.');
   };
@@ -70,7 +71,10 @@ export function Settings({ route }: { route: Route }) {
     const counts = await Promise.all([db.cards.count(), db.decks.count()]);
     const hasData = counts[0] + counts[1] > 0;
     if (hasData && !window.confirm('Die Sicherung ersetzt alle aktuellen Fächer, Karten und den Verlauf. Fortfahren?')) return;
-    const r = await restoreBackup(text);
+    const r = await restoreBackup(text).catch((e: unknown) => {
+      console.error(e);
+      return { ok: false as const, error: 'Das hat nicht geklappt, es wurde nichts geändert.' };
+    });
     setMessage(r.ok ? `Sicherung geladen: ${r.decks} ${r.decks === 1 ? 'Fach' : 'Fächer'}, ${r.cards} ${r.cards === 1 ? 'Karte' : 'Karten'}.` : r.error);
   };
 
