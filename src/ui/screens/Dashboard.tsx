@@ -11,6 +11,9 @@ import { useReturns } from '../returns';
 import type { Forecast } from '../../core/forecast';
 import { BATCH } from '../../core/checking';
 import { checkLabel, decksToday, forecastLabel, mixLabel, roundLabel, startLabel } from '../labels';
+import { cloudCares } from '../../core/cloud';
+import { useCloud } from '../cloudSync';
+import { CloudSign } from '../components/CloudSign';
 import { navigate, type Route } from '../router';
 import { Link, Notice, noticeAction, Page, PrimaryButton, QuietButton, SecondaryButton, SettingsLink } from '../components/ui';
 import { examUnasked } from '../components/ExamRow';
@@ -35,6 +38,7 @@ export function Dashboard({ route }: { route: Route }) {
     return `${c}:${l}:${d}:${s?.dailyMinutes}:${s?.lastBackupAt?.getTime()}:${s?.studyCue}:${decks.map((x) => [x.name, x.tone, x.examDate, x.examStatus].join()).join(';')}`;
   });
   const returns = useReturns();
+  const cloud = useCloud();
   const [plan, setPlan] = useState<DashboardPlan | null>(null);
   const [pick, setPick] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
@@ -86,7 +90,10 @@ export function Dashboard({ route }: { route: Route }) {
       <div className="pt-10 short:pt-3">
         <div className="flex items-start justify-between gap-3">
           <h1 className="headline">{plan.goalReached && plan.hasCards ? 'Heute geschafft.' : 'Heute'}</h1>
-          <SettingsLink />
+          <div className="flex text-muted">
+            <CloudSign onOpen={() => navigate({ name: 'settings' })} className="-mr-1 rounded-full" />
+            <SettingsLink />
+          </div>
         </div>
         {plan.reentry ? (
           <p className="mt-3 text-muted">{REENTRY_HINT}</p>
@@ -108,7 +115,7 @@ export function Dashboard({ route }: { route: Route }) {
       </div>
 
       <div className="mt-6 flex flex-col gap-3">
-        {plan.backupHint && (
+        {plan.backupHint && !cloudCares(cloud) && (
           <Notice
             action={
               <button type="button" onClick={() => void saveBackup().catch(() => sayFailed())} className={noticeAction}>

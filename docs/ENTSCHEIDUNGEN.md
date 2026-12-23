@@ -147,6 +147,7 @@ in [`CLAUDE.md`](../CLAUDE.md); widersprechen sich beide, gilt `CLAUDE.md`. Zahl
   - Fällig ist ein Lerntag, keine Uhrzeit (`isDue`): Was abends gelernt wurde, ist am fälligen Tag schon morgens dran. Vorher kamen kurze Abstände im Schnitt einen halben bis ganzen Tag zu spät, wenn die Lernzeit wechselte. Schritte von Minuten behalten ihre Uhrzeit.
   - Kommt die App zurück auf den Bildschirm, rechnen Startseite und Fach neu (`useReturns`); sonst stand morgens noch „Heute geschafft“ von gestern.
   - Jede Antwort gilt erst als gespeichert, wenn sie auf dem Speicher liegt (`chromeTransactionDurability: 'strict'`). Scheitert das Schreiben, sagt es jede Seite gleich (`Failed`), und die Karte bleibt stehen.
+  - Sicherung in der eigenen Nextcloud (7, auf Wunsch): Klarheits eingebettete Seite `sichern.html` liest die Datenbank, sendet und prüft; so bleibt das Passwort dort, und Recall spricht mit keinem Server. Nur in eine Richtung, damit nie ein alter Stand einen neueren ersetzt. Gelesen wird in einem Worker: Mit 12.000 Antworten stockte die Oberfläche sonst bei fünffach gebremstem Prozessor 0,4 s bei jedem Öffnen. Über 3 MB höchstens einmal am Tag. Der Gemini-Key bleibt draußen.
   - Eine Sicherung wird beim Erstellen einmal zurückgelesen; ließe sie sich nicht laden, gilt sie nicht als gespeichert.
   - Der Verlauf zieht mit, wenn eine Karte das Fach wechselt. War die Handyuhr einmal voraus, blockiert das keine Karte.
   - Die Klausur-Prognose rechnet die Zeit für wiederkehrende „Noch nicht“-Karten mit; bei knapper Zeit lag sie vorher etwa 5 Punkte zu hoch.

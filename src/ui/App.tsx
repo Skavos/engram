@@ -1,4 +1,5 @@
 import { Suspense, useEffect, useRef } from 'react';
+import { startCloudSync } from './cloudSync';
 import { keepPausedOn } from './paused';
 import { isCalm, useRoute } from './router';
 import { Dashboard } from './screens/Dashboard';
@@ -46,6 +47,14 @@ export function App() {
       optimized.current = true;
       void maybeOptimize();
     }, 20_000);
+    return () => window.clearTimeout(t);
+  }, [calm]);
+
+  // The backup to the own Nextcloud, if Klarheit is connected. Its hidden page starts on a calm screen,
+  // after the first one is there, and never in the middle of a sprint.
+  useEffect(() => {
+    if (!calm) return;
+    const t = window.setTimeout(startCloudSync, 2_000);
     return () => window.clearTimeout(t);
   }, [calm]);
 

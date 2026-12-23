@@ -7,6 +7,8 @@ import { saveBackup } from '../backupFile';
 import { cardsPerMinute, dailyGoal, DAILY_MINUTES_MAX, DAILY_MINUTES_MIN } from '../../core/goal';
 import { Disclosure, Header, Page, QuietButton, Row, SecondaryButton, Segmented, Slab } from '../components/ui';
 import { calendarDaysBetween } from '../../core/time';
+import { cloudText, cloudWhen } from '../../core/cloud';
+import { useCloud } from '../cloudSync';
 import { getTheme, setTheme, type ThemeChoice } from '../theme';
 import { isPersisted, requestPersistence } from '../storage';
 import { GeminiSettings } from '../components/GeminiSettings';
@@ -33,6 +35,7 @@ export function Settings({ route }: { route: Route }) {
   /** One row open at a time, so the page stays short. */
   const [open, setOpen] = useState<string | null>(null);
   const settings = useLiveQuery(() => getSettings());
+  const cloud = useCloud();
   const [cpm, setCpm] = useState<number | null>(null);
   const [minutes, setMinutes] = useState<number | null>(null);
   const [persisted, setPersisted] = useState<boolean | null>(null);
@@ -123,13 +126,17 @@ export function Settings({ route }: { route: Route }) {
       </Slab>
 
       <div className="mt-2">
-        <Row name="Sicherung" value={settings.lastBackupAt ? ago(settings.lastBackupAt) : 'noch keine'} {...row('backup')}>
+        <Row name="Sicherung" value={cloud.at ? `Nextcloud, ${cloudWhen(cloud.at)}` : settings.lastBackupAt ? ago(settings.lastBackupAt) : 'noch keine'} {...row('backup')}>
           <p className="text-sm text-muted">
-            {persisted === false
-              ? 'Alles liegt nur auf diesem Handy. Bei Platzmangel könnte der Browser es löschen.'
-              : persisted
-                ? 'Alles liegt nur auf diesem Handy, dort dauerhaft gespeichert.'
-                : 'Alles liegt nur auf diesem Handy.'}
+            {cloudText(
+              cloud,
+              'Recall',
+              persisted === false
+                ? 'Alles liegt nur auf diesem Handy. Bei Platzmangel könnte der Browser es löschen.'
+                : persisted
+                  ? 'Alles liegt nur auf diesem Handy, dort dauerhaft gespeichert.'
+                  : 'Alles liegt nur auf diesem Handy.',
+            )}
           </p>
           <SecondaryButton className="mt-4 w-full" onClick={() => void doExport()}>
             Sicherung speichern

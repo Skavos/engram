@@ -125,6 +125,7 @@ src/ui/         # Screens + Komponenten, Farben in tokens.css
 - **Sicherung** des kompletten Datenbestands als JSON-Datei (Einstellungen). Beim Erstellen einmal zurücklesen, sonst gilt sie nicht als gespeichert. Alte Versionen bleiben lesbar. Hinweis auf der Startseite ab 7 Tagen, dezent, nicht rot.
 - Eine Antwort gilt erst als gespeichert, wenn sie auf dem Speicher liegt (`chromeTransactionDurability: 'strict'`). Scheitert das, sagt es die Seite (`Failed`), und die Karte bleibt stehen.
 - Dexie-Schema versionieren; Migrationen nie destruktiv.
+- **Nextcloud** (auf Wunsch): Ist Klarheit im selben Browser verbunden, sichert sich Recall dort von selbst (`src/ui/cloudSync.ts`), nur in eine Richtung, nie im Sprint gestartet. Dann entfällt der Hinweis auf der Startseite, und oben steht ein Symbol. Das ist kein Sync: Geladen wird nur von Hand.
 
 ## 8. Stand
 Alle drei Phasen des ursprünglichen Fahrplans sind gebaut (Wortlaut am Ende von `docs/ENTSCHEIDUNGEN.md`). Das Seed-Deck „Kognitionspsychologie“ gibt es nur im Dev-Modus.
