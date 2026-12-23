@@ -9,6 +9,14 @@
 > Wenn eine Anforderung gegen Abschnitt 6 („Verbote“) verstößt: **stoppen und den Konflikt melden**, nicht still umsetzen.
 > Abweichungen vom Rest dieser Datei sind erlaubt, wenn sie lernpsychologisch besser sind – siehe Abschnitt 10.
 
+## Vor jeder Änderung: lohnt sie sich?
+Gilt für jede Änderung an der App, auch wenn der Nutzer sie selbst vorschlägt, und für eigene Vorschläge. „Never change a running system“: Was läuft, bleibt, wenn der Nutzen nicht klar größer ist. Vor dem Bauen prüfen:
+1. **Zweck:** Hilft sie dem, wofür die App da ist, oder schadet sie ihm?
+2. **Risiko:** Was könnte dabei kaputtgehen (Daten, Bedienung, Offline, Updates)?
+3. **Aufwand:** Lohnt sie sich, obwohl die App dadurch komplexer wird? Geht es einfacher oder ganz ohne?
+
+Spricht etwas dagegen: erst kurz und ehrlich sagen und eine Empfehlung geben, dann den Nutzer entscheiden lassen. Spricht nichts dagegen: einfach machen, ohne Rückfrage.
+
 ## 0. Kontext
 - **Ein einziger Nutzer** (ich), ein Android-Handy, privat. Keine Accounts, kein Backend, kein Multi-User.
 - Fächer: Theorie (z. B. Psychologie) **und** Mathe/Informatik (KI-Studium). Karten brauchen deshalb Markdown + LaTeX.
