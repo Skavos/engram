@@ -1,3 +1,4 @@
+import type { SessionKind } from '../core/session';
 import type { Weight } from '../core/types';
 import type { DayGoal, DecksToday, ExtraMix } from './plan';
 
@@ -17,6 +18,8 @@ export function durationText(minutes: number): string {
 
 const cardCount = (n: number) => (n === 1 ? '1 Karte' : `${n} Karten`);
 
+const freshPart = (g: DayGoal) => (g.fresh > 0 ? `, davon ${g.fresh} neu` : '');
+
 /** What is recommended today, as a title. */
 export function goalTitle(g: DayGoal): string {
   if (g.reached && g.doneMinutes === 0) return 'Heute ist nichts empfohlen.';
@@ -25,7 +28,7 @@ export function goalTitle(g: DayGoal): string {
 }
 
 export function goalDetail(g: DayGoal): string {
-  if (!g.reached) return `Etwa ${cardCount(g.cards)}${g.fresh > 0 ? `, davon ${g.fresh} neu` : ''}`;
+  if (!g.reached) return `Etwa ${cardCount(g.cards)}${freshPart(g)}`;
   if (g.doneMinutes === 0) return 'Was du jetzt lernst, ist extra.';
   return 'Das war das Empfohlene. Alles Weitere ist extra.';
 }
@@ -52,10 +55,21 @@ export function checkLabel(left: number, batch: number): string {
   return left === 1 ? '1 Karte prüfen' : `${left} Karten prüfen`;
 }
 
-/** The button for a round through the whole deck. */
-export function roundLabel(r: { count: number; started: boolean }): string {
-  if (r.started) return `Weiter durchgehen (noch ${r.count})`;
-  return r.count === 1 ? 'Die eine Karte durchgehen' : `Alle ${r.count} durchgehen`;
+/** The button for a round through the whole deck. Like every start button it says how long it takes. */
+export function roundLabel(r: { count: number; minutes: number; started: boolean }): string {
+  if (r.started) return `Weiter durchgehen (noch ${r.count}, ${durationText(r.minutes)})`;
+  return `${r.count === 1 ? 'Die eine Karte' : `Alle ${r.count}`} durchgehen (${durationText(r.minutes)})`;
+}
+
+/** The button for the next round of a deck, the same words on the start page and in the deck. */
+export function startLabel(o: { kind: SessionKind; minutes: number }): string {
+  return `${o.kind === 'extra' ? 'Extra-Runde' : 'Runde'} starten (${o.minutes} Min.)`;
+}
+
+/** „Morgen empfohlen: 15 Min., etwa 30 Karten, davon 3 neu“ */
+export function tomorrowLabel(g: DayGoal): string {
+  if (g.reached) return 'Morgen steht nichts Dringendes an.';
+  return `Morgen empfohlen: ${g.leftMinutes} Min., etwa ${cardCount(g.cards)}${freshPart(g)}`;
 }
 
 /** Points that learning has to add before it is worth naming both values. */

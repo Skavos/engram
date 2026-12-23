@@ -16,14 +16,14 @@ export interface TopicGroup<C> {
   key: string;
   name: string;
   cards: C[];
-  /** Mean chance to recall them now, new cards count as 0; null if all are suspended. */
+  /** Mean chance to recall them at the given time, new cards count as 0; null if all are suspended. */
   recall: number | null;
 }
 
 type Grouped = Pick<Card, 'topic' | 'weight' | 'fsrs' | 'suspended'>;
 
 /** In the order the topics first appeared, which is usually that of the course; without a topic last. */
-export function topicGroups<C extends Grouped>(cards: readonly C[], now: Date): TopicGroup<C>[] {
+export function topicGroups<C extends Grouped>(cards: readonly C[], at: Date): TopicGroup<C>[] {
   const groups = new Map<string, { name: string; cards: C[] }>();
   for (const c of cards) {
     const key = topicKey(c.topic);
@@ -32,7 +32,7 @@ export function topicGroups<C extends Grouped>(cards: readonly C[], now: Date): 
     else groups.set(key, { name: topicName(c.topic ?? ''), cards: [c] });
   }
   return [...groups]
-    .map(([key, g]) => ({ key, ...g, recall: meanRetention(g.cards, now, true) }))
+    .map(([key, g]) => ({ key, ...g, recall: meanRetention(g.cards, at, true) }))
     .sort((a, b) => Number(!a.key) - Number(!b.key));
 }
 

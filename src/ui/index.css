@@ -268,6 +268,13 @@ button {
   stroke-linecap: round;
   vector-effect: non-scaling-stroke;
 }
+.curves .day {
+  stroke: var(--line-strong);
+  stroke-width: 1;
+}
+.curves .end {
+  stroke-width: 5;
+}
 .curves .before {
   opacity: 0.45;
   stroke-dasharray: 2 4;

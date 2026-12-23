@@ -7,9 +7,9 @@ import { navigate, type Route } from '../router';
 import { Chip, Field, Header, inputClass, Link, Menu, Notice, noticeAction, Page, PrimaryButton, SecondaryButton, Slab } from '../components/ui';
 import { TONE_LABEL, toneOf, TONES } from '../../core/tones';
 import { CurveAxis, Curves } from '../components/Curves';
-import { deckOutlook, deckRound } from '../plan';
+import { deckHorizon, deckMetric, deckOutlook, deckRound } from '../plan';
 import { useReturns } from '../returns';
-import { durationText, roundLabel } from '../labels';
+import { roundLabel, startLabel } from '../labels';
 import { CardList, TopicList } from '../components/TopicList';
 import { topicGroups } from '../../core/topics';
 import { ExamRow } from '../components/ExamRow';
@@ -18,6 +18,9 @@ import { splitUp } from '../../core/siblings';
 
 /** So few cards are seen at a glance. */
 const FEW = 8;
+
+/** Longer than this, a round is easier to begin knowing that it can be interrupted. */
+const LONG_MIN = 15;
 
 type View = 'slipping' | 'suspended' | null;
 
@@ -62,12 +65,13 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
   const shown = split ? [...matching].sort((a, b) => Number(split.has(a.id)) - Number(split.has(b.id))) : matching;
 
   const searching = !!view || !!filter.trim();
-  const groups = topicGroups(cards ?? [], new Date());
+  const groups = topicGroups(cards ?? [], deckHorizon(deck, new Date()));
   // A long list is no overview; searching still goes through all cards.
   const byTopic = !searching && groups.length > 1 && (cards?.length ?? 0) > FEW;
 
   const CreateButton = cards?.length === 0 ? PrimaryButton : SecondaryButton;
   const outlook = deckOutlook(deck, cards ?? [], new Date());
+  const metric = deckMetric(deck, cards ?? [], new Date());
 
   return (
     <Page
@@ -117,12 +121,12 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
         {active} {active === 1 ? 'Karte' : 'Karten'}
         {paused > 0 && `, ${paused} ausgesetzt`}
       </p>
-      <ExamRow key={deck.id} deck={deck} />
+      <ExamRow key={deck.id} deck={deck} withDays={outlook.curves.length === 0} />
       {outlook.curves.length > 0 && (
         <>
-          <Curves curves={outlook.curves} className="mt-2 h-24" />
+          <Curves curves={outlook.curves} className="mt-5 h-24" />
           <CurveAxis end={outlook.end} />
-          <p className="pb-4 text-sm text-muted">Jede Linie ist eine Karte: je flacher, desto sicherer.</p>
+          <p className="pb-4 text-sm text-muted">Jede Linie ist eine Karte: je höher, desto sicherer.</p>
         </>
       )}
       {toCheck > 0 && (
@@ -133,17 +137,15 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
       {/* The plan picks what helps most; going through everything stays the learner's own call. */}
       {round && (
         <div className="pb-5">
-          {!!today?.goalMinutes && (
-            <PrimaryButton className="mb-2 w-full" onClick={() => navigate({ name: 'sprint', deckId: id, kind: 'goal' })}>
-              Empfohlene Runde ({today.goalMinutes} Min.)
+          {today?.next && (
+            <PrimaryButton className="mb-2 w-full" onClick={() => navigate({ name: 'sprint', deckId: id, kind: today.next!.kind })}>
+              {startLabel(today.next)}
             </PrimaryButton>
           )}
           <SecondaryButton className="w-full" onClick={() => navigate({ name: 'sprint', deckId: id, kind: 'all' })}>
             {roundLabel(round)}
           </SecondaryButton>
-          <p className="mt-2 text-center text-sm text-muted">
-            {today?.goalMinutes ? 'Alle: etwa' : 'Heute ist hier nichts mehr empfohlen. Extra: etwa'} {durationText(round.minutes)}, Pause jederzeit möglich
-          </p>
+          {round.minutes > LONG_MIN && <p className="mt-2 text-center text-sm text-muted">Pause jederzeit möglich</p>}
         </div>
       )}
       {!!today?.resting && (
@@ -241,7 +243,7 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
       )}
 
       {byTopic ? (
-        <TopicList slipping={slips} deckId={id} groups={groups} />
+        <TopicList slipping={slips} deckId={id} groups={groups} caption={`${metric.label}, ${metric.note}`} />
       ) : (
         <>
           {!searching && (cards?.length ?? 0) > FEW && (

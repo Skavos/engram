@@ -49,13 +49,17 @@ function summaryOf(g: TopicGroup<Card>): string {
   if (active.length === 0) return `${g.cards.length} ausgesetzt`;
   const count = `${active.length} ${active.length === 1 ? 'Karte' : 'Karten'}`;
   if (active.every((c) => isNew(c.fsrs))) return `${count}, noch nicht gelernt`;
-  return `${count}, etwa ${Math.round((g.recall ?? 0) * 100)} % abrufbar`;
+  return `${count}, etwa ${Math.round((g.recall ?? 0) * 100)}\u00a0%`;
 }
 
 const activeFirst = (cards: Card[]) => [...cards].sort((a, b) => Number(a.suspended) - Number(b.suspended));
 
-/** A big deck by topic: how much there is, how well it sits, and a round through just this one. */
-export function TopicList({ deckId, groups, slipping }: { deckId: string; groups: TopicGroup<Card>[]; slipping: ReadonlyMap<string, number> }) {
+/**
+ * A big deck by topic: how much there is, how well it sits, and a round through just this one. The
+ * numbers are for the day the curves end: today nearly every topic stands at 90 %, because that is
+ * when cards come up again, so it would not show which one is weak.
+ */
+export function TopicList({ deckId, groups, slipping, caption }: { deckId: string; groups: TopicGroup<Card>[]; slipping: ReadonlyMap<string, number>; /** What the percentages say, in the words of the end screen. */ caption: string }) {
   const [open, setOpen] = useState<string | null>(null);
   const named = groups.filter((g) => g.key).length;
   return (
@@ -70,6 +74,9 @@ export function TopicList({ deckId, groups, slipping }: { deckId: string; groups
         >
           {named} Themen, etwa {enoughTopics(groups.reduce((n, g) => n + g.cards.length, 0))} reichen.
         </Notice>
+      )}
+      {groups.some((g) => g.cards.some((c) => !c.suspended && !isNew(c.fsrs))) && (
+        <p className="mb-2 mt-6 text-sm text-muted">{caption}</p>
       )}
       {groups.map((g) => (
         <Row

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { curveFloor, curvePath, forgettingCurves } from '../curves';
+import { curvePath, forgettingCurves } from '../curves';
 import { newFsrsCard, GRADES, rate } from '../scheduler';
 import { addDays } from '../time';
 import { nextTone, TONES, type Tone } from '../tones';
@@ -27,9 +27,8 @@ describe('Vergessenskurven', () => {
     expect(curves[0]!.at(-1)).toBe(Math.min(...(ends as number[])));
     expect(curves.at(-1)!.at(-1)).toBe(Math.max(...(ends as number[])));
   });
-  it('draws 100 % at the top and 50 % at the bottom, further down only if needed', () => {
-    expect(curvePath([1, 0.75], curveFloor([[1, 0.75]]))).toBe('M0.00 0.00L100.00 50.00');
-    expect(curveFloor([[1, 0.9], [0.8, 0.3]])).toBe(0.3);
+  it('draws 100 % at the top and 0 % at the bottom, in every deck', () => {
+    expect(curvePath([1, 0.75])).toBe('M0.00 0.00L100.00 25.00');
   });
 });
 

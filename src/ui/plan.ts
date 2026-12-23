@@ -5,7 +5,7 @@
 import { CURVE_DAYS, forgettingCurves, type Curve } from '../core/curves';
 import { Rating, State } from '../core/scheduler';
 import { addDays, calendarDaysBetween, learningDayKey, learningDayStart } from '../core/time';
-import { examTarget, isFinalSprint } from '../core/priority';
+import { examGain, examTarget, isFinalSprint } from '../core/priority';
 import { forecastExamRecall, type Forecast, type ForecastInput } from '../core/forecast';
 import {
   activeTime,
@@ -18,13 +18,13 @@ import {
   goalTimeLeft,
   newCardsPerDay,
   shownMinutes,
+  sprintSize,
 } from '../core/goal';
 import { isDue, isNew } from '../core/scheduler';
 import { isReentry } from '../core/reentry';
 import { buildDayQueue, buildExtraRound, EXTRA_ROUND_SIZE, buildFullRound, type QueueMode } from '../core/queue';
 import { layoutSession } from '../core/session';
 import {
-  dueByEndOfTomorrow,
   learningWeekStart,
   meanRetention,
   securedCount,
@@ -184,19 +184,32 @@ export interface DayGoal {
   extraMinutes: number;
 }
 
-/** Deck after deck, the way the rounds are offered, until the time is used up. */
+/** Round after round, the way they are offered, until the time is used up. */
 function dayGoal(ctx: DayContext): DayGoal {
   const full = ctx.timeLeftMs === 0 ? 0 : Math.max(1, Math.round((ctx.timeLeftMs / 60_000) * ctx.cpm));
+  const size = sprintSize(ctx.cpm);
   let { newAllowed } = ctx;
   let cards = 0;
   let fresh = 0;
-  for (const deck of [...ctx.decks].sort((a, b) => deckRank(a, ctx.now) - deckRank(b, ctx.now))) {
-    if (cards >= full) break;
-    const taken = goalQueue({ ...ctx, newAllowed }, deck, full - cards).cards;
-    const news = taken.filter((c) => isNew(c.fsrs)).length;
-    cards += taken.length;
-    fresh += news;
-    newAllowed = Math.max(0, newAllowed - news);
+  const open = full ? ctx.decks.map((deck) => ({ deck, cards: goalQueue(ctx, deck, full).cards })) : [];
+  while (cards < full) {
+    const next = open
+      .map((o) => ({ ...o, from: o, cards: o.cards.slice(0, size) }))
+      .filter((o) => o.cards.length > 0)
+      .sort(byBenefit(ctx))[0];
+    if (!next) break;
+    next.from.cards = next.from.cards.slice(size);
+    const exam = deckExam(next.deck, ctx.now);
+    for (const c of next.cards) {
+      if (cards >= full) break;
+      if (isNew(c.fsrs)) {
+        // The allowance is shared by all decks; an exam goes before it (core/queue).
+        if (!exam && newAllowed === 0) continue;
+        newAllowed = Math.max(0, newAllowed - 1);
+        fresh++;
+      }
+      cards++;
+    }
   }
   const extraMs = ctx.activeMsToday - clampDailyMinutes(ctx.settings.dailyMinutes) * 60_000;
   return {
@@ -329,27 +342,26 @@ function roundInfo(ctx: DayContext, deck: Deck, topic?: string): RoundInfo | nul
   return cards.length ? { count: cards.length, minutes: estimateMinutes(cards.length, ctx.cpm), started } : null;
 }
 
-/** For the deck screen: a finished round can be started again. `resting`: cards that sit out today; `goalMinutes`: the next recommended round, 0 = none. */
-export async function deckRound(deckId: string, now = new Date(), topic?: string): Promise<{ round: RoundInfo | null; resting: number; goalMinutes: number } | null> {
+/** For the deck screen: a finished round can be started again. `resting`: cards that sit out today; `next`: the round the start page offers for this deck. */
+export async function deckRound(deckId: string, now = new Date(), topic?: string): Promise<{ round: RoundInfo | null; resting: number; next: PlanOption | null } | null> {
   const ctx = await loadDayContext(now);
   const deck = ctx.decks.find((d) => d.id === deckId);
   if (!deck) return null;
   const open = roundInfo(ctx, deck, topic);
   const active = (cards: Card[]) => cards.filter((c) => !c.suspended).length;
   const all = active(inTopic(availableCards(ctx, deck), topic));
-  const recommended = goalQueue(ctx, deck).cards.length;
   return {
-    goalMinutes: recommended ? goalBlockMinutes(ctx, recommended) : 0,
+    next: goalOption(ctx, deck) ?? extraOption(ctx, deck),
     round: open ?? (all ? { count: all, minutes: estimateMinutes(all, ctx.cpm), started: false } : null),
     resting: active(inTopic(cardsOf(ctx, deckId), topic)) - all,
   };
 }
 
 /** What is left of a round that was interrupted (end screen). */
-export async function roundLeft(deckId: string, now = new Date(), topic?: string): Promise<number> {
+export async function roundLeft(deckId: string, now = new Date(), topic?: string): Promise<RoundInfo | null> {
   const ctx = await loadDayContext(now);
   const deck = ctx.decks.find((d) => d.id === deckId);
-  return deck ? fullRound(ctx, deck, topic).cards.length : 0;
+  return deck ? roundInfo(ctx, deck, topic) : null;
 }
 
 export interface PlanOption {
@@ -361,6 +373,42 @@ export interface PlanOption {
   mix?: ExtraMix;
   /** Shortly before the exam: going through everything is offered as well. */
   round?: RoundInfo;
+  /** The cards of the round. */
+  cards: Card[];
+}
+
+function goalOption(ctx: DayContext, deck: Deck): PlanOption | null {
+  const { cards } = goalQueue(ctx, deck);
+  return cards.length ? { deck, kind: 'goal', cards, count: cards.length, minutes: goalBlockMinutes(ctx, cards.length) } : null;
+}
+
+function extraOption(ctx: DayContext, deck: Deck): PlanOption | null {
+  const cards = extraQueue(ctx, deck);
+  return cards.length
+    ? { deck, kind: 'extra', cards, count: cards.length, minutes: estimateMinutes(cards.length, ctx.cpm), mix: extraMix(cards, ctx.now) }
+    : null;
+}
+
+/** The day a deck is learned for: its exam, or a month ahead – the end of its curves. */
+export function deckHorizon(deck: Deck, now: Date): Date {
+  return deckExam(deck, now) ?? addDays(now, CURVE_DAYS);
+}
+
+/**
+ * Which deck comes next: the one whose next round adds the most recall on its day (§3.3, across decks).
+ * By exam date alone one deck took all the time while the other waited: with the same date up to
+ * 15 points less for the second one. Right before an exam that exam goes first; one that is over goes last.
+ */
+function byBenefit(ctx: DayContext): (a: { deck: Deck; cards: Card[] }, b: { deck: Deck; cards: Card[] }) => number {
+  const { now } = ctx;
+  const gains = new Map<Card[], number>();
+  const gain = ({ deck, cards }: { deck: Deck; cards: Card[] }) => {
+    let g = gains.get(cards);
+    if (g === undefined) gains.set(cards, (g = cards.reduce((sum, c) => sum + examGain(c, now, deckHorizon(deck, now)), 0)));
+    return g;
+  };
+  const turn = (deck: Deck) => (inFinalSprint(deck, now) ? calendarDaysBetween(now, deckExam(deck, now)!) : deck.examDate && !deckExam(deck, now) ? 100 : 50);
+  return (a, b) => turn(a.deck) - turn(b.deck) || gain(b) - gain(a);
 }
 
 /** What the front card of the box shows about its deck. */
@@ -438,50 +486,27 @@ export interface DashboardPlan {
   studyCue?: string;
 }
 
-function deckRank(deck: Deck, now: Date): number {
-  const exam = deckExam(deck, now);
-  return exam ? calendarDaysBetween(now, exam) : Number.POSITIVE_INFINITY;
-}
-
 export async function loadDashboard(now = new Date()): Promise<DashboardPlan> {
   const ctx = await loadDayContext(now);
   const [week, drafts] = await Promise.all([weekOf(ctx), db.drafts.toArray()]);
   const pileDecks = [...new Set(drafts.map((d) => d.deckId))].flatMap((id) => ctx.decks.find((d) => d.id === id)?.name ?? []);
 
-  const byPriority = (a: PlanOption, b: PlanOption) =>
-    deckRank(a.deck, now) - deckRank(b.deck, now) || b.count - a.count;
-
-  const goalOptions: PlanOption[] = ctx.decks
-    .map((deck) => {
-      const count = goalQueue(ctx, deck).cards.length;
-      return { deck, kind: 'goal' as const, count, minutes: goalBlockMinutes(ctx, count) };
-    })
-    .filter((o) => o.count > 0)
-    .sort(byPriority);
-
+  const goalOptions = ctx.decks.flatMap((deck) => goalOption(ctx, deck) ?? []);
   const goalReached = ctx.timeLeftMs === 0 || goalOptions.length === 0;
-  const useful = goalReached
-    ? ctx.decks
-        .map((deck) => {
-          const cards = extraQueue(ctx, deck);
-          return { deck, kind: 'extra' as const, count: cards.length, minutes: estimateMinutes(cards.length, ctx.cpm), mix: extraMix(cards, now) };
-        })
-        .filter((o) => o.count > 0)
-        .sort(byPriority)
-    : goalOptions;
+  const useful = goalReached ? ctx.decks.flatMap((deck) => extraOption(ctx, deck) ?? []) : goalOptions;
   // Right before the exam the deck stays here even if every card should be safe: the learner decides.
   const options = [
     ...useful,
     ...ctx.decks
       .filter((deck) => inFinalSprint(deck, now) && !useful.some((o) => o.deck.id === deck.id))
-      .map((deck) => ({ deck, kind: 'all' as const, count: 0, minutes: 0 })),
+      .map((deck) => ({ deck, kind: 'all' as const, cards: [], count: 0, minutes: 0 })),
   ]
     .map((o): PlanOption => {
       const round = inFinalSprint(o.deck, now) ? (roundInfo(ctx, o.deck) ?? undefined) : undefined;
       return o.kind === 'all' ? { ...o, count: round?.count ?? 0, minutes: round?.minutes ?? 0, round } : { ...o, round };
     })
     .filter((o) => o.count > 0)
-    .sort(byPriority);
+    .sort(byBenefit(ctx));
 
   const oldestCard = ctx.cards.reduce<Date | undefined>(
     (min, c) => (!min || c.createdAt < min ? c.createdAt : min),
@@ -514,37 +539,44 @@ export async function loadDashboard(now = new Date()): Promise<DashboardPlan> {
 export interface RetentionMetric {
   label: string;
   /** Under which condition the number holds; the start page shows the same day with learning. */
-  note?: string;
+  note: string;
   value: number | null;
 }
 
-/** The deck-level number shown before/after a session: exam recall if there is an exam, else recall tomorrow. */
+/** The deck-level number shown before/after a session: recall on the day its curves end. */
 export function deckMetric(deck: Deck, cards: Card[], now: Date): RetentionMetric {
-  const exam = deckExam(deck, now);
-  if (exam) return { label: 'Am Klausurtag abrufbar', note: 'ohne weiteres Lernen', value: meanRetention(cards, exam, true) };
-  return { label: 'Morgen abrufbar', value: meanRetention(cards, addDays(now, 1), false) };
+  return {
+    label: deckExam(deck, now) ? 'Am Klausurtag abrufbar' : `In ${CURVE_DAYS} Tagen abrufbar`,
+    note: 'ohne weiteres Lernen',
+    value: meanRetention(cards, deckHorizon(deck, now), true),
+  };
 }
 
-export async function tomorrowPreview(now = new Date()): Promise<{ cards: number; minutes: number }> {
+/** Tomorrow's recommendation, worked out the same way as today's. */
+export async function tomorrowPreview(now = new Date()): Promise<DayGoal> {
   const ctx = await loadDayContext(now);
-  const due = Math.min(ctx.goal, dueByEndOfTomorrow(ctx.cards, now));
-  return { cards: due, minutes: estimateMinutes(due, ctx.cpm) };
+  return dayGoal({
+    ...ctx,
+    now: addDays(learningDayStart(now), 1),
+    logsToday: [],
+    activeMsToday: 0,
+    timeLeftMs: goalTimeLeft(ctx.settings.dailyMinutes, 0),
+    newAllowed: newCardsPerDay(ctx.goal),
+    reentry: false,
+    goodToday: new Set(),
+    checked: [],
+    resting: new Set(),
+  });
 }
 
 export async function weekNow(now = new Date()): Promise<Week> {
   return weekOf(await loadDayContext(now));
 }
 
-/** After a block: is there more of today's goal? Prefers the same deck. */
-export async function nextGoalBlock(preferDeckId: string, now = new Date()): Promise<PlanOption | null> {
+/** After a block: is there more of today's goal? The same deck the start page would put in front. */
+export async function nextGoalBlock(now = new Date()): Promise<PlanOption | null> {
   const ctx = await loadDayContext(now);
-  if (ctx.timeLeftMs === 0) return null;
-  const decks = [...ctx.decks].sort((a, b) => (a.id === preferDeckId ? -1 : b.id === preferDeckId ? 1 : 0));
-  for (const deck of decks) {
-    const count = goalQueue(ctx, deck).cards.length;
-    if (count > 0) return { deck, kind: 'goal', count, minutes: goalBlockMinutes(ctx, count) };
-  }
-  return null;
+  return ctx.decks.flatMap((deck) => goalOption(ctx, deck) ?? []).sort(byBenefit(ctx))[0] ?? null;
 }
 
 let forecastCache: { key: string; value: Forecast | null } | null = null;

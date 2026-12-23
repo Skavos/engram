@@ -101,12 +101,12 @@ export function NewDeckForm({ onDone, onCreated }: { onDone: () => void; onCreat
 
 const examFmt = new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: 'numeric', month: 'long' });
 
-export function formatExam(iso: string, now = new Date()): string {
+export function formatExam(iso: string, withDays = true, now = new Date()): string {
   const m = examMoment(iso);
   if (!m) return iso;
   const days = calendarDaysBetween(now, m);
   if (days === 0) return 'heute';
   if (days === 1) return 'morgen';
   if (days < 0) return `war am ${examFmt.format(m)}`;
-  return `${examFmt.format(m)} (in ${days} Tagen)`;
+  return withDays ? `${examFmt.format(m)} (in ${days} Tagen)` : examFmt.format(m);
 }

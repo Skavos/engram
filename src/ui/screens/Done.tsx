@@ -4,8 +4,8 @@ import { db } from '../../db/db';
 import { plainPreview } from '../markdown';
 import { NOTHING_LEFT_TEXT } from '../../core/queue';
 import { WEEK_TARGET_DAYS } from '../../core/stats';
-import { extraQueue, loadDayContext, nextCheckedRound, nextGoalBlock, roundLeft, todaysGoal, tomorrowPreview, weekNow, type CheckedRound, type DayGoal as Goal, type PlanOption, type Week } from '../plan';
-import { checkedLabel, decksToday, roundLabel } from '../labels';
+import { extraQueue, loadDayContext, nextCheckedRound, nextGoalBlock, roundLeft, todaysGoal, tomorrowPreview, weekNow, type CheckedRound, type DayGoal as Goal, type PlanOption, type RoundInfo, type Week } from '../plan';
+import { checkedLabel, decksToday, roundLabel, tomorrowLabel } from '../labels';
 import { getEnding, setEnding, takeBack } from '../lastStep';
 import { pauseRound } from '../paused';
 import { navigate } from '../router';
@@ -16,6 +16,7 @@ import { Stat } from '../components/Stat';
 import { WeekDots } from '../components/WeekDots';
 import { Disclosure, Link, PrimaryButton, QuietButton, SecondaryButton, Slab, UndoButton } from '../components/ui';
 import { CuePicker } from '../components/CuePicker';
+import { toneOf } from '../../core/tones';
 import { planLine, shouldAskForCue } from '../../core/habit';
 import { getSettings, slippingOf, updateSettings } from '../../db/repo';
 
@@ -46,14 +47,14 @@ function Rising({ from, to }: { from: number | null; to: number }) {
 
 export function Done() {
   const summary = getLastSummary();
-  const [tomorrow, setTomorrow] = useState<{ cards: number; minutes: number } | null>(null);
+  const [tomorrow, setTomorrow] = useState<Goal | null>(null);
   const [week, setWeek] = useState<Week | null>(null);
   const [goal, setGoal] = useState<Goal | null>(null);
   const [ending, setEndingShown] = useState(getEnding);
   const [nothingLeft, setNothingLeft] = useState(false);
   const [nextBlock, setNextBlock] = useState<PlanOption | null | undefined>(undefined);
   /** Cards still open if a round through the whole deck was interrupted. */
-  const [left, setLeft] = useState(0);
+  const [left, setLeft] = useState<RoundInfo | null>(null);
   const [checked, setChecked] = useState<CheckedRound | null>(null);
   const draftsLeft = useLiveQuery(() => db.drafts.count()) ?? 0;
 
@@ -67,7 +68,7 @@ export function Done() {
         setNextBlock(null);
       });
     else if (summary)
-      void Promise.all([nextGoalBlock(summary.deckId), summary.kind === 'all' ? roundLeft(summary.deckId, new Date(), summary.topic) : 0]).then(([block, open]) => {
+      void Promise.all([nextGoalBlock(), summary.kind === 'all' ? roundLeft(summary.deckId, new Date(), summary.topic) : null]).then(([block, open]) => {
         setLeft(open);
         setNextBlock(block);
       });
@@ -146,9 +147,7 @@ export function Done() {
         </dl>
         {tomorrow && !nextBlock && (
           <p className="mt-6 text-sm text-muted">
-            {tomorrow.cards === 0
-              ? 'Morgen steht nichts Dringendes an.'
-              : `Morgen etwa ${tomorrow.cards} ${tomorrow.cards === 1 ? 'Karte' : 'Karten'}, etwa ${tomorrow.minutes} Min.`}
+            {tomorrowLabel(tomorrow)}
           </p>
         )}
         <AskCue />
@@ -156,13 +155,13 @@ export function Done() {
       </main>
 
       <footer className="sticky bottom-0 -mx-6 bg-paper px-6 pb-[var(--edge-bottom)] pt-4">
-        {nextBlock === undefined ? null : left > 0 ? (
+        {nextBlock === undefined ? null : left ? (
           <>
             <PrimaryButton
               className="w-full"
               onClick={() => navigate({ name: 'sprint', deckId: summary.deckId, kind: 'all', topic: summary.topic }, { replace: true })}
             >
-              {roundLabel({ count: left, started: true })}
+              {roundLabel(left)}
             </PrimaryButton>
             <QuietButton className="mt-1 w-full" onClick={() => navigate({ name: 'home' }, { replace: true })}>
               Später weiter
@@ -170,14 +169,17 @@ export function Done() {
           </>
         ) : nextBlock ? (
           <>
-            <PrimaryButton
-              className="w-full"
-              onClick={() => navigate({ name: 'sprint', deckId: nextBlock.deck.id, kind: 'goal' }, { replace: true })}
-            >
-              {nextBlock.deck.id === summary.deckId
-                ? `Weiter (${nextBlock.minutes} Min.)`
-                : `Weiter mit ${nextBlock.deck.name} (${nextBlock.minutes} Min.)`}
-            </PrimaryButton>
+            {/* In the colour of the deck it leads to. */}
+            <div data-tone={toneOf(nextBlock.deck)}>
+              <PrimaryButton
+                className="w-full"
+                onClick={() => navigate({ name: 'sprint', deckId: nextBlock.deck.id, kind: 'goal' }, { replace: true })}
+              >
+                {nextBlock.deck.id === summary.deckId
+                  ? `Weiter (${nextBlock.minutes} Min.)`
+                  : `Weiter mit ${nextBlock.deck.name} (${nextBlock.minutes} Min.)`}
+              </PrimaryButton>
+            </div>
             <QuietButton className="mt-1 w-full" onClick={() => navigate({ name: 'home' }, { replace: true })}>
               Später weiter
             </QuietButton>

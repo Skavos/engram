@@ -33,18 +33,11 @@ export function forgettingCurves(cards: readonly CurveCard[], now: Date, end: Da
 }
 
 /**
- * Bottom of the picture: 50 % recall, so that progress over weeks shows as flatter lines. Only
- * when something fades further does the scale reach down to it.
+ * Path in a 100 × 100 box, always from 100 % recall (top) down to 0 %: the same height means the
+ * same in every deck, before and after a round.
  */
-export function curveFloor(curves: readonly Curve[]): number {
-  return Math.min(0.5, ...curves.flat());
-}
-
-/** Path in a 100 × 100 box, from 100 % recall (top) down to `floor`. */
-export function curvePath(curve: Curve, floor: number): string {
-  return curve
-    .map((r, i) => `${i ? 'L' : 'M'}${(at(i, curve.length - 1) * 100).toFixed(2)} ${(((1 - r) / (1 - floor)) * 100).toFixed(2)}`)
-    .join('');
+export function curvePath(curve: Curve): string {
+  return curve.map((r, i) => `${i ? 'L' : 'M'}${(at(i, curve.length - 1) * 100).toFixed(2)} ${((1 - r) * 100).toFixed(2)}`).join('');
 }
 
 /** A curve for a given stability (days until recall drops to 90 %) – for the first start, before there are cards. */

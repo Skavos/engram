@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { eligibleCards } from '../../core/queue';
 import { isDue, newFsrsCard, rate, Rating, State } from '../../core/scheduler';
 import type { Card } from '../../core/types';
-import { nextGoalBlock, loadDashboard } from '../../ui/plan';
+import { deckMetric, nextGoalBlock, loadDashboard, todaysGoal, tomorrowPreview } from '../../ui/plan';
+import { addDays, dayKey } from '../../core/time';
 import { exportBackup, restoreBackup } from '../backup';
 import { db } from '../db';
 import { createCard, createDeck, deleteDeck, getSettings, recordReview, updateCard, updateSettings } from '../repo';
@@ -43,7 +44,7 @@ describe('due days', () => {
     const card = await createCard({ deckId: deck.id, front: 'f', back: 'b', weight: 1 }, at(1, 9));
     await db.cards.update(card.id, { fsrs: eveningCard() });
     expect((await loadDashboard(at(5, 7))).options.map((o) => [o.kind, o.count])).toEqual([['goal', 1]]);
-    expect((await nextGoalBlock(deck.id, at(5, 7)))?.count).toBe(1);
+    expect((await nextGoalBlock(at(5, 7)))?.count).toBe(1);
   });
 });
 
@@ -112,5 +113,58 @@ describe('backup', () => {
     const card = await createCard({ deckId: deck.id, front: 'f', back: 'b', weight: 1 });
     await db.cards.update(card.id, { 'fsrs.stability': NaN });
     await expect(exportBackup()).rejects.toThrow('stability');
+  });
+});
+
+describe('several decks share the minutes', () => {
+  const days = (n: number) => dayKey(addDays(at(5, 8), n));
+  /** `n` cards of one deck, due on 5 January with this stability or up to `spread` days more. */
+  const fill = async (name: string, n: number, least: number, exam?: string, spread = 1) => {
+    const deck = await createDeck(name, 'theorie', exam);
+    for (let i = 0; i < n; i++) {
+      const stability = least + (i % spread);
+      const c = await createCard({ deckId: deck.id, front: `${name} ${i}`, back: 'b', weight: 1 }, at(1, 9, i % 60));
+      await db.cards.update(c.id, {
+        fsrs: { ...eveningCard(), state: State.Review, learning_steps: 0, stability, last_review: addDays(at(4, 21), -stability), due: at(5, 7), scheduled_days: stability },
+      });
+    }
+    return deck;
+  };
+
+  it('with the same exam date both get their turn on the same day, not one deck all the time', async () => {
+    const [a, b] = [await fill('A', 200, 3, days(40), 20), await fill('B', 150, 3, days(40), 20)];
+    const turns: string[] = [];
+    for (let block = 0; block < 3; block++) {
+      const now = at(5, 9 + block);
+      const next = await nextGoalBlock(now);
+      expect((await loadDashboard(now)).options[0]!.deck.id).toBe(next!.deck.id);
+      turns.push(next!.deck.id);
+      for (const [i, c] of next!.cards.slice(0, 40).entries()) await recordReview(c.id, Rating.Good, `s${block}`, 7500, at(5, 9 + block, Math.floor(i / 8)));
+    }
+    expect(new Set(turns)).toEqual(new Set([a.id, b.id]));
+    expect(await nextGoalBlock(at(5, 13))).toBeNull();
+  });
+
+  it('right before an exam that deck goes first, after its exam last', async () => {
+    const [soon, over, open] = [await fill('soon', 12, 30, days(2)), await fill('over', 60, 3, days(-1)), await fill('open', 40, 6)];
+    expect((await loadDashboard(at(5, 9))).options.map((o) => o.deck.id)).toEqual([soon.id, open.id, over.id]);
+  });
+
+  it('tomorrow is worked out like today, new cards included', async () => {
+    const deck = await createDeck('Bio', 'theorie', days(40));
+    for (let i = 0; i < 30; i++) await createCard({ deckId: deck.id, front: `f${i}`, back: 'b', weight: 1 }, at(1, 9, i));
+    const today = await todaysGoal(at(5, 9));
+    expect(today).toMatchObject({ cards: 30, fresh: 30 });
+    expect(await tomorrowPreview(at(5, 9))).toEqual(today);
+  });
+
+  it('without an exam the number after a round counts new cards and looks as far ahead as the curves', async () => {
+    const deck = await fill('A', 1, 6);
+    await createCard({ deckId: deck.id, front: 'n', back: 'b', weight: 1 }, at(1, 9));
+    const before = deckMetric(deck, await db.cards.toArray(), at(5, 9));
+    expect(before.label).toBe('In 30 Tagen abrufbar');
+    const fresh = (await db.cards.toArray()).find((c) => c.front === 'n')!;
+    await recordReview(fresh.id, Rating.Good, 's', 1000, at(5, 9));
+    expect(deckMetric(deck, await db.cards.toArray(), at(5, 9)).value!).toBeGreaterThan(before.value!);
   });
 });

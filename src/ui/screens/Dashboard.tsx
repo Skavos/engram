@@ -10,7 +10,7 @@ import { sayFailed } from '../components/Failed';
 import { useReturns } from '../returns';
 import type { Forecast } from '../../core/forecast';
 import { BATCH } from '../../core/checking';
-import { checkLabel, decksToday, durationText, forecastLabel, mixLabel, roundLabel } from '../labels';
+import { checkLabel, decksToday, forecastLabel, mixLabel, roundLabel, startLabel } from '../labels';
 import { navigate, type Route } from '../router';
 import { Link, Notice, noticeAction, Page, PrimaryButton, QuietButton, SecondaryButton, SettingsLink } from '../components/ui';
 import { examUnasked } from '../components/ExamRow';
@@ -195,12 +195,6 @@ export function Dashboard({ route }: { route: Route }) {
                       </div>
                     )}
                     <div className="pt-3" />
-                    {/* A round says its minutes on the button, right where they count. */}
-                    {chosen.kind === 'all' && (
-                      <p className="value">
-                        {`${chosen.count} ${chosen.count === 1 ? 'Karte' : 'Karten'}, etwa ${durationText(chosen.minutes)}`}
-                      </p>
-                    )}
                     <p className="min-h-5 text-sm text-muted">
                       {chosen.kind === 'all' ? (
                         chosen.round?.started ? 'Der Rest deiner Runde.' : 'Müsste alles sitzen. Zur Sicherheit nochmal?'
@@ -222,7 +216,7 @@ export function Dashboard({ route }: { route: Route }) {
                       className="mt-4 w-full"
                       onClick={() => navigate({ name: 'sprint', deckId: chosen.deck.id, kind: chosen.kind })}
                     >
-                      {chosen.kind === 'goal' ? `Runde starten (${chosen.minutes} Min.)` : chosen.kind === 'all' ? (chosen.round?.started ? 'Weiter durchgehen' : 'Alle durchgehen') : `Extra-Runde starten (${chosen.minutes} Min.)`}
+                      {chosen.kind === 'all' && chosen.round ? roundLabel(chosen.round) : startLabel(chosen)}
                     </PrimaryButton>
                     {chosen.kind !== 'all' && chosen.round && (
                       <SecondaryButton

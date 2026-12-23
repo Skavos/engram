@@ -68,12 +68,6 @@ export function meanRetention(
   return w === 0 ? null : sum / w;
 }
 
-/** Number of learned cards that will be due by the end of tomorrow's learning day. */
-export function dueByEndOfTomorrow(cards: readonly Pick<SchedCard, 'fsrs' | 'suspended'>[], now: Date): number {
-  const until = learningDayStart(addDays(now, 2)).getTime();
-  return cards.filter((c) => !c.suspended && !isNew(c.fsrs) && c.fsrs.due.getTime() < until).length;
-}
-
 /** Stability from which a card counts as „sicher gelernt“ (Anki's „mature“: ≥ 21 days). */
 export const SECURE_STABILITY_DAYS = 21;
 
