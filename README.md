@@ -3,7 +3,7 @@
 (Repo und URL heißen aus Kompatibilitätsgründen weiter `engram`.)
 
 Persönliche Lern-App (Android-PWA) mit FSRS-Wiederholung, Klausur-Priorität und ruhiger Oberfläche.
-Verbindliche Projektregeln: [`CLAUDE.md`](CLAUDE.md).
+Verbindliche Projektregeln: [`CLAUDE.md`](CLAUDE.md). Warum etwas so ist: [`docs/ENTSCHEIDUNGEN.md`](docs/ENTSCHEIDUNGEN.md).
 
 ```bash
 npm install
