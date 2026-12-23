@@ -125,8 +125,8 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
       {outlook.curves.length > 0 && (
         <>
           <Curves curves={outlook.curves} className="mt-5 h-24" />
-          <CurveAxis curves={outlook.curves} end={outlook.end} />
-          <p className="pb-4 text-sm text-muted">Jede Linie ist eine Karte, oben zuletzt gelernt.</p>
+          <CurveAxis end={outlook.end} />
+          <p className="pb-4 text-sm text-muted">Jede Linie ist eine Karte: je höher, desto sicherer.</p>
         </>
       )}
       {toCheck > 0 && (
