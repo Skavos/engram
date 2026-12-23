@@ -205,7 +205,7 @@ function withFinalRepeat(s: SessionState): SessionState {
  */
 export function roundProgress(s: SessionState, { earlier = 0, time = 0 }: { /** Cards of this round from before a break. */ earlier?: number; time?: number } = {}): number {
   const cards = (earlier + s.position) / Math.max(1, earlier + s.queue.length);
-  // Time is up, but one missed card still comes back.
+  // Time is up, but missed cards still come back.
   return time < 1 ? Math.max(cards, time) : cards;
 }
 
@@ -246,10 +246,13 @@ export function recordAnswer(s: SessionState, cardId: string, grade: Grade): Ses
 }
 
 /**
- * Time is up (a block of real minutes): end after the card just answered – except for one
- * final repeat of a missed card, so the session still does not end on a mistake (§3.6).
+ * Time is up (a block of real minutes): no further cards, but the missed ones still come back until
+ * each was known once (MAX_SEEN at most). A card left at „Noch nicht“ would not be learned today.
  */
 export function wrapUp(s: SessionState): SessionState {
   if (s.position >= s.queue.length) return s;
-  return withFinalRepeat({ ...s, queue: s.queue.slice(0, s.position) });
+  const open = s.queue
+    .slice(s.position)
+    .filter((id) => lastGrade(s.answers, id) === Rating.Again && seenCount(s.answers, id) < MAX_SEEN);
+  return withFinalRepeat({ ...s, queue: [...s.queue.slice(0, s.position), ...new Set(open)] });
 }

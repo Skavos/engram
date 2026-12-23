@@ -187,6 +187,31 @@ describe('wrapUp (Zeit um)', () => {
     s = recordAnswer(s, 'a', Rating.Good);
     expect(isFinished(s)).toBe(true);
   });
+  /** Answers until the round is over; time has been up since the first of these answers. */
+  const finish = (s: SessionState, grade: (id: string) => Grade) => {
+    s = wrapUp(s);
+    for (let i = 0; !isFinished(s) && i < 50; i++) {
+      const id = currentCardId(s)!;
+      s = wrapUp(recordAnswer(s, id, grade(id)));
+    }
+    return s;
+  };
+  it('brings back every missed card until it was known once, and no other card', () => {
+    let s = createSession('s', 'd', 'goal', ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j']);
+    for (const id of ['a', 'b', 'c']) s = recordAnswer(s, id, Rating.Again);
+    s = recordAnswer(s, 'd', Rating.Good);
+    let missB = true;
+    s = finish(s, (id) => (id === 'b' && missB ? ((missB = false), Rating.Again) : Rating.Good));
+    expect(isFinished(s)).toBe(true);
+    expect(s.answers.slice(4).map((a) => a.cardId)).toEqual(['a', 'b', 'c', 'b']);
+  });
+  it('a card that will not stick today waits for tomorrow', () => {
+    let s = createSession('s', 'd', 'goal', ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']);
+    s = recordAnswer(s, 'a', Rating.Again);
+    s = finish(s, () => Rating.Again);
+    expect(isFinished(s)).toBe(true);
+    expect(s.answers.filter((x) => x.cardId === 'a')).toHaveLength(MAX_SEEN);
+  });
 });
 
 describe('mixed order (§10)', () => {

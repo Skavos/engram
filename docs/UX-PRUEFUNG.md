@@ -128,6 +128,7 @@ an, dass FSRS das Vergessen richtig beschreibt (teils mit zufällig abweichender
 | „Heute geschafft.“ kippte nach 10 Minuten zurück auf „Runde starten“ mit eben gewussten Karten | ja | nein |
 | Zeit für am selben Tag wiederholte Karten, ohne Klausur, mehrere Runden am Tag | 9 %, Abruf 93,9 % | 0 %, Abruf 95,2 % |
 | Lernbilanz bei wöchentlichem „Alle durchgehen“ | 97 % gegen Ziel 90 % („zu leicht“), fällige Karten aber 84 % | Vergleich mit dem Erwarteten |
+| Runden, in denen bei Ablauf der Zeit eine „Noch nicht“-Karte offen blieb (ein Viertel neue Karten) | 63 % | 12 %, nur nach viermal Zeigen |
 | 200 % Schrift, 360 px: Startseite 8 px zu breit, Text lief aus Knöpfen | ja | nein |
 
 Das Mischen kostet am Klausurtag nichts (30 Tage, 400 Karten: 93,7 und 93,8 %).

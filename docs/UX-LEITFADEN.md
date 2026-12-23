@@ -199,7 +199,12 @@ Je öfter, desto näher am Daumen; je seltener, desto leiser. Die Häufigkeiten 
 - **Erklärung statt nur richtiger Antwort** (Butler, Godbole & Marsh 2013): bei denselben Fragen gleich gut, bei neuen
   Anwendungsfragen besser. → Nach einem Fehler ist die Erklärung offen.
 - **Mehrmals am selben Tag** (Rawson et al. 2018): Dreimal statt einmal gewusst hilft nach einer Woche, der Vorsprung
-  verschwindet aber nach drei weiteren Lerntagen. → Einmal gewusst reicht für heute, der nächste Abruf kommt an einem anderen Tag.
+  verschwindet aber nach drei weiteren Lerntagen. → Einmal gewusst reicht für heute, der nächste Abruf kommt an einem anderen Tag. Dieses eine Mal gehört
+  aber dazu: „Noch nicht“-Karten kommen auch nach Ablauf der Zeit noch zurück.
+- **Leichtes am Anfang oder Ende** (Finn & Miele 2016, 2021): Eine schwere Runde wird dadurch lieber wiederholt, egal ob 5, 10
+  oder 15 leichte zu 30 schweren kommen; in der Mitte hilft es Erwachsenen nicht. Gemessen ist die Vorliebe, nicht das Behalten.
+  → 1 bis 2 sichere Karten am Anfang, 5 nach einer Pause, Ende auf einer gekonnten. Mehr braucht es nicht, weil fällige Karten
+  ohnehin zu etwa 90 % gewusst werden.
 - **Anstrengung wird als schlechtes Lernen missdeutet** (Kirk-Johnson et al. 2019). → Kein Zusatztext im Sprint;
   ehrlicher Fortschritt steht auf dem Abschluss-Screen.
 

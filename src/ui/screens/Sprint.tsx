@@ -231,7 +231,7 @@ export function Sprint({ deckId, kind, topic }: { deckId: string; kind: SessionK
         s.cards.set(updated.id, updated);
         const activeMs = s.activeMs + cardTime(durationMs, s.cpm);
         let session = recordAnswer(s.session, card.id, grade);
-        // Time is up: end after this card (one final repeat of a missed card at most).
+        // Time is up: only the missed cards still come back, until each was known once.
         if (s.budgetMs !== null && activeMs >= s.budgetMs) session = wrapUp(session);
         const next = withProgress({ ...s, session, activeMs, past: [...s.past, step], reopened: undefined });
         if (isFinished(session)) finish(next, session);
