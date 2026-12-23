@@ -184,9 +184,7 @@ export function Dashboard({ route }: { route: Route }) {
               ) : chosen && front ? (
                 <>
                   {front.curves.length > 0 && (
-                    <div className="-mx-6 mt-2">
-                      <Curves curves={front.curves} className="h-[clamp(4rem,calc(100dvh-44rem),9rem)]" />
-                    </div>
+                    <Curves curves={front.curves} className="mt-2 h-[clamp(4rem,calc(100dvh-44rem),9rem)]" />
                   )}
                   {/* Always in reach, also with many decks, hints or a small phone. */}
                   <div className="sticky bottom-[calc(68px+1px+var(--edge-nav))] -mx-6 -mb-6 bg-tone px-6 pb-6">
@@ -275,9 +273,7 @@ const EXAMPLE = [1, 2, 4, 7, 12, 20, 34, 60, 110, 220].map((stability) => exampl
 function EmptyStart() {
   return (
     <>
-      <div className="-mx-6 mt-2">
-        <Curves curves={EXAMPLE} />
-      </div>
+      <Curves curves={EXAMPLE} className="mt-2 h-32" />
       <p className="value mt-6">Jede Linie ist eine Karte.</p>
       <p className="mt-1 text-muted">Sie fällt, wenn du vergisst. Mit jeder Wiederholung wird sie flacher.</p>
       <PrimaryButton big className="mt-6 w-full" onClick={() => navigate({ name: 'create' })}>

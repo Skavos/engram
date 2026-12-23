@@ -118,9 +118,7 @@ export function Done() {
           </p>
           {summary.curvesAfter.length > 0 && (
             <>
-              <div className="-mx-6 mt-6">
-                <Curves rise before={summary.curvesBefore} curves={summary.curvesAfter} />
-              </div>
+              <Curves rise before={summary.curvesBefore} curves={summary.curvesAfter} className="mt-6 h-32" />
               <CurveAxis end={summary.curveEnd} />
               {summary.curvesBefore.length > 0 && <p className="text-sm text-muted">Gepunktet: vor dieser Runde</p>}
             </>

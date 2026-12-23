@@ -7,19 +7,20 @@ export const RISE_MS = 900;
 /**
  * One line per card: how well it is remembered from today to the last day shown. The flatter, the
  * safer. `before` = the same cards before the session, dotted. Decorative for screen readers –
- * the numbers stand next to it as text.
+ * the numbers stand next to it as text. They begin and end exactly above the two words of the axis:
+ * lines that run into the edge of the screen look cut off.
  */
 export function Curves({
   curves,
   before = NONE,
   rise = false,
-  className = 'h-32',
+  className,
 }: {
   curves: Curve[];
   before?: Curve[];
   /** The lines rise from where they were to where they are now – what the session changed. */
   rise?: boolean;
-  className?: string;
+  className: string;
 }) {
   const [from, to] = useMemo(() => {
     const floor = curveFloor([...before, ...curves]);

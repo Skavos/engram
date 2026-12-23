@@ -120,9 +120,7 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
       <ExamRow key={deck.id} deck={deck} />
       {outlook.curves.length > 0 && (
         <>
-          <div className="-mx-6 mt-2">
-            <Curves curves={outlook.curves} className="h-24" />
-          </div>
+          <Curves curves={outlook.curves} className="mt-2 h-24" />
           <CurveAxis end={outlook.end} />
           <p className="pb-4 text-sm text-muted">Jede Linie ist eine Karte: je flacher, desto sicherer.</p>
         </>

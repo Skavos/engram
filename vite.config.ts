@@ -56,8 +56,10 @@ export default defineConfig({
         // itself by env(safe-area-inset-*) (index.css), so the camera cut-out covers nothing.
         display: 'fullscreen',
         orientation: 'portrait',
-        background_color: '#eff4f3',
-        theme_color: '#eff4f3',
+        // Dark, like the other own apps: Android paints the strip beside the camera and the start
+        // screen in it, and a bright strip above a dark page is what stands out.
+        background_color: '#0a1b1f',
+        theme_color: '#0a1b1f',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
