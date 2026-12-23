@@ -25,7 +25,7 @@ export interface SessionSummary {
   curveEnd: string;
 }
 
-const KEY = 'engram.summary';
+const KEY = 'engram.summary2';
 let last: SessionSummary | null = null;
 
 export function setLastSummary(s: SessionSummary): void {

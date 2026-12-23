@@ -120,7 +120,7 @@ export function Done() {
           {summary.curvesAfter.length > 0 && (
             <>
               <Curves rise before={summary.curvesBefore} curves={summary.curvesAfter} className="mt-6 h-32" />
-              <CurveAxis end={summary.curveEnd} />
+              <CurveAxis curves={[...summary.curvesBefore, ...summary.curvesAfter]} end={summary.curveEnd} />
               {summary.curvesBefore.length > 0 && <p className="text-sm text-muted">Gepunktet: vor dieser Runde</p>}
             </>
           )}

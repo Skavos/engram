@@ -191,7 +191,7 @@ export function Dashboard({ route }: { route: Route }) {
                     {/* In here it is never half covered when the page is a little too long. */}
                     {front.curves.length > 0 && (
                       <div className="short:hidden">
-                        <CurveAxis end={front.end} />
+                        <CurveAxis curves={front.curves} end={front.end} />
                       </div>
                     )}
                     <div className="pt-3" />

@@ -272,7 +272,7 @@ button {
   stroke: var(--line-strong);
   stroke-width: 1;
 }
-.curves .end {
+.curves .dot {
   stroke-width: 5;
 }
 .curves .before {
