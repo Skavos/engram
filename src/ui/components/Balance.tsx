@@ -35,7 +35,7 @@ export function Balance({ dailyMinutes }: { dailyMinutes: number }) {
     rows.push({
       label: 'Tatsächlich gewusst',
       value: pct(b.recall.rate),
-      note: `Ziel ${pct(b.recall.target)}. ${RECALL_NOTE[b.recall.verdict]}`,
+      note: `Erwartet ${pct(b.recall.expected)}. ${RECALL_NOTE[b.recall.verdict]}`,
     });
   }
   if (b.daysPerWeek !== null) {

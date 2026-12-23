@@ -95,3 +95,58 @@ Rückmeldung aus dem Alltag. Geprüft im Browser (412 × 892, 360 × 780, 360 ×
 | Auf 360 × 640 stand der Startknopf unter der Leiste | dort weichen Woche und Kartenzahl |
 
 Nicht geändert: „Einstellungen“ bleibt in der Leiste (gewohnter Ort, kein Problem beobachtet).
+
+## Nachprüfung 23. Dezember 2026: Abgleich mit einer Recherche zu Lern-Apps
+
+Grundlage: ein Leitfaden mit 15 Prüfpunkten (Lernpsychologie, Motivation, Algorithmus, UX, Testen). Geändert wurde nur,
+was in der Simulation mit der echten Planungslogik oder im Browser ein messbares Problem zeigte. Die Simulationen nehmen
+an, dass FSRS das Vergessen richtig beschreibt (teils mit zufällig abweichender Stabilität je Karte).
+
+| Prüfpunkt | Stand in Recall |
+|---|---|
+| 1 Abruf-Format | erfüllt: freier Abruf, kein Multiple Choice |
+| 2 Feedback-Tiefe | **verbessert:** Erklärung nach einem Fehler offen |
+| 3 Karten selbst bearbeiten | erfüllt: Prüfen, eigener Satz, Umformulieren |
+| 4 Metakognition | erfüllt über echte Zahlen; Erklärtexte dazu bewusst nicht |
+| 5 Selbstbestimmung | erfüllt; Gruppen entfallen bei einem Nutzer |
+| 6 Streaks und Fehler | erfüllt: 5 von 7 Tagen, keine Strafen |
+| 7 Belohnung | erfüllt: Abruf am Klausurtag statt Punkte |
+| 8 FSRS-6 | erfüllt, mit eigenem Nachjustieren |
+| 9 Mehrere Fächer | **verbessert:** Abfolge wechselt; Rest erfüllt |
+| 10 Klausur und Rückstand | **verbessert:** Heute gewusst heißt heute fertig; Rest erfüllt |
+| 11 Ruhiger Lernbildschirm | erfüllt |
+| 12 Wenig auf einmal | erfüllt |
+| 13 Bedienung, WCAG 2.2 | **verbessert:** 200 % Schrift; Rest erfüllt |
+| 14 Test mit Menschen | offen, siehe oben |
+| 15 Wirksamkeit | **verbessert:** Lernbilanz vergleicht mit der Erwartung; ein echter Vergleich braucht mehr als einen Nutzer |
+
+### Geändert
+
+| Fund | Vorher | Nachher |
+|---|---|---|
+| Karten kamen in derselben Abfolge wieder (dieselbe Karte davor wie beim letzten Mal) | 17 bis 45 % | 2 bis 7 % |
+| „Heute geschafft.“ kippte nach 10 Minuten zurück auf „Runde starten“ mit eben gewussten Karten | ja | nein |
+| Zeit für am selben Tag wiederholte Karten, ohne Klausur, mehrere Runden am Tag | 9 %, Abruf 93,9 % | 0 %, Abruf 95,2 % |
+| Lernbilanz bei wöchentlichem „Alle durchgehen“ | 97 % gegen Ziel 90 % („zu leicht“), fällige Karten aber 84 % | Vergleich mit dem Erwarteten |
+| 200 % Schrift, 360 px: Startseite 8 px zu breit, Text lief aus Knöpfen | ja | nein |
+
+Das Mischen kostet am Klausurtag nichts (30 Tage, 400 Karten: 93,7 und 93,8 %).
+
+### Geprüft und nicht geändert
+
+| Vorschlag | Ergebnis |
+|---|---|
+| Eigene FSRS-Werte je Fach | Im srs-benchmark (gemessen mit FSRS-7) kein Gewinn: Log-Loss 0,3401 mit und ohne eigene Werte je Voreinstellung, je Stapel sogar schlechter (0,3489) |
+| FSRS-7 | Log-Loss 0,3401 statt 0,3460; dafür neue Hauptversion von ts-fsrs und Umstellung aller Lernstände. Erst, wenn es ausgereift ist |
+| Andere Reihenfolge bei Rückstand (noch rettbare Karten zuerst) | höchstens 0,7 Punkte Unterschied in 10 Szenarien, auch nach 90 Tagen Pause mit 1000 Karten. Ohne Klausur kommen neue Karten ohnehin erst nach den fälligen in den Plan |
+| Streuung der Termine | kein Gewinn (93,7 ohne, 93,5 % mit); das Zeitbudget glättet schon |
+| Höheres Ziel vor Klausuren, mehrere Erfolge nach einem Fehler | Prognose liegt schon bei 95 bis 98 %; ein zweiter Erfolg am selben Tag verliert seinen Vorteil durch spätere Wiederholungen (Rawson et al. 2018) |
+| „Sicher/Unsicher“ vor dem Aufdecken | Dass sicher geglaubte Fehler besser korrigiert werden, liegt vor allem am Vorwissen (Sitzman et al. 2014). Dass die Abfrage selbst hilft, ist nicht belegt; sie kostet einen Tipp bei jeder Karte |
+| Antwort eintippen, Reaktionszeit auswerten | am Handy mühsam; das Stichwort-Feld wurde deshalb schon entfernt |
+| Einführung „Anstrengung ist gut“, Wochenend-Einstellung, Punkte, Ranglisten | Texte ohne Handlung; 5 von 7 Tagen deckt freie Tage ab; Verbote 6.3 |
+
+### Browser
+
+Chromium, 412 × 892 (hell, dunkel), 360 × 640, 360 × 780 mit 200 % Schrift, 320 × 640 mit vergrößerten Textabständen
+(WCAG 1.4.12). Tippflächen überall mindestens 44 px, keine Konsolenfehler. axe-core: einziger Treffer ist wie bisher
+eine Zeile, die gerade halb unter der Navigation liegt.

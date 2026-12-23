@@ -70,7 +70,7 @@ export function buildDayQueue<C extends SchedCard>(input: DayQueueInput<C>): { c
   const { ordered, mode } = orderForToday(input);
   // Re-entry keeps its own order (§3.5); otherwise one card per note comes first.
   const picked = (mode === 'reentry' ? ordered : siblingsLast(ordered)).slice(0, Math.max(0, input.limit));
-  return { cards: layoutSession(picked, input.now, { warmup: mode !== 'reentry' }), mode };
+  return { cards: layoutSession(picked, input.now, { warmup: mode !== 'reentry', keepOrder: mode === 'reentry' }), mode };
 }
 
 /* ---------- §3.7 Extra rounds ---------- */

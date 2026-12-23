@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildFullRound } from '../queue';
 import { importance } from '../priority';
 import { rate, Rating, retrievability } from '../scheduler';
+import { MIX_GROUP } from '../session';
 import { addMs } from '../time';
 import { newCard, reviewCard, T0 } from './helpers';
 
@@ -22,12 +23,13 @@ describe('Alle durchgehen (§10)', () => {
     expect(ids.sort()).toEqual(cards.filter((c) => !c.suspended).map((c) => c.id).sort());
   });
 
-  it('goes from shaky to safe after the warm-up', () => {
-    const r = buildFullRound({ cards: deck(), now: T0 })
-      .filter((c) => c.id !== 'neu')
-      .map((c) => retrievability(c.fsrs, T0));
+  it('goes from shaky to safe after the warm-up, group by group', () => {
+    const cards = Array.from({ length: 42 }, (_, i) => reviewCard(`r${i}`, { stability: 5 + i * 7, ago: 1 + (i % 4) }));
+    const r = buildFullRound({ cards, now: T0 }).map((c) => retrievability(c.fsrs, T0));
     const core = r.slice(2);
-    expect(core).toEqual([...core].sort((a, b) => a - b));
+    for (let i = MIX_GROUP; i < core.length; i += MIX_GROUP) {
+      expect(Math.max(...core.slice(i - MIX_GROUP, i))).toBeLessThanOrEqual(Math.min(...core.slice(i, i + MIX_GROUP)));
+    }
     expect(Math.min(...r.slice(0, 2))).toBeGreaterThanOrEqual(Math.max(...core));
   });
 

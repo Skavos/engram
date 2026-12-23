@@ -155,7 +155,7 @@ Mit dem Nutzer abgestimmt; Prüfergebnisse in [`UX-PRUEFUNG.md`](UX-PRUEFUNG.md)
 | Kandidat | Umsetzung | Prinzip |
 |---|---|---|
 | 1. Wenn-dann-Plan | Nach der ersten Session einmal „Wann passt dein Sprint am besten?“ (Nach dem Frühstück · In der Bahn · Nach der Vorlesung · Abends · eigener Moment). Danach steht auf der Startseite ruhig „In der Bahn: ein Sprint“. Änderbar unter Einstellungen → Dein Lernmoment. Nie wieder gefragt. | Gollwitzer & Sheeran 2006; Fogg (Auslöser) |
-| 2. Kalibrierung sichtbar | Einstellungen → Erweitert → **Lernbilanz** (letzte 4 Wochen): „Tatsächlich gewusst 88 % · Ziel 90 %“ (ab 30 Wiederholungen), Lerntage pro Woche, Minuten pro Lerntag vs. Ziel, Anteil hakender Karten – je eine ruhige Zeile, keine Wertung. | SDT (Kompetenz), Flüssigkeits-Illusion, §7-Kennzahlen |
+| 2. Kalibrierung sichtbar | Einstellungen → Erweitert → **Lernbilanz** (letzte 4 Wochen): „Tatsächlich gewusst 88 %, erwartet 90 %“ (ab 30 Wiederholungen; seit 23. Dezember mit dem verglichen, was FSRS für genau diese Wiederholungen erwartet), Lerntage pro Woche, Minuten pro Lerntag vs. Ziel, Anteil hakender Karten – je eine ruhige Zeile, keine Wertung. | SDT (Kompetenz), Flüssigkeits-Illusion, §7-Kennzahlen |
 | 4. Wochenanfang als Neustart | Wochenrhythmus zählt die **Kalenderwoche** (Mo–So, Lerntage ab 4:00) statt der letzten 7 Tage: jeden Montag frisch, innerhalb der Woche steigt die Zahl auf 5 zu. Kommende Tage sind nur blass umrandet, nicht „verpasst“. Ohne Extra-Text – der strukturelle Neustart wirkt, Wortspiele kaum. | Dai, Milkman & Riis 2014; Zielgradient |
 | Rückkehr belohnen | Erste Session nach ≥ 3 Tagen Pause endet mit „Schön, dass du wieder da bist.“ | Milkman et al. 2021 |
 
@@ -193,6 +193,13 @@ Je öfter, desto näher am Daumen; je seltener, desto leiser. Die Häufigkeiten 
   (Latimier et al. 2021). → Bestätigt FSRS und Abrufen; keine Änderung.
 - **Kurze Pausen (≤ 10 Min.):** etwas mehr Energie (d = 0,36) und weniger Müdigkeit (d = 0,35), aber kein
   gesicherter Leistungsgewinn (Albulescu et al. 2022). → Blockende bleibt ein Angebot, keine Pflichtpause.
+- **Wechselnder Zusammenhang beim Abruf** (Smith & Handy 2014; PNAS 2024 zu wechselnden Hinweisen): beim Üben schwerer,
+  später besser behalten. Das Anki-Handbuch warnt: Kommt Stoff immer in derselben Reihenfolge, errät man die Antwort
+  leichter aus dem Zusammenhang und behält sie schlechter. Direkt für Karteikarten-Apps ist es kaum untersucht. → Abfolge wechselt.
+- **Erklärung statt nur richtiger Antwort** (Butler, Godbole & Marsh 2013): bei denselben Fragen gleich gut, bei neuen
+  Anwendungsfragen besser. → Nach einem Fehler ist die Erklärung offen.
+- **Mehrmals am selben Tag** (Rawson et al. 2018): Dreimal statt einmal gewusst hilft nach einer Woche, der Vorsprung
+  verschwindet aber nach drei weiteren Lerntagen. → Einmal gewusst reicht für heute, der nächste Abruf kommt an einem anderen Tag.
 - **Anstrengung wird als schlechtes Lernen missdeutet** (Kirk-Johnson et al. 2019). → Kein Zusatztext im Sprint;
   ehrlicher Fortschritt steht auf dem Abschluss-Screen.
 
@@ -240,7 +247,7 @@ zufriedenstellend. Für eine Lern-App zusätzlich: **lernt man wirklich mehr** u
 
 | Kennzahl | Gut, wenn | Warum |
 |---|---|---|
-| **Tatsächliche Trefferquote** fälliger Karten | ≈ Ziel (0,9) ± 0,03 | Sonst ist das Modell schlecht kalibriert (zu leicht/zu schwer) |
+| **Tatsächliche Trefferquote** | ≈ erwartete ± 0,03 (für fällige Karten: 0,9) | Sonst ist das Modell schlecht kalibriert (zu leicht/zu schwer) |
 | **Log-Loss / Kalibrierung** des FSRS-Modells | sinkt nach dem Nachjustieren | Sagt das eigene Vergessen voraus |
 | **Lerntage pro Woche** | ≥ 5 von 7 über Wochen stabil | Gewohnheit statt Kraftakt |
 | **Minuten pro Tag vs. Ziel** | nahe am Ziel, selten weit drüber | Überziehen → Ermüdung, später Abbruch |
@@ -253,6 +260,7 @@ Mindestens 3 Personen, die Recall nicht kennen, die Kernaufgaben 1–4 machen la
 
 ## Quellen (Auswahl)
 
+Butler, Godbole & Marsh 2013 · Rawson et al. 2018 · Smith & Handy 2014 ·
 Albulescu et al. 2022 · Kirk-Johnson et al. 2019 · Latimier et al. 2021 · Mawson & Kang 2025 ·
 Murray, Horner & Göbel 2025 ·
 Bailey & Wolfson 2009 · Biwer et al. 2023 · Bjork 1994 · Brooke 1996 · Butler & Roediger 2008 ·

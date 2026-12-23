@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Rating, type Grade } from 'ts-fsrs';
-import { createSession, currentCardId, isFinished, layoutSession, MAX_SEEN, recordAnswer, RELEARN_GAP, resumeSession, roundProgress, skipCurrent, wrapUp, type SessionState } from '../session';
+import { createSession, currentCardId, isFinished, layoutSession, MAX_SEEN, MIX_GROUP, mixNearby, recordAnswer, RELEARN_GAP, resumeSession, roundProgress, skipCurrent, wrapUp, type SessionState } from '../session';
 import { retrievability } from '../scheduler';
 import type { SchedCard } from '../types';
 import { newCard, reviewCard, T0 } from './helpers';
@@ -186,5 +186,30 @@ describe('wrapUp (Zeit um)', () => {
     expect(currentCardId(s)).toBe('a');
     s = recordAnswer(s, 'a', Rating.Good);
     expect(isFinished(s)).toBe(true);
+  });
+});
+
+describe('mixed order (§10)', () => {
+  const cards = Array.from({ length: 35 }, (_, i) => reviewCard(`c${i}`, { stability: 10, ago: 10 }));
+  const ids = (list: { id: string }[]) => list.map((c) => c.id);
+  const after = (list: string[]) => new Set(list.slice(1).map((id, i) => `${list[i]}>${id}`));
+
+  it('stays the same until it is learned, then the neighbours are others', () => {
+    const first = ids(mixNearby(cards));
+    expect(ids(mixNearby(cards))).toEqual(first);
+    const learned = cards.map((c) => ({ ...c, fsrs: { ...c.fsrs, reps: c.fsrs.reps + 1 } }));
+    const second = after(ids(mixNearby(learned)));
+    expect([...after(first)].filter((pair) => second.has(pair)).length).toBeLessThan(8);
+  });
+
+  it('what matters most still comes first', () => {
+    const mixed = ids(mixNearby(cards));
+    for (let i = 0; i < cards.length; i += MIX_GROUP) {
+      expect(new Set(mixed.slice(i, i + MIX_GROUP))).toEqual(new Set(ids(cards.slice(i, i + MIX_GROUP))));
+    }
+  });
+
+  it('the gentle start after a pause keeps its order', () => {
+    expect(ids(layoutSession(cards, T0, { warmup: false, keepOrder: true }))).toEqual(ids(cards));
   });
 });

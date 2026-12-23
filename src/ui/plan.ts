@@ -62,7 +62,7 @@ export interface DayContext {
   timeLeftMs: number;
   newAllowed: number;
   reentry: boolean;
-  /** Cards rated Good/Easy today – excluded from extra rounds. */
+  /** Cards whose last answer today was Good/Easy – they are done for today, except right before an exam. */
   goodToday: Set<string>;
   /** Accepted in „Prüfen“ today. */
   checked: CheckedCard[];
@@ -89,9 +89,13 @@ export async function loadDayContext(now = new Date()): Promise<DayContext> {
   const cpm = cardsPerMinute(durations);
   const goal = dailyGoal(settings.dailyMinutes, cpm);
   const newToday = logsToday.filter((l) => l.state === State.New).length;
-  const goodToday = new Set(
-    logsToday.filter((l) => l.rating === Rating.Good || l.rating === Rating.Easy).map((l) => l.cardId),
+  const lastToday = new Map(
+    logsToday
+      .filter((l) => l.rating !== Rating.Manual)
+      .sort((a, b) => a.review.getTime() - b.review.getTime())
+      .map((l) => [l.cardId, l.rating] as const),
   );
+  const goodToday = new Set([...lastToday].filter(([, r]) => r === Rating.Good || r === Rating.Easy).map(([id]) => id));
   // Re-entry is decided by the pause *before* today's first review.
   const firstToday = logsToday.reduce<Date | undefined>(
     (min, l) => (!min || l.review < min ? l.review : min),
@@ -157,8 +161,11 @@ export function goalQueue(ctx: DayContext, deck: Deck, max?: number): { cards: C
   const limit = ctx.timeLeftMs === 0 ? 0 : (max ?? cardsForBudget(goalBudget(ctx), ctx.cpm));
   // At most half: what is due must not wait because of a big import.
   const first = checkedFirst(ctx, deck, Math.floor(limit / 2));
+  const open = availableCards(ctx, deck);
   const { cards, mode } = buildDayQueue({
-    cards: without(availableCards(ctx, deck), first),
+    // A card known today waits for another day: ten minutes later it adds next to nothing, and a day
+    // that was „geschafft“ would start over with the same cards.
+    cards: without(inFinalSprint(deck, ctx.now) ? open : open.filter((c) => !ctx.goodToday.has(c.id)), first),
     now: ctx.now,
     exam: deckExam(deck, ctx.now),
     reentry: ctx.reentry,

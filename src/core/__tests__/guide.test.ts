@@ -25,9 +25,12 @@ describe('Lernbilanz', () => {
     rating,
     state,
     durationMs,
+    // Planned for 90 %: as many days since the review before as the memory was stable.
+    due: addMs(addDays(T0, day - 5), 60_000),
+    stability: 5,
   });
 
-  it('compares the real recall of reviews with the target', () => {
+  it('compares the real recall of reviews with what was expected of them', () => {
     const logs = [
       ...Array.from({ length: 45 }, (_, i) => log(i % 20, Rating.Good)),
       ...Array.from({ length: 5 }, (_, i) => log(i, Rating.Again)),
@@ -38,8 +41,22 @@ describe('Lernbilanz', () => {
     expect(b.recall?.n).toBe(50);
     expect(b.recall?.rate).toBeCloseTo(0.9, 6);
     expect(b.recall?.verdict).toBe('ok');
-    expect(recallVerdict(0.8)).toBe('low');
-    expect(recallVerdict(0.97)).toBe('high');
+    expect(b.recall?.expected).toBeCloseTo(0.9, 3);
+    expect(recallVerdict(0.8, 0.9)).toBe('low');
+    expect(recallVerdict(0.97, 0.9)).toBe('high');
+  });
+
+  it('going through a whole deck early does not make the intervals look too short', () => {
+    const early = Array.from({ length: 98 }, (_, i) => ({ ...log(i % 20, i % 49 ? Rating.Good : Rating.Again), stability: 40 }));
+    const b = learningBalance(early, [], now, 8);
+    expect(b.recall?.rate).toBeGreaterThan(0.97);
+    expect(b.recall?.verdict).toBe('ok');
+  });
+
+  it('leaves out repeats on the same day and reviews from Anki, which come without a stability', () => {
+    const sameDay = Array.from({ length: 40 }, () => ({ ...log(3, Rating.Good), due: addDays(T0, 3) }));
+    const anki = Array.from({ length: 40 }, () => ({ ...log(3, Rating.Good), stability: 0 }));
+    expect(learningBalance([...sameDay, ...anki], [], now, 8).recall).toBeNull();
   });
 
   it('stays quiet with too few reviews', () => {

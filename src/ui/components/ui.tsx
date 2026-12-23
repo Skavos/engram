@@ -15,7 +15,7 @@ type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { children: ReactNode 
 type SizedProps = BtnProps & { big?: boolean };
 
 const base =
-  'inline-flex items-center justify-center gap-2 rounded-xl px-6 text-base font-semibold transition-[opacity,background-color,transform] duration-200 ease-out active:scale-[0.98] disabled:cursor-default disabled:opacity-50 disabled:active:scale-100';
+  'inline-flex items-center justify-center gap-2 rounded-xl px-[24px] text-base font-semibold text-balance wrap-anywhere transition-[opacity,background-color,transform] duration-200 ease-out active:scale-[0.98] disabled:cursor-default disabled:opacity-50 disabled:active:scale-100';
 
 /** The one prominent action of a screen. */
 const h = (big?: boolean) => (big ? 'min-h-14' : 'min-h-12');
@@ -30,10 +30,10 @@ export function SecondaryButton({ className = '', big, ...p }: SizedProps) {
   return <button type="button" {...p} className={`${base} ${h(big)} border border-line bg-surface text-ink ${className}`} />;
 }
 
-/** „Noch nicht“ and „Gewusst“: two honest answers of equal weight, told apart by colour and place. */
+/** „Noch nicht“ and „Gewusst“: two honest answers of equal weight, told apart by colour and place. One word stays on one line, also with a very large system font. */
 export function GradeButton({ grade, className = '', ...p }: BtnProps & { grade: 'again' | 'good' }) {
   const look = grade === 'again' ? 'border-again-line bg-again' : 'border-good-line bg-good';
-  return <button type="button" {...p} className={`${base} ${h(true)} border text-ink ${look} ${className}`} />;
+  return <button type="button" {...p} className={`${base} ${h(true)} border !px-[8px] !text-[min(1rem,6.5vw)] text-ink ${look} ${className}`} />;
 }
 
 /** Way out / less important alternative. */

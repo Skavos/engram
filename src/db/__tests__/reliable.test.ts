@@ -116,6 +116,34 @@ describe('backup', () => {
   });
 });
 
+describe('known today is done for today', () => {
+  const learn = async (exam?: string) => {
+    const deck = await createDeck('Bio', 'theorie', exam);
+    const ids: string[] = [];
+    for (let i = 0; i < 5; i++) ids.push((await createCard({ deckId: deck.id, front: `f${i}`, back: 'b', weight: 1 }, at(1, 9, i))).id);
+    for (const [i, id] of ids.entries()) await recordReview(id, Rating.Good, 's', 6000, at(5, 9, i));
+    return ids;
+  };
+
+  it.each([undefined, '2027-02-20'])('„Heute geschafft“ stays, also after the ten-minute step (exam: %s)', async (exam) => {
+    await learn(exam);
+    expect((await loadDashboard(at(5, 9, 30))).goalReached).toBe(true);
+    expect(await nextGoalBlock(at(5, 9, 30))).toBeNull();
+    expect((await nextGoalBlock(at(6, 7)))?.count).toBe(5);
+  });
+
+  it('a card not known the last time comes back', async () => {
+    const ids = await learn();
+    await recordReview(ids[2]!, Rating.Again, 's2', 6000, at(5, 10));
+    expect((await nextGoalBlock(at(5, 11)))?.cards.map((c) => c.id)).toEqual([ids[2]]);
+  });
+
+  it('right before the exam everything shaky may come again', async () => {
+    await learn('2027-01-07');
+    expect((await nextGoalBlock(at(5, 9, 30)))?.count).toBe(5);
+  });
+});
+
 describe('several decks share the minutes', () => {
   const days = (n: number) => dayKey(addDays(at(5, 8), n));
   /** `n` cards of one deck, due on 5 January with this stability or up to `spread` days more. */

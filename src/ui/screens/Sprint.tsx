@@ -217,6 +217,7 @@ export function Sprint({ deckId, kind, topic }: { deckId: string; kind: SessionK
       card={card}
       progress={s.progress}
       fineGrades={s.fineGrades}
+      missed={s.session.failed.includes(card.id)}
       onRate={async (grade, durationMs) => {
         const now = new Date();
         const checked = checkedToday(now);
@@ -276,6 +277,7 @@ function CardView({
   card,
   progress,
   fineGrades,
+  missed,
   resumed,
   onRate,
   onUndo,
@@ -287,6 +289,8 @@ function CardView({
   card: Card;
   progress: number;
   fineGrades: boolean;
+  /** Not known earlier in this round. */
+  missed: boolean;
   /** Back from editing this card: as it was left. */
   resumed?: { revealed: boolean; ms: number };
   onRate: (grade: Grade, durationMs: number) => Promise<void>;
@@ -300,7 +304,8 @@ function CardView({
   const busy = useRef(false);
   const [ready, setReady] = useState(false);
   const [revealed, setRevealed] = useState(resumed?.revealed ?? false);
-  const [details, setDetails] = useState(false);
+  // After a miss the explanation helps most, so it does not wait for a tap.
+  const [details, setDetails] = useState(missed);
 
   useEffect(() => {
     const t = window.setTimeout(() => setReady(true), REVEAL_DELAY_MS);

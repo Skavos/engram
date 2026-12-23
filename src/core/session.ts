@@ -1,4 +1,5 @@
 import { isNew, isShortTerm, retrievability, Rating, type Grade } from './scheduler';
+import { createRng } from './rng';
 import { spaceSiblings } from './siblings';
 import type { SchedCard } from './types';
 
@@ -54,6 +55,29 @@ export function spreadTopics<C extends Pick<SchedCard, 'topic'>>(cards: readonly
   return out;
 }
 
+/** Cards change places only within groups of this size, so what matters most still comes first. */
+export const MIX_GROUP = 10;
+
+/** A place that changes with every review of the card, but not between looking at the plan and starting it. */
+function place(c: Pick<SchedCard, 'id' | 'fsrs'>): number {
+  let h = 2166136261;
+  for (const ch of `${c.fsrs.reps}:${c.id}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  return createRng(h)();
+}
+
+/**
+ * Cards learned together are due together and would come back in the same order every time. Then the
+ * card before gives the next one away, and what is recalled is the sequence, not the answer.
+ */
+export function mixNearby<C extends Pick<SchedCard, 'id' | 'fsrs'>>(cards: readonly C[]): C[] {
+  const out: C[] = [];
+  for (let i = 0; i < cards.length; i += MIX_GROUP) {
+    const group = cards.slice(i, i + MIX_GROUP).map((c) => ({ c, at: place(c) }));
+    out.push(...group.sort((a, b) => a.at - b.at).map((x) => x.c));
+  }
+  return out;
+}
+
 /** Spread `units` evenly between `base` items. */
 function interleave<T>(base: readonly T[], units: readonly T[][]): T[] {
   if (units.length === 0) return base.slice();
@@ -72,6 +96,8 @@ function interleave<T>(base: readonly T[], units: readonly T[][]): T[] {
 export interface LayoutOptions {
   /** Pull 1–2 safe cards to the front. Off for re-entry (has its own warm-up) and extra rounds. */
   warmup: boolean;
+  /** Keep the reviews exactly as given: the gentle start after a pause (§3.5). */
+  keepOrder?: boolean;
 }
 
 /**
@@ -94,7 +120,8 @@ export function layoutSession<C extends SchedCard>(ordered: readonly C[], now: D
     warm.push(...safe);
     rest = rest.filter((c) => !ids.has(c.id));
   }
-  const reviews = rest.filter((c) => !isNew(c.fsrs));
+  const known = rest.filter((c) => !isNew(c.fsrs));
+  const reviews = opts.keepOrder ? known : mixNearby(known);
   const news = rest.filter((c) => isNew(c.fsrs));
   const { blocks, rest: looseNew } = topicBlocks(news);
   const units = [...blocks, ...spreadTopics(looseNew).map((c) => [c])];

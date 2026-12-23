@@ -1,24 +1,26 @@
 import { activeTime } from './goal';
-import { isNew, Rating, REQUEST_RETENTION, State } from './scheduler';
-import { addDays, learningDayKey, learningDayStart, learningDaysBetween } from './time';
+import { isNew, Rating, scheduler, State } from './scheduler';
+import { addDays, DAY_MS, learningDayKey, learningDayStart, learningDaysBetween } from './time';
 import type { Card, ReviewLogEntry } from './types';
 
 /**
  * „Lernbilanz“ (UX-Leitfaden §7): a few honest numbers from the own review log, all local.
  * They show competence (self-determination theory) and expose the fluency illusion: how often
- * is a due card really recalled – compared with what FSRS aims for?
+ * is a card really recalled – compared with what FSRS expected for exactly these reviews? Not compared
+ * with the goal of 90 %: that only holds for cards that were due, and going through a whole deck
+ * would look like „too easy“ no matter how well the intervals fit.
  */
 export const BALANCE_DAYS = 28;
 /** Below this many reviews the recall rate is mostly noise. */
 export const MIN_RECALL_SAMPLES = 30;
-/** Recall within target ± this counts as well calibrated. */
+/** Recall within the expected rate ± this counts as well calibrated. */
 export const RECALL_TOLERANCE = 0.03;
 
 export type RecallVerdict = 'low' | 'ok' | 'high';
 
 export interface LearningBalance {
-  /** Recall on reviews of learned cards (state Review), last 4 weeks. */
-  recall: { rate: number; n: number; target: number; verdict: RecallVerdict } | null;
+  /** Recall on reviews of learned cards (state Review) after at least a day, last 4 weeks. */
+  recall: { rate: number; n: number; expected: number; verdict: RecallVerdict } | null;
   /** Learning days per week, averaged over the weeks the log covers (max 4). Null under a week. */
   daysPerWeek: number | null;
   /** Mean learning minutes per learning day. */
@@ -27,14 +29,17 @@ export interface LearningBalance {
   leechShare: number | null;
 }
 
-type BalanceLog = Pick<ReviewLogEntry, 'review' | 'rating' | 'state' | 'durationMs'>;
+type BalanceLog = Pick<ReviewLogEntry, 'review' | 'rating' | 'state' | 'durationMs' | 'due' | 'stability'>;
 type BalanceCard = Pick<Card, 'id' | 'fsrs' | 'suspended'>;
 
-export function recallVerdict(rate: number, target = REQUEST_RETENTION): RecallVerdict {
-  if (rate < target - RECALL_TOLERANCE) return 'low';
-  if (rate > target + RECALL_TOLERANCE) return 'high';
+export function recallVerdict(rate: number, expected: number): RecallVerdict {
+  if (rate < expected - RECALL_TOLERANCE) return 'low';
+  if (rate > expected + RECALL_TOLERANCE) return 'high';
   return 'ok';
 }
+
+/** Days since the review before; ts-fsrs keeps that date in `due`. */
+const gapDays = (l: BalanceLog) => (l.review.getTime() - new Date(l.due).getTime()) / DAY_MS;
 
 export function learningBalance(
   logs: readonly BalanceLog[],
@@ -46,17 +51,11 @@ export function learningBalance(
   const since = learningDayStart(addDays(now, -(BALANCE_DAYS - 1)));
   const recent = logs.filter((l) => l.review >= since && l.review <= now && (l.rating !== Rating.Manual || !!l.durationMs));
 
-  const reviews = recent.filter((l) => l.state === State.Review && l.rating !== Rating.Manual);
-  const recalled = reviews.filter((l) => l.rating !== Rating.Again).length;
-  const recall =
-    reviews.length >= MIN_RECALL_SAMPLES
-      ? {
-          rate: recalled / reviews.length,
-          n: reviews.length,
-          target: REQUEST_RETENTION,
-          verdict: recallVerdict(recalled / reviews.length),
-        }
-      : null;
+  // Reviews from Anki come without the stability they were planned with, so they say nothing here.
+  const reviews = recent.filter((l) => l.state === State.Review && l.rating !== Rating.Manual && l.stability > 0 && Math.round(gapDays(l)) >= 1);
+  const rate = reviews.filter((l) => l.rating !== Rating.Again).length / reviews.length;
+  const expected = reviews.reduce((sum, l) => sum + scheduler.forgetting_curve(gapDays(l), l.stability), 0) / reviews.length;
+  const recall = reviews.length >= MIN_RECALL_SAMPLES ? { rate, n: reviews.length, expected, verdict: recallVerdict(rate, expected) } : null;
 
   const byDay = new Map<string, Array<number | undefined>>();
   for (const l of recent) {
