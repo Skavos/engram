@@ -1,27 +1,34 @@
-# Recall: Entscheidungen und Gründe
+# Entscheidungen und Gründe
 
-Was mit dem Nutzer abgestimmt wurde, warum es so ist und was ausprobiert und verworfen wurde. Die Regeln in Kurzform stehen
-in [`CLAUDE.md`](../CLAUDE.md); widersprechen sich beide, gilt `CLAUDE.md`. Zahlen in Klammern wie „(3.4)“ meinen deren Abschnitte.
+Was mit dem Nutzer abgestimmt wurde, warum es so ist und was ausprobiert und verworfen wurde. Die Regeln in Kurzform stehen in [`AGENTS.md`](../AGENTS.md); widersprechen sich beide, gilt `AGENTS.md`. Zahlen in Klammern wie „(3.4)“ meinen deren Abschnitte.
 
 - **Vor einer Änderung** den Abschnitt zum Bereich lesen. Nichts davon ohne Rückfrage zurückdrehen.
-- **Nach einer Änderung** hier kurz eintragen: was, warum, was verworfen wurde. In `CLAUDE.md` ändert sich nur etwas, wenn sich eine Regel ändert.
-- Im Code verweisen „§10“ und „§8 Phase 3“ auf diese Datei.
+- **Nach einer Änderung** hier eintragen: was, warum, was verworfen wurde. Den alten Satz ersetzen, keinen zweiten anhängen.
+- Im Code verweist „§10“ auf diese Datei. „Sprint“ und „Import“ sind Namen aus dem Code, in der Oberfläche heißt es „Runde“ und „Erstellen“.
+
+Inhalt: Lernplan und Bewertung, Karten erstellen und prüfen, Oberfläche, Texte und Wörter, Daten und Technik, Geprüft und verworfen.
 
 ## Lernplan und Bewertung
 
-- Endspurt vor Klausuren (3.3, Ausnahme zu 3.7)
-- Sprint-Blöcke à ≈ 5 Min. (3.4)
-- Lerntag beginnt um 4:00 (2)
-- R mit echter Zeit über `forgetting_curve` statt `get_retrievability` (3.3)
+### Tagesziel und Reihenfolge der Fächer
+
 - Echte Minuten (3.4): Das Tagesziel ist Lernzeit, nicht geschätzte Kartenzahl. Gezählt wird nur sichtbare Zeit, pro Karte höchstens 90 s. Ein Block dauert 5 Min. (oder den Rest) und endet nach der Karte, mit der die Zeit um ist, offene „Noch nicht“-Karten noch eingerechnet (3.6). Das Tempo ist der Mittelwert, nicht der Median.
 - Welches Fach als Nächstes (3.3/3.4, auf Wunsch geprüft, Dez. 2026, `byBenefit` in `plan.ts`): Vorn steht das Fach, dessen nächste Runde am meisten Abruf für seinen Klausurtag bringt (derselbe `gain` wie innerhalb eines Fachs), ohne Klausur für in 30 Tagen. Startseite, „Weiter“ und „Etwa N Karten“ nutzen dieselbe Reihenfolge. Vorher zählte nur das Datum, und „Weiter“ blieb im selben Fach: Bei gleichem Klausurtag bekam ein Fach fast die ganze Zeit. Simulation über 40 Tage mit 15 Min. am Tag und vielen neuen Karten: 97 und 79 % vorher, jetzt beide 94 %. Im Endspurt geht die Klausur vor; ein Fach, dessen Klausur vorbei ist, kommt zuletzt.
   - Ebenfalls simuliert und nicht gebaut, weil es nichts bringt: Obergrenze für neue Karten vor Klausuren, fester Wechsel zwischen den Fächern. Fällige Karten werden nicht zusätzlich nach Themen gemischt: Bei Texten und Wörtern ist der Nutzen nicht belegt (Brunmair & Richter 2019).
 - Gewicht abgeschwächt (3.3/3.5, auf Wunsch): „Normal“ / „Wichtig“ / „Sehr wichtig“ zählen 1 / 1,5 / 2 statt 1 / 2 / 3 (`importance` in `core/priority.ts`), in Reihenfolge und angezeigtem Klausur-Abruf gleich. Grund: In der Simulation (177 Karten, knappe Zeit) kamen sehr wichtige Karten zwei- bis viermal so oft; die normalen verloren mehr Abruf, als die wichtigen gewannen. Die Regel „Gewicht 3 spätestens 5 Tage vorher“ bleibt.
+
+### Bewerten und Wiederkommen
+
 - Bewertung (3.2): Standard sind nur „Noch nicht“ / „Gewusst“; „Mühsam gewusst“ / „Sofort gewusst“ lassen sich unter Einstellungen → Erweitert einschalten. Grund: FSRS kommt mit Bestanden/Nicht bestanden fast gleich gut aus, „Mühsam“ wird oft statt „Noch nicht“ gedrückt, und es ist eine Entscheidung weniger pro Karte.
   - Die beiden Knöpfe wiegen gleich viel (auf Wunsch): gleiche Größe und Helligkeit, „Noch nicht“ rötlich, „Gewusst“ grünlich (`GradeButton`, gleiches Gewicht per Test). Vorher war nur „Gewusst“ gefüllt und zog den Daumen an; wer zu oft „Gewusst“ tippt, verfälscht die Abstände. Rot gibt es nur an diesem Knopf, nie an Karten, Zahlen oder Texten.
 - In-Session-Relearning (3.6): Eine Karte mit „Noch nicht“ kommt nach 5 anderen Karten wieder, bis sie einmal gewusst ist (höchstens 4× pro Session), auch wenn die 5 Minuten schon um sind (auf Wunsch, `wrapUp`): Dann kommen nur noch diese Karten. Vorher kam bei Zeitablauf nur eine zurück; bei einem Viertel neuer Karten blieb in 6 von 10 Runden mindestens eine offen. Kostet im Schnitt eine Karte mehr je Runde. Das Ende auf einer zuvor falschen Karte bleibt.
   - Einmal gewusst genügt, zweimal bringt nichts (auf Wunsch geprüft): Dreimal statt einmal pro Tag hilft nach einer Woche, der Vorsprung ist nach drei weiteren Lerntagen weg (Rawson et al. 2018); einmal an drei Tagen schlägt dreimal an einem (68 zu 26 %). Anki verlangt bei neuen Karten zweimal (Lernschritte 1 und 10 Min.), bei vergessenen einmal.
 - Geschwisterkarten (3.6/3.7): Karten aus demselben Satz oder Bild (`noteId?` bzw. Anki-Notiz) verraten sich gegenseitig die Lösung. Eine Session nimmt deshalb zuerst eine Karte je Notiz und hält Geschwister ≥ 5 Karten auseinander, wo möglich; auf einen anderen Tag verschoben wird nichts. Gilt vor der Regel „3 Karten desselben Themas am Stück“.
+- Letzte Antwort zurücknehmen (3.6, `src/ui/lastStep.ts`, `undoAnswer`): Pfeil neben ⋯, auch auf dem Abschluss, beliebig viele Schritte innerhalb der Runde, auch für „Karte aussetzen“. Lernstand, Verlauf, Minuten und Fortschritt sind danach wie vorher, die Karte liegt aufgedeckt da. Grund: Ein Vertipper verfälschte sonst den Abstand für Wochen.
+- Karte in der Runde bearbeiten (3.4, auf Wunsch, `src/ui/paused.ts`): Speichern, Zurück und Löschen führen in dieselbe Runde zurück, mit Fortschritt, Zeit und offener Antwort. Gelöschte, ausgesetzte oder verschobene Karten fallen aus der Runde. Wer woanders hingeht, beendet sie.
+
+### Runden und klares Ende
+
 - Alle durchgehen (3.7, auf Wunsch): Im Fach steht immer „Alle N durchgehen“ (Session-Art `all`, `buildFullRound`): jede aktive Karte einmal, die unsichersten zuerst, egal ob fällig oder schon sicher. Der Plan schlägt vor, der Nutzer entscheidet. Unterbrechen geht jederzeit; der Rest der Runde bleibt bis zum Ende des Lerntags (`src/ui/round.ts`). Ab 2 Tage vor der Klausur bietet auch die Startseite es an, und das Fach verschwindet dort nicht mehr, nur weil laut Modell alles sitzt.
 - Klares Ende und klares Extra (3.4/3.7/5, auf Wunsch, Dez. 2026, `DayGoal`): Startseite und Abschluss zeigen dieselben drei Zeilen: „Empfohlen: noch 10 Min.“, ein Balken, „Etwa 40 Karten, davon 3 neu“. Danach „15 Min. gelernt“ und „Alles Weitere ist extra.“, später „davon 5 extra“. Grund: Der Rest des Tagesziels wurde berechnet, stand aber nirgends; man wusste nicht, wann Schluss ist. Fortschritt zum Ziel zu sehen hilft beim Dranbleiben (Harkin et al. 2016, d = 0,40, meist Gesundheitsziele). Ob mehr oder weniger Zahlen besser motivieren, ist nicht gut belegt; deshalb eine Zahl und ein nächster Schritt.
   - Der Startknopf sieht für die Extra-Runde genauso aus wie sonst, nur das Wort ändert sich: „Extra-Runde starten (3 Min.)“ (auf Wunsch; vorher war er nur umrandet, das wirkte wie abgeraten). Dass das Empfohlene geschafft ist, sagen Überschrift, voller Balken und „Alles Weitere ist extra.“. Auf dem Abschluss bleibt „Fertig für heute“ gefüllt, „Extra-Runde starten“ steht umrandet darunter.
@@ -30,18 +37,25 @@ in [`CLAUDE.md`](../CLAUDE.md); widersprechen sich beide, gilt `CLAUDE.md`. Zahl
   - Empfohlen sind so viele Minuten wie eingestellt, oder weniger, wenn nicht so viel ansteht.
   - Im Fach steht zuerst dieselbe Runde wie auf der Startseite, mit denselben Worten: „Runde starten (5 Min.)“ oder „Extra-Runde starten (3 Min.)“, darunter „Alle N durchgehen (1,5 Std.)“.
   - Die Minuten der nächsten Runde stehen auf dem Startknopf („Runde starten (3 Min.)“) statt als eigene Zeile darüber: eine Angabe weniger, und sie steht dort, wo man entscheidet.
-- Eigene FSRS-Parameter (3.1): unter Einstellungen → Erweitert lassen sich in Anki optimierte Parameter (17/19/21 Werte, auf FSRS-6 migriert) übernehmen; ohne sie gelten die Defaults. Grund: auf über 1000 eigenen Wiederholungen angepasst ist genauer als der Durchschnitt. Kein Fitting in der App.
-- Automatisches Nachjustieren (3.1, statt „Später: Parameter-Fitting“, auf Wunsch): ab 1000 eigenen Bewertungen, höchstens alle 30 Tage und nach ≥ 200 neuen, passt der offizielle FSRS-Optimierer (`@open-spaced-repetition/binding-wasm32-wasip1`, Single-Thread-WASI, läuft ohne Cross-Origin-Isolation) die Parameter still im Hintergrund an – im Worker, frühestens nach 20 s auf einer ruhigen Seite, nie im Sprint; der Optimierer wird nur dann geladen und nicht vorab gecacht. Neue Werte ersetzen die bisherigen (Anki oder Standard) nur, wenn sie das eigene Vergessen besser vorhersagen (niedrigerer Log-Loss). Status unter Einstellungen → Erweitert.
-- Letzte Antwort zurücknehmen (3.6, `src/ui/lastStep.ts`, `undoAnswer`): Pfeil neben ⋯, auch auf dem Abschluss, beliebig viele Schritte innerhalb der Runde, auch für „Karte aussetzen“. Lernstand, Verlauf, Minuten und Fortschritt sind danach wie vorher, die Karte liegt aufgedeckt da. Grund: Ein Vertipper verfälschte sonst den Abstand für Wochen.
-- Karte in der Runde bearbeiten (3.4, auf Wunsch, `src/ui/paused.ts`): Speichern, Zurück und Löschen führen in dieselbe Runde zurück, mit Fortschritt, Zeit und offener Antwort. Gelöschte, ausgesetzte oder verschobene Karten fallen aus der Runde. Wer woanders hingeht, beendet sie.
-- Abgleich mit einer Recherche zu Lern-Apps (3/5, auf Wunsch, Dez. 2026; alle 15 Prüfpunkte mit Zahlen in `docs/UX-PRUEFUNG.md`):
+
+### FSRS
+
+- R mit echter Zeit über `forgetting_curve` statt `get_retrievability` (3.3)
+- Eigene FSRS-Parameter (3.1): unter Einstellungen → Erweitert lassen sich in Anki optimierte Parameter (17/19/21 Werte, auf FSRS-6 migriert) übernehmen; ohne sie gelten die Defaults. Grund: auf über 1000 eigenen Wiederholungen angepasst ist genauer als der Durchschnitt.
+- Automatisches Nachjustieren (3.1, auf Wunsch): ab 1000 eigenen Bewertungen, höchstens alle 30 Tage und nach ≥ 200 neuen, passt der offizielle FSRS-Optimierer (`@open-spaced-repetition/binding-wasm32-wasip1`, Single-Thread-WASI, läuft ohne Cross-Origin-Isolation) die Parameter still im Hintergrund an – im Worker, frühestens nach 20 s auf einer ruhigen Seite, nie im Sprint; der Optimierer wird nur dann geladen und nicht vorab gecacht. Neue Werte ersetzen die bisherigen (Anki oder Standard) nur, wenn sie das eigene Vergessen besser vorhersagen (niedrigerer Log-Loss). Status unter Einstellungen → Erweitert.
+
+### Abgleich mit einer Recherche zu Lern-Apps
+
+- Abgleich mit einer Recherche zu Lern-Apps (3/5, auf Wunsch, Dez. 2026; alle 15 Prüfpunkte in `docs/UX-PRUEFUNG.md`):
   - Wechselnde Abfolge (`mixNearby`): Fällige Karten tauschen in Zehnergruppen die Plätze, bei jeder Wiederholung neu. Vorher stand bei 17 bis 45 % der Karten dieselbe davor wie beim letzten Mal; dann verrät die Abfolge die Antwort. Die Priorität bleibt, weil nur innerhalb der Gruppe getauscht wird. Der Start nach einer Pause (3.5) behält seine Reihenfolge.
   - Heute gewusst heißt heute fertig (3.4): Was zuletzt mit „Gewusst“ beantwortet wurde, kommt erst an einem anderen Tag wieder, außer im Endspurt und bei „Alle durchgehen“. Vorher machte der 10-Minuten-Schritt von FSRS aus „Heute geschafft.“ nach zehn Minuten wieder „Runde starten“ mit denselben Karten. „Noch nicht“ kommt weiter am selben Tag.
   - Erklärung nach einem Fehler: Kommt eine Karte in derselben Runde wieder, ist ihre Erklärung beim Aufdecken schon offen. Sonst weiter erst per Tipp (5).
   - Lernbilanz: „Tatsächlich gewusst“ steht neben dem, was FSRS für genau diese Wiederholungen erwartet hat, nicht neben 90 %. Wer oft „Alle durchgehen“ nutzt, sah sonst 97 %, obwohl von den fälligen Karten nur 84 % saßen.
-  - Geprüft und nicht gebaut, weil es nichts bringt: eigene FSRS-Werte je Fach, FSRS-7, andere Reihenfolge bei Rückstand, Streuung der Termine, „Sicher/Unsicher“ vor dem Aufdecken, Erklärtexte zum Lernen.
+  - Was dabei geprüft und nicht gebaut wurde, steht am Ende dieser Datei.
 
 ## Karten erstellen und prüfen
+
+### Wege und Prompts
 
 - „Erstellen“ statt „Import“ (4/5, auf Wunsch, `Create.tsx`): Der Reiter umfasst alle Wege zu neuen Karten und beginnt neutral, ohne vorgewähltes Fach: „Aus Skript oder Folien“ oder „Selbst schreiben“, erst danach das Fach. Vom Fach aus steht es schon fest.
   - Beim Prompt lässt sich das Fach nicht mehr wechseln, es steht in der Adresse (`#/import/<Fach>`) und im Prompt. Grund: Nach einem Wechsel stand noch „Kopiert“ da, in der Zwischenablage lag aber der Prompt des alten Fachs.
@@ -50,12 +64,20 @@ in [`CLAUDE.md`](../CLAUDE.md); widersprechen sich beide, gilt `CLAUDE.md`. Zahl
 - Prompts mit Material (4, `core/material.ts`): Die Vorlage bleibt unverändert, dahinter steht, was zählt: Lernziele und Klausuren vor Mitschrift vor Folien vor Skript. Sonst gilt jede Fußnote als Lücke. Eigene Hinweise statt Formular (auf Wunsch): Der Prompt endet mit „Meine Hinweise dazu“, dort tippt oder spricht man weiter, und das geht allen Regeln vor.
 - Import kennt die vorhandenen Karten (4, auf Wunsch, `knownCards`): Der Prompt enthält alle Fragen des Fachs nach Themen und verlangt nur, was fehlt. So geht die zweite Hälfte einer Vorlesung denselben Weg wie die erste.
 - MINT-Fächer bekommen einen Zusatz zur Prompt-Vorlage (Methode erkennen + Lösungsweg); die Vorlage aus 4 selbst bleibt unverändert.
+- „Fehlende Karten finden“ und „Karten verbessern“ stehen auch unter „Erstellen“ (4/5), sobald ein Fach Karten hat; vorher waren sie nur im ⋯-Menü eines Fachs zu finden.
+- Gemini (Phase 3): `Settings.geminiModel?`; das Modell wird aus der Modell-Liste des eigenen Keys gewählt (neuestes Flash zuerst), Key nur im Header `x-goog-api-key`, nicht in der Sicherung.
+
+### Kartenarten
+
 - Kartentypen (Phase 3): `Card.cardType?: 'basic' | 'method' | 'steps'` und `steps?: string[]` (2). Lösungsweg-Karten verdecken nicht nur den letzten Schritt, sondern nach und nach mehr (Backward Fading: verdeckt = min(n−1, 1 + ⌊Erfolge/2⌋)) – lernpsychologisch besser als ein fixer letzter Schritt.
 - Lückentext und Bildverdeckung selbst anlegen (auf Wunsch): „Selbst schreiben“ → Lückentext (Satz tippen, Wörter antippen; je Lücke eine Karte) oder Bild verdecken (Bild wählen, Flächen ziehen; je Fläche eine Karte). Ergebnis sind normale Karten, kein neuer Kartentyp und keine Syntax zum Lernen. Bilder gehen auch in normale Karten (Symbol im Textfeld).
 - Karten schreiben und prüfen auf der Karte (4/5, auf Wunsch): „Neue Karte“ und „Prüfen“ zeigen eine Karteikarte mit Reiter (`IndexCard`) statt eines Formulars. Geschrieben wird auf Linien, nicht in Kästen (`inputClass`, gilt überall). Die Reiter sind die Kartenarten: Frage, Lückentext, Bild, bei MINT auch Methode und Lösungsweg. Wichtigkeit, Notiz, Quelle, Thema und Fach sind Zeilen darunter.
   - Kernbegriff per Stift-Symbol markieren (`core/strong.ts`) statt Hinweis auf `**…**`. Die Vorschau erscheint von selbst unter dem Text, aber nur, wenn er mit Formel oder Markierung anders aussieht; der Schalter „Bearbeiten/Vorschau“ entfällt.
   - Import und „Karten verbessern“ ohne nummerierte Schritte: Der Hauptknopf ist immer der nächste Schritt, erst „Prompt kopieren“, danach „Antwort einfügen“ (`useChat`, einen Tag gemerkt, falls Android die App im Chat beendet). Das Fach steht groß oben, zum Ändern antippen.
   - Prüfen: „Übernehmen als Normal / Wichtig / Sehr wichtig“ oder „Verwerfen“, damit klar ist, dass der Tipp übernimmt.
+
+### Prüfen
+
 - Prüfen (4): Karte lässt sich vor dem Übernehmen korrigieren (⋯ → Karte bearbeiten); die Chat-Antwort wird per Tipp aus der Zwischenablage eingefügt, Textfeld nur als Ausweg.
 - Prüfen in Blöcken (4): 10 Karten je Block, kein Zurück-Pfeil (Ausweg über ⋯ oder die Zurück-Geste). Danach eigene Runden „N geprüfte Karten lernen“ (auf Wunsch, `core/checking.ts`, `src/ui/checked.ts`):
   - Die Runde enthält genau die heute übernommenen Karten, auch umformulierte, ein Fach und höchstens 20 auf einmal, die zuerst geprüften zuerst. Sie sammeln sich über mehrere Blöcke bis zum Ende des Lerntags; „Nächste 10 prüfen“ ist der Hauptknopf, weil Abstand zwischen Lesen und Abrufen mehr bringt.
@@ -66,10 +88,16 @@ in [`CLAUDE.md`](../CLAUDE.md); widersprechen sich beide, gilt `CLAUDE.md`. Zahl
   - Beim Prüfen lässt sich jede Entscheidung des Blocks zurücknehmen (Pfeil oben, nach dem Block als Zeile; `undoDecision`). Ein schneller Doppeltipp übernimmt eine Karte nur einmal.
 - Wichtigkeit vorschlagen (4, auf Wunsch): Import und „Fehlende Karten finden“ schlagen 1/2/3 mit Beleg aus dem Material vor (`DraftCard.weight?`). Beim Prüfen ist dieser Knopf gefüllt, der Beleg steht darüber; alle drei bleiben ein Tipp.
 - Nichts doppelt (4, auf Wunsch, `core/duplicates.ts`): Beim Einfügen fällt weg, was es im Fach schon gibt (gleicher Text bis auf Leerzeichen und Großschreibung). Was noch aufs Prüfen wartet, wird ersetzt, dabei zählt das zuletzt gewählte Fach. „Karten verbessern“ nimmt jede Karte nur einmal und keine, deren Vorschlag noch aufs Prüfen wartet. Bereits doppelte Karten nennt die Fachseite in einer Zeile mit „Entfernen“; die am weitesten gelernte bleibt.
+
+### Themen
+
 - Themen (3.6/4/5, auf Wunsch, `core/topics.ts`): Ein Fach mit mehr als 8 Karten und mindestens zwei Themen zeigt statt der langen Liste Zeilen je Thema: Kartenzahl, „etwa N % abrufbar“ (neue zählen 0), aufgeklappt „Alle N durchgehen“ nur für dieses Thema (`#/sprint/<Fach>/all/<Thema>`, eigener Rundenstand) und die Karten. Reihenfolge wie in der Vorlesung, nicht nach Schwäche. Sprint und Extra-Runde mischen weiter, weil Mischen mehr bringt.
   - In der Zeile steht der Name immer über den Zahlen (`stacked`), damit lange Namen nicht als einzige umbrechen. Gezählt werden wie oben im Fach nur aktive Karten; ausgesetzte stehen in der aufgeklappten Liste hinten.
   - Überthemen, keine Einzelbegriffe. Der Import-Prompt nennt die vorhandenen Themen; andere Schreibweisen, auch Einzahl und Mehrzahl, werden angeglichen (`sameTopic`). Beim Prüfen ist das Thema eine Zeile unter der Karte; ein neues steht dort als „Anwendungsfall, neu“ und lässt sich mit einem Tipp für alle seine Karten auf ein vorhandenes ändern. Deshalb fragt der Import nicht vorher nach „neues oder vorhandenes Thema“.
   - Im Fach: „Thema umbenennen“; der Name eines vorhandenen legt beide zusammen. ⋯ → „Themen aufräumen“ (hieß „Themen zuordnen“) fasst über einen Prompt alle Karten zu höchstens 10 Überthemen zusammen (`enoughTopics`), erst nach Ansehen der neuen Ordnung. Geändert wird nur das Thema. Bei mehr als 15 Themen mit im Schnitt unter 10 Karten, meist aus Anki, steht der Weg dorthin als eine Zeile über der Liste (`tooManyTopics`).
+
+### Vorhandene Karten verbessern
+
 - „Fehlende Karten finden“ (4, auf Wunsch, Fach → ⋯, `core/check.ts`; hieß kurz „Abdeckung prüfen“, das war unklar): Alle Karten und das Material gehen mit fertigem Prompt an ein Sprachmodell. Zurück kommt ein Überblick (Thema, „alles da“/„fehlt zum Teil“/„fehlt ganz“, was laut KI gelesen wurde) und Vorschläge: fehlende Karten (höchstens 30), zwei Karten, die dasselbe fragen (`DraftCard.keeps?`, die weniger gelernte wird ausgesetzt, nicht gelöscht), fachliche Fehler, andere Wichtigkeit. 6.4 gilt: alles einzeln in „Prüfen“.
   - Ausgesetzte, Bild- und noch ungeprüfte Karten gehen mit, sonst meldet das Modell sie als Lücke.
   - Eine neue Wichtigkeit allein lässt die Karte nicht pausieren.
@@ -82,21 +110,24 @@ in [`CLAUDE.md`](../CLAUDE.md); widersprechen sich beide, gilt `CLAUDE.md`. Zahl
   - Umformuliert (ein Eintrag je id): Lernstand, Verlauf, Gewicht und eigene Notiz bleiben, weil dasselbe Wissen gefragt ist. Zählt wie eine eigene Bearbeitung (Lapses ab da neu).
   - Aufgeteilt (mehrere Einträge je id): Die Teile sind neue Fragen und starten neu, mit dem Gewicht der alten Karte und als Geschwister. Die alte Karte wird ausgesetzt, nicht gelöscht: Verlauf und Anki-Bezug bleiben.
   - Karten reisen mit den ersten 8 Zeichen ihrer id. So passt die Antwort auch nach einem Neustart der App und auch, wenn sie im normalen Import eingefügt wird.
-- „Fehlende Karten finden“ und „Karten verbessern“ stehen auch unter „Erstellen“ (4/5), sobald ein Fach Karten hat; vorher waren sie nur im ⋯-Menü eines Fachs zu finden.
 - Karten, die haken (`slippingCards`, auf Wunsch): nach mindestens 7 Tagen Abstand mindestens 2-mal und bei mindestens jeder fünften solchen Wiederholung vergessen, gezählt aus dem Verlauf seit der letzten Bearbeitung bzw. „Passt so“. Fehler aus der Anfangszeit zählen nicht. Eine leise Zeile auf dem Abschluss-Screen, ein Hinweis im Editor, ein Filter im Fach; nie rot, nie als Zähler auf dem Dashboard.
 - Ausgesetzte Karten ansehen (5, auf Wunsch): Filter „Ausgesetzt (N)“ im Fach. Karten, deren Teile gelernt werden (`splitUp` in `core/siblings.ts`), stehen hinten mit „aufgeteilt“, vorn die übrigen: zurückgestellte, zusammengelegte und aus Anki. Aus dem Editor geht es immer dorthin zurück, wo die Karte geöffnet wurde; der Filter bleibt.
+
+### Anki-Import
+
 - Anki-Import (4, auf Wunsch): Erstellen → ⋯ → „Aus Anki übernehmen“ liest `.apkg`/`.colpkg` (neues und altes Format) und den Textexport.
   - Anki-Karten gehen **ohne Prüf-Schritt** direkt in die Fächer: Es sind eigene, schon gelernte Karten, keine KI-Rohkarten (6.4 bleibt für KI-Karten bestehen).
   - Lernstand (S, D, Fälligkeit), Verlauf und Aussetzung wie in Anki; fehlt der FSRS-Zustand, wird der Verlauf mit ts-fsrs nachgerechnet. Tag `Klausurfrage` → Gewicht 3, sonst 1. Oberster Stapel = Fach, Unterstapel bzw. kleine Kopfzeile = Thema.
   - `Card.ankiKey?` (Notiz-GUID#Karte): Ein zweiter Import ergänzt neue Karten und in Anki geänderte Texte; Lernstand und eigene Korrekturen in der App bleiben (`ankiHash?` = Text beim letzten Import). Kam eine Karte zuerst nur als Text, holt das Stapelpaket Lernstand und Bilder nach, solange sie hier noch nicht gelernt wurde.
   - FSRS-Parameter des meistgenutzten Stapelprofils werden übernommen, außer die App hat schon selbst nachjustiert. Ab 1000 Bewertungen wird gleich nachjustiert.
   - Lückentext = Frage mit Lücke, Antwort = nur die Lücke. Bildverdeckung = zwei fertige Bilder; beim Aufdecken wird das Bild an Ort und Stelle ersetzt. Kein neuer Kartentyp.
-  - Tabelle `media` (Dexie v2) für Bilder (> 200 KB auf ≤ 1600 px WebP); Backup-Version 2 enthält sie, Version 1 bleibt lesbar.
+  - Tabelle `media` (Dexie v2) für Bilder (> 200 KB auf ≤ 1600 px WebP); Version 2 der Sicherung enthält sie, Version 1 bleibt lesbar.
   - Abhängigkeiten: `sql.js` (SQLite lesen), `fflate` (ZIP), `fzstd` (Zstandard im neuen Anki-Format) – nur beim Import geladen, WASM nicht vorab gecacht.
   - Test-Dateien enthalten nur erfundene Inhalte, nie eigene Karten (öffentliches Repo).
-- Gemini (Phase 3): `Settings.geminiModel?`; das Modell wird aus der Modell-Liste des eigenen Keys gewählt (neuestes Flash zuerst), Key nur im Header `x-goog-api-key`, nicht im Backup-Export.
 
 ## Oberfläche
+
+### Aussehen
 
 - Optik (5): „Karteikasten“ (auf Wunsch eigenständiger, ersetzt „Papier & Tinte“; Vorbild ist der Gegenstand, nicht ein Stil):
   - Jedes Fach ist eine Registerkarte mit Reiter in eigener Kartenfarbe (`Deck.tone?`, sechs Farben in `core/tones.ts`, automatisch vergeben, unter ⋯ → „Name und Farbe“ änderbar). Farbe sagt nur, **welches** Fach, nie wie gut; der Name steht immer dabei.
@@ -108,26 +139,36 @@ in [`CLAUDE.md`](../CLAUDE.md); widersprechen sich beide, gilt `CLAUDE.md`. Zahl
 - Klare Schriftrollen (5, auf Wunsch, nach CRAP: Kontrast, Wiederholung, Ausrichtung, Nähe): Gabarito (für eine Lernplattform gezeichnet, OFL) nur für Überschriften, Namen und Kennzahlen; Atkinson Hyperlegible Next für alles, was man liest. Beide lokal, offline. Nur diese Rollen: `headline` (40 px, eine pro Screen), `value` (20 px, Namen und Kennzahlen), Fließtext 16 px, Erklärendes 14 px gedämpft; Navigation 13 px. Zwei Textfarben (`ink`, `muted`; `faint` nur für Platzhalter). Jede Kennzahl auf dem Abschluss nutzt `Stat` (Bezeichnung, Wert, Detail).
 - Schrift: nichts unter 13 px; Textfelder wachsen mit dem Inhalt.
 - Kontraste: Text ≥ 4,5:1, bedeutungstragende Umrisse (`--line-strong`) ≥ 3:1 in Hell und Dunkel, geprüft per Test.
-- Register statt Kästen (5, auf Wunsch): keine umrandeten Kästen als Abschnitte. Einstellungen: oben die Lernzeit auf der Karte, darunter Zeilen (`Row`): links der Name, rechts der aktuelle Wert, Tippen öffnet nur die Bedienung, immer nur eine offen. Der Wert erklärt die Zeile; ein Satz steht nur dort, wo ohne ihn etwas schiefgehen kann (Backup, Gemini-Key). Formulare liegen direkt auf der Seite.
+- Register statt Kästen (5, auf Wunsch): keine umrandeten Kästen als Abschnitte. Einstellungen: oben die Lernzeit auf der Karte, darunter Zeilen (`Row`): links der Name, rechts der aktuelle Wert, Tippen öffnet nur die Bedienung, immer nur eine offen. Der Wert erklärt die Zeile; ein Satz steht nur dort, wo ohne ihn etwas schiefgehen kann (Sicherung, Gemini-Key). Formulare liegen direkt auf der Seite.
+- Installierte App im Vollbild (`display: fullscreen`, `viewport-fit=cover`, die Seite hält per `env(safe-area-inset-*)` Abstand zu Kamera-Aussparung und Rändern): keine hellen Systemleisten im Dunkelmodus. Die Leistenfarbe folgt schon beim Start der gewählten Darstellung (`main.tsx`), die feste Farbe im Manifest ist dunkel wie in den anderen eigenen Apps.
+
+### Startseite und Fach
+
 - Dashboard (5): Auf der Fachkarte ruhig mit Klausur „Am Klausurtag abrufbar: mit Lernen etwa 95 %, ohne 78 %“ (auf Wunsch, `forecastLabel`; vorsichtige Prognose mit 5 Lerntagen pro Woche). Bringt das Lernen weniger als 5 Punkte, steht nur der eine Wert. Ohne Klausur „Sicher gelernt: N Karten“ (Stabilität ≥ 21 Tage und jetzt R ≥ 0,8).
 - Klausurdatum (5): nicht mehr im ⋯-Menü, sondern als antippbare Zeile unter dem Fachnamen. Pro Fach einmal gefragt: Datum, „Noch nicht bekannt“ oder „Keine Klausur“ (`Deck.examStatus?: 'unknown' | 'none'`), danach nie wieder von selbst. Auf der Startseite weist höchstens eine ruhige Zeile darauf hin, und nur, wenn dort sonst nichts ansteht.
 - Im Fach ist „Klausur“ eine Zeile wie alle anderen, die sich aufklappen lassen (`Row`). Ein Strich unter dem Wochentag markiert heute; vorher sah heute aus wie ein vergangener Tag. „Weiter mit Statistik“ trägt die Farbe von Statistik.
 - Ein Zeitpunkt für alle Abruf-Werte (5, auf Wunsch geprüft): Kurven, Abschluss und Themen nennen denselben Tag, die Klausur oder in 30 Tagen (`deckHorizon`), immer mit neuen Karten als 0. Bei den Themen stand vorher der Abruf von heute, und der liegt fast überall bei 90 %, weil Karten genau dann wieder drankommen; schwache Themen waren nicht zu erkennen. „Morgen empfohlen“ auf dem Abschluss rechnet wie „Empfohlen“ auf der Startseite, mit neuen Karten.
+- Einstellungen als Zahnrad oben rechts auf „Heute“ statt in der Navigation (5, auf Wunsch): selten gebraucht, nahm aber ein Viertel der Daumenzone ein. Gleicher Platz wie in Klarheit; zurück geht es mit dem Pfeil. Unten bleiben Heute, Fächer, Erstellen.
+- Platzierung nach Häufigkeit (5, auf Wunsch): „Aus Anki übernehmen“ (ein- bis zweimal überhaupt) steht im ⋯-Menü von „Erstellen“ und nur als sichtbare Zeile, solange die App leer ist; die Anleitung ist nach dem ersten Anki-Import zugeklappt. Einstellungen: Sicherung als erste Zeile nach der Lernzeit, Speicher-Status darin, „Sicherung laden“ nur als Text-Button. Tabelle in `docs/UX-LEITFADEN.md` §6.
+
+### Runde und Abschluss
+
 - Fortschrittslinie im Sprint (5): sitzt in der Kopfzeile neben ⋯ (nicht am Bildschirmrand) und bewegt sich nur mit einer Antwort, nie von selbst – Zeitdruck stört das Abrufen. Sie zeigt genau, was geschafft ist (auf Wunsch, `roundProgress`): Karten bisher von allen, die noch kommen, wiederkehrende eingerechnet; bei Runden nach Minuten zählt die verbrauchte Lernzeit, wenn sie weiter ist. Keine Schätzung, kein geschönter Start. „Alle durchgehen“ beginnt nach einer Pause nicht bei 0; nicht gewusste Karten zählen dann wieder als offen, wie in „noch N“.
 - Abschluss (5, auf Wunsch): Die Fachkarte gleitet herein, die Kurven steigen in 0,9 s von vorher auf nachher, der Prozentwert zählt mit. Länger als 250 ms, weil es einmal am Ende der Session den eigenen Fortschritt zeigt; keine Deko (6.6), im Sprint bewegt sich weiterhin nichts. Seitenwechsel blenden in 160 ms über. `prefers-reduced-motion` schaltet alles ab.
 - Quelle (5): Beim Lernen ausgeblendet (nur „Erklärung ›“, falls vorhanden); in Prüfen und im Editor bleibt sie sichtbar.
 - Tastatur (5): Solange ein Textfeld aktiv ist, verschwindet die Navigation und die Aktionsleiste rutscht ans Inhaltsende – nichts verdeckt, was man tippt.
 - Bildschirm bleibt im Sprint an (Wake Lock); neue Karte blendet in 200 ms ein (5)
-- Einstellungen als Zahnrad oben rechts auf „Heute“ statt in der Navigation (5, auf Wunsch): selten gebraucht, nahm aber ein Viertel der Daumenzone ein. Gleicher Platz wie in Klarheit; zurück geht es mit dem Pfeil. Unten bleiben Heute, Fächer, Erstellen.
-- Platzierung nach Häufigkeit (5, auf Wunsch): „Aus Anki übernehmen“ (ein- bis zweimal überhaupt) steht im ⋯-Menü von „Erstellen“ und nur als sichtbare Zeile, solange die App leer ist; die Anleitung ist nach dem ersten Anki-Import zugeklappt. Einstellungen: Backup als erste Zeile nach der Lernzeit, Speicher-Status darin, „Backup einspielen“ nur als Text-Button. Tabelle in `docs/UX-LEITFADEN.md` §6.
-- Umsetzung UX-Leitfaden §6 (Dez. 2026, auf Wunsch; Prüfbericht `docs/UX-PRUEFUNG.md`):
+- Kein Stichwort-Feld vor dem Aufdecken (5, auf Wunsch): ungenutzt und auf dem Handy mühsam; verdeckter Abruf (innerlich festlegen) wirkt fürs Behalten so gut wie geschriebener (Smith, Roediger & Karpicke 2013). Die 1,5-s-Verzögerung von „Antwort zeigen“ bleibt.
+
+### Dranbleiben
+
+- Aus dem UX-Leitfaden umgesetzt (Dez. 2026, auf Wunsch):
   - Wenn-dann-Plan: `Settings.studyCue?`, `studyCueAsked?`; einmalige Frage nach der ersten Session, danach eine ruhige Zeile „In der Bahn: eine Runde“ auf der Startseite; änderbar in den Einstellungen.
   - Wochenrhythmus (5) zählt die Kalenderwoche Mo–So (Lerntage ab 4:00) statt der letzten 7 Tage – jeder Montag ist ein Neustart (Fresh Start), innerhalb der Woche Zielgradient. Kommende Tage blass, nie „verpasst“.
   - Lernbilanz unter Einstellungen → Erweitert: tatsächliche Trefferquote vs. Ziel 0,9 (ab 30 Wiederholungen), Lerntage/Woche, Minuten/Lerntag, Anteil hakender Karten. Keine Punkte, kein Ranking.
   - Rückkehr: Abschluss nach Re-Entry „Schön, dass du wieder da bist.“
   - Keine tägliche Erinnerung: ohne Server nicht zu einer festen Zeit zuverlässig; der Wenn-dann-Plan ersetzt sie.
   - Kein „Vorab raten“ (Material kommt erst nach der Vorlesung) und keine Pause nach überraschenden Fehlern („Noch nicht“ fällt erst nach dem Lesen der Antwort) – ausprobiert und auf Wunsch wieder entfernt.
-- Kein Stichwort-Feld vor dem Aufdecken (5, auf Wunsch): ungenutzt und auf dem Handy mühsam; verdeckter Abruf (innerlich festlegen) wirkt fürs Behalten so gut wie geschriebener (Smith, Roediger & Karpicke 2013). Die 1,5-s-Verzögerung von „Antwort zeigen“ bleibt.
 
 ## Texte und Wörter
 
@@ -152,20 +193,28 @@ in [`CLAUDE.md`](../CLAUDE.md); widersprechen sich beide, gilt `CLAUDE.md`. Zahl
   - Der Verlauf zieht mit, wenn eine Karte das Fach wechselt. War die Handyuhr einmal voraus, blockiert das keine Karte.
   - Die Klausur-Prognose rechnet die Zeit für wiederkehrende „Noch nicht“-Karten mit; bei knapper Zeit lag sie vorher etwa 5 Punkte zu hoch.
 - Updates (1): Eine neue Version wartet (`registerType: 'prompt'`, `src/ui/updates.ts`) und übernimmt nur im Hintergrund auf einer ruhigen Seite oder beim nächsten Start, nie im Sprint. Alle Screens werden gleich nach dem Start geladen (`screens.ts`); `SafetyNet` zeigt bei Fehlern einen Ausweg statt einer leeren Seite.
-- Installierte App im Vollbild (`display: fullscreen`, `viewport-fit=cover`, die Seite hält per `env(safe-area-inset-*)` Abstand zu Kamera-Aussparung und Rändern): keine hellen Systemleisten im Dunkelmodus. Die Leistenfarbe folgt schon beim Start der gewählten Darstellung (`main.tsx`), die feste Farbe im Manifest ist dunkel wie in den anderen eigenen Apps. Backup per Teilen-Menü (z. B. Google Drive) mit einem Tipp vom Dashboard.
 
-## Ursprünglicher Fahrplan
+## Geprüft und verworfen
 
-Stand vom Anfang, alle drei Phasen sind gebaut. Das Parameter-Fitting unter „Später“ gibt es inzwischen (siehe „Automatisches Nachjustieren“).
+Mit der echten Planungslogik simuliert oder an Studien geprüft. Nicht wieder vorschlagen, außer es gibt neue Belege.
 
-**Phase 1 – nutzbares MVP**
-1. Projekt-Setup, PWA, Deploy-Workflow, Tokens
-2. `src/core` + Tests (siehe unten), Dexie-Schema
-3. Screens: Dashboard, Sprint (inkl. Aufklappen + 2+2), Abschluss, Extra-Runden (3.7), Deck-Liste, Karte manuell anlegen/bearbeiten, JSON-Import + Prüf-Flow, Einstellungen mit Backup
-4. Seed-Deck „Kognitionspsychologie“ mit ~15 Beispielkarten (nur im Dev-Modus)
-
-**Phase 2** – Klausurdatum + Priorität (3.3), Re-Entry (3.5), Wochenrhythmus, Tagesminuten-Regler mit Live-Prognose der Klausur-Abrufwahrscheinlichkeit.
-
-**Phase 3** – Gemini-Key optional, Kartentyp „Methode erkennen“ für MINT (Aufgabe → welches Verfahren?), einfache Lückenschritt-Beispiele (Lösungsweg, letzter Schritt verdeckt).
-
-**Später / nicht jetzt:** Sync, Parameter-Fitting, Sprachantworten, Lerngruppen, native App.
+| Vorschlag | Ergebnis |
+|---|---|
+| Eigene FSRS-Werte je Fach | Im srs-benchmark (gemessen mit FSRS-7) kein Gewinn: Log-Loss 0,3401 mit und ohne eigene Werte je Voreinstellung, je Stapel sogar schlechter (0,3489) |
+| FSRS-7 | Log-Loss 0,3401 statt 0,3460; dafür neue Hauptversion von ts-fsrs und Umstellung aller Lernstände. Erst, wenn es ausgereift ist |
+| Andere Reihenfolge bei Rückstand (noch rettbare Karten zuerst) | höchstens 0,7 Punkte Unterschied in 10 Szenarien, auch nach 90 Tagen Pause mit 1000 Karten. Ohne Klausur kommen neue Karten ohnehin erst nach den fälligen in den Plan |
+| Streuung der Termine | kein Gewinn (93,7 ohne, 93,5 % mit); das Zeitbudget glättet schon |
+| Höheres Ziel vor Klausuren, mehrere Erfolge nach einem Fehler | Prognose liegt schon bei 95 bis 98 %; ein zweiter Erfolg am selben Tag verliert seinen Vorteil durch spätere Wiederholungen (Rawson et al. 2018) |
+| „Sicher/Unsicher“ vor dem Aufdecken | Dass sicher geglaubte Fehler besser korrigiert werden, liegt vor allem am Vorwissen (Sitzman et al. 2014). Dass die Abfrage selbst hilft, ist nicht belegt; sie kostet einen Tipp bei jeder Karte |
+| Antwort eintippen, Reaktionszeit auswerten | am Handy mühsam; das Stichwort-Feld wurde deshalb schon entfernt |
+| Einführung „Anstrengung ist gut“, Wochenend-Einstellung, Punkte, Ranglisten | Texte ohne Handlung; 5 von 7 Tagen deckt freie Tage ab; Verbote 6.3 |
+| Obergrenze für neue Karten vor Klausuren, fester Wechsel zwischen den Fächern | simuliert, bringt nichts |
+| Eine Karte zweimal am Tag „Gewusst“ verlangen | der Vorsprung ist nach drei weiteren Lerntagen weg (Rawson et al. 2018) |
+| Stichwort-Feld vor dem Aufdecken | ungenutzt und mühsam, innerlich festlegen wirkt genauso gut |
+| Vorab raten | das Material kommt erst nach der Vorlesung in die App |
+| Pause nach überraschenden Fehlern | „Noch nicht“ fällt erst, wenn die Antwort schon gelesen ist, der Halt kostete nur einen Tipp |
+| Tägliche Erinnerung | eine PWA ohne Server kann sie nicht zu einer festen Zeit auslösen; der Wenn-dann-Plan ersetzt sie |
+| Hinweis auf dem Abschluss zu umformulierten Karten | verwirrte nur |
+| Kurven ab heute, jede an ihrem eigenen Tag oder mit Punkten an den Enden | wirkte abgeschnitten, als Gewirr oder unschön |
+| Fachwechsel beim Prompt | „Kopiert“ stand noch da, in der Zwischenablage lag aber der Prompt des alten Fachs |
+| APK statt PWA | die App würde leer starten, Updates und die Nextcloud-Sicherung gingen nicht mehr von selbst |

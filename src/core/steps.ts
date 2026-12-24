@@ -1,7 +1,7 @@
 /**
  * Worked examples with backward fading (Renkl & Atkinson): first only the last step
  * is hidden; the better the card is known, the more steps from the end are hidden –
- * until only the first step is given. CLAUDE.md §8 Phase 3 asks for "letzter Schritt
+ * until only the first step is given. AGENTS.md §8 asks for "letzter Schritt
  * verdeckt"; fading further is the agreed psychology-first extension (§10).
  */
 export const FADE_EVERY_REVIEWS = 2;

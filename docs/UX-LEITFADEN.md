@@ -1,12 +1,12 @@
 # UX- und Lern-Leitfaden für Recall
 
-Hintergrund für Design-Entscheidungen, kein Regelwerk: Verbindlich ist [`CLAUDE.md`](../CLAUDE.md).
+Hintergrund für Design-Entscheidungen, kein Regelwerk: Verbindlich ist [`AGENTS.md`](../AGENTS.md).
 Studien sind aus dem Gedächtnis zusammengefasst; Autoren und Kernaussagen stimmen, Prozentzahlen
 sind gerundet. Wo ein Befund wackelt, steht es dabei.
 
 Aufbau: **1–4** allgemeine UX und Verhaltenspsychologie · **5** Lernpsychologie ·
-**6** Abgleich mit Recall (was schon umgesetzt ist, was Kandidat wäre) · **7** wie man prüft, ob
-Recall gut ist.
+**6** wo die Befunde in Recall stecken · **7** wie man prüft, ob Recall gut ist.
+Verworfene Ideen stehen in [`ENTSCHEIDUNGEN.md`](ENTSCHEIDUNGEN.md) unter „Geprüft und verworfen“.
 
 ---
 
@@ -57,7 +57,7 @@ Recall gut ist.
   innere Motivation untergraben – Grund für das XP/Badge-Verbot.
 - **Zielsetzung** (Locke & Latham 2002): konkrete, fordernde Ziele *mit Feedback* > „gib dein Bestes“.
 - **Wenn-dann-Pläne** (Gollwitzer & Sheeran 2006, Meta-Analyse, d ≈ 0,65): „Wenn ich nach der
-  Vorlesung in der Bahn sitze, mache ich einen Sprint.“ Die Situation wird zum Auslöser; einer der
+  Vorlesung in der Bahn sitze, lerne ich eine Runde.“ Die Situation wird zum Auslöser; einer der
   robustesten Befunde überhaupt.
 - **Gewohnheit** (Lally et al. 2010): Median 66 Tage (18–254); **ein ausgelassener Tag schadet kaum**.
 - **Gebrochene Serien** (Silverman & Barasch 2023): nach einem Streak-Abbruch sinkt das Engagement
@@ -116,75 +116,52 @@ Recall setzt genau auf die beiden mit hohem Nutzen.
 | **Feedback nach dem Test** (Butler & Roediger 2008) | Abruf + korrigierendes Feedback > Abruf allein | Fehler werden überschrieben | Antwort immer zeigen, auch bei „Noch nicht“ |
 | **Hyperkorrektur** (Butterfield & Metcalfe 2001) | Mit Überzeugung gemachte Fehler werden nach Feedback besonders gut korrigiert | Überraschung erhöht Aufmerksamkeit | Fehler sind wertvoll; keine Scham-Signale |
 | **Pretesting** (Richland, Kornell & Kao 2009) | Sich *vor* dem Lernen an Fragen versuchen hilft, selbst wenn man falsch liegt | Aktiviert Vorwissen, schärft Aufmerksamkeit | Für Recall ungeeignet: das Material kommt erst nach der Vorlesung |
-| **Schlaf & Konsolidierung** (Diekelmann & Born 2010) | Schlaf festigt Gelerntes | Reaktivierung im Schlaf | Abendliche Sprints sind sinnvoll; Lerntag beginnt um 4:00 |
-| **Pausen** (Biwer et al. 2023) | Feste kurze Pausen (Pomodoro-artig) senken Ermüdung gegenüber selbst gewählten | Weniger Entscheidungen, weniger Überziehen | Sprint-Blöcke à ≈ 5 Min. mit „Block geschafft“ |
-| **Handy in Reichweite** (Ward et al. 2017) | Nur die Anwesenheit des Handys senke Kapazität – **Replikationen gemischt** (z. B. Hartmann et al. 2020) | Unsicher | Kein Argument fürs Design; Benachrichtigungen im Sprint trotzdem meiden |
-| **FSRS** (Ye et al. 2022; Open-Spaced-Repetition-Benchmark) | Sagt das eigene Vergessen genauer voraus als SM-2 (Anki-Standard) | Modelliert Stabilität, Schwierigkeit, Abrufwahrscheinlichkeit pro Karte | ts-fsrs, später mit eigenen Parametern |
+| **Schlaf & Konsolidierung** (Diekelmann & Born 2010) | Schlaf festigt Gelerntes | Reaktivierung im Schlaf | Abendliche Runden sind sinnvoll; Lerntag beginnt um 4:00 |
+| **Pausen** (Biwer et al. 2023) | Feste kurze Pausen (Pomodoro-artig) senken Ermüdung gegenüber selbst gewählten | Weniger Entscheidungen, weniger Überziehen | Runden von etwa 5 Min. mit klarem Ende |
+| **Handy in Reichweite** (Ward et al. 2017) | Nur die Anwesenheit des Handys senke Kapazität – **Replikationen gemischt** (z. B. Hartmann et al. 2020) | Unsicher | Kein Argument fürs Design; Benachrichtigungen beim Lernen trotzdem meiden |
+| **FSRS** (Ye et al. 2022; Open-Spaced-Repetition-Benchmark) | Sagt das eigene Vergessen genauer voraus als SM-2 (Anki-Standard) | Modelliert Stabilität, Schwierigkeit, Abrufwahrscheinlichkeit pro Karte | ts-fsrs, ab 1000 Bewertungen mit eigenen Parametern |
 
 **Was nicht belegt ist (meiden):** Lernstile (visuell/auditiv) – kein Nachweis, dass Unterricht nach
 Lernstil besser wirkt (Pashler et al. 2008). „10 % des Gehirns“, Lernpyramide mit Prozentangaben –
 Mythen. Growth-Mindset-Interventionen wirken im Mittel nur sehr schwach (Sisk et al. 2018).
 
-## 6. Wie Recall damit umgeht
-
-### Schon umgesetzt (Stand `CLAUDE.md`)
+## 6. Wo die Befunde in Recall stecken
 
 | Prinzip | Umsetzung in Recall |
 |---|---|
-| Abrufübung, Flüssigkeits-Illusion | Frage bleibt stehen, „Lösung zeigen“ erst nach ≈ 1,5 s voll aktiv (das Stichwort-Feld ist auf Wunsch wieder entfernt) |
+| Abrufübung, Flüssigkeits-Illusion | Frage bleibt stehen, „Antwort zeigen“ erst nach ≈ 1,5 s voll aktiv |
 | Spacing, Klausurbezug | FSRS mit echter Zeit; Klausur-Priorität nach `gain`; Endspurt |
-| Interleaving | Neue Konzepte erst 3 am Stück, dann gemischt im Deck; „Methode erkennen“ |
-| Worked Examples, Fading | Lösungsweg-Karten mit Backward Fading |
-| Generation / Selbsterklärung | Eigener Satz beim Prüfen als `explanation` |
+| Interleaving | Neue Konzepte erst 3 am Stück, dann gemischt im Fach; „Methode erkennen“ |
+| Worked Examples, Fading | Lösungsweg-Karten, die mit wachsendem Erfolg mehr Schritte verdecken |
+| Generation, Selbsterklärung | Eigener Satz beim Prüfen als Erklärung |
 | Fogg: Fähigkeit vor Motivation | < 1,5 s bis Karte 1; eine Hauptaktion; Tagesziel in Minuten |
-| Hick, Entscheidungen sparen | Standard nur „Noch nicht“ / „Gewusst“ |
+| Fogg: Auslöser, Wenn-dann-Pläne | Nach der ersten Runde einmal gefragt, wann man lernt; danach steht der Moment ruhig auf der Startseite, änderbar unter „Wann du lernst“ |
+| Hick, Entscheidungen sparen | Standard nur „Noch nicht“ und „Gewusst“ |
 | Fitts, Daumenzone | Häufige Aktionen unten, ≥ 48 px; Seltenes im ⋯-Menü |
-| Peak-End | Session endet nie auf einem Fehler; Abschluss mit echtem Fortschritt + Vorschau |
+| Peak-End | Eine Runde endet nie auf einem Fehler; Abschluss mit echtem Fortschritt und Ausblick |
 | Notfall-Reserven statt Streak | Wochenrhythmus 5 von 7, verpasste Tage nicht rot |
-| Fresh Start, Rückkehr belohnen | Re-Entry ohne Rückstandszahl, „Willkommen zurück – wir starten leicht“, sichere Karten zuerst |
-| Temporal Motivation | „Klausur-Abruf 71 % → 74 %“, Prognose auf dem Dashboard |
-| Pausen | Sprint-Blöcke à 5 Min.; Fortschritt zählt Karten, nicht Sekunden |
-| Korrumpierungseffekt, Dark Patterns | Verbote: XP, Badges, Konfetti, Schuldtexte, Streaks |
-| Minimum Information, Qualität | Kein Direktimport; Prüfen in 10er-Blöcken, Gewicht 1×/2×/3× |
-| Kontrolle & Freiheit | Extra-Runden jederzeit; „Später weiter“; Karte im Prüfen korrigierbar |
+| Fresh Start, Zielgradient | Kalenderwoche ab Montag statt der letzten 7 Tage: jeden Montag frisch, innerhalb der Woche steigt die Zahl auf 5 zu |
+| Rückkehr belohnen | Start nach einer Pause ohne Rückstandszahl, sichere Karten zuerst, am Ende „Schön, dass du wieder da bist.“ |
+| Temporal Motivation | Abruf am Klausurtag vorher und nachher, Prognose auf der Startseite |
+| Selbstbestimmung (Kompetenz) | Lernbilanz unter Erweitert: tatsächlich gewusst gegenüber dem, was FSRS erwartet hat, Lerntage, Minuten, hakende Karten, ohne Wertung |
+| Pausen | Runden von 5 Min.; der Fortschritt zählt, was geschafft ist, nicht Sekunden |
+| Korrumpierungseffekt, Dark Patterns | Verbote: Punkte, Abzeichen, Konfetti, Schuldtexte, Serien |
+| Minimum Information, Qualität | Kein Direktimport; Prüfen in 10er-Blöcken, drei Stufen Wichtigkeit |
+| Kontrolle und Freiheit | Extra-Runden jederzeit, jede Antwort und jede Prüfung lässt sich zurücknehmen |
 
-### Umgesetzt aus den Kandidaten (Dezember 2026)
-
-Mit dem Nutzer abgestimmt; Prüfergebnisse in [`UX-PRUEFUNG.md`](UX-PRUEFUNG.md).
-
-| Kandidat | Umsetzung | Prinzip |
-|---|---|---|
-| 1. Wenn-dann-Plan | Nach der ersten Session einmal „Wann passt dein Sprint am besten?“ (Nach dem Frühstück · In der Bahn · Nach der Vorlesung · Abends · eigener Moment). Danach steht auf der Startseite ruhig „In der Bahn: ein Sprint“. Änderbar unter Einstellungen → Dein Lernmoment. Nie wieder gefragt. | Gollwitzer & Sheeran 2006; Fogg (Auslöser) |
-| 2. Kalibrierung sichtbar | Einstellungen → Erweitert → **Lernbilanz** (letzte 4 Wochen): „Tatsächlich gewusst 88 %, erwartet 90 %“ (ab 30 Wiederholungen; seit 23. Dezember mit dem verglichen, was FSRS für genau diese Wiederholungen erwartet), Lerntage pro Woche, Minuten pro Lerntag vs. Ziel, Anteil hakender Karten – je eine ruhige Zeile, keine Wertung. | SDT (Kompetenz), Flüssigkeits-Illusion, §7-Kennzahlen |
-| 4. Wochenanfang als Neustart | Wochenrhythmus zählt die **Kalenderwoche** (Mo–So, Lerntage ab 4:00) statt der letzten 7 Tage: jeden Montag frisch, innerhalb der Woche steigt die Zahl auf 5 zu. Kommende Tage sind nur blass umrandet, nicht „verpasst“. Ohne Extra-Text – der strukturelle Neustart wirkt, Wortspiele kaum. | Dai, Milkman & Riis 2014; Zielgradient |
-| Rückkehr belohnen | Erste Session nach ≥ 3 Tagen Pause endet mit „Schön, dass du wieder da bist.“ | Milkman et al. 2021 |
-
-### Bewusst nicht umgesetzt
-
-- **3. Pretesting:** Das Material kommt erst nach der Vorlesung in die App, vorher gibt es nichts zu raten.
-  Kurz eingebaut, auf Wunsch des Nutzers wieder entfernt.
-- **6. Pause nach überraschenden Fehlern:** „Noch nicht“ wird erst gedrückt, wenn die Antwort schon
-  gelesen ist – das Feedback ist also bereits da, ein weiterer Halt kostet nur einen Tipp. Ebenfalls
-  wieder entfernt; die Erklärung bleibt wie bisher per „Erklärung ›“ erreichbar.
-- **5. Tägliche Erinnerung:** Eine PWA ohne Server kann keine Benachrichtigung zu einer festen Uhrzeit
-  zuverlässig auslösen (Notification Triggers sind eingestellt; Periodic Background Sync feuert, wann der
-  Browser will – womöglich nachts). Eine Erinnerung zur falschen Zeit ist genau das Dauerfeuer, das man
-  wegwischt. Der Wenn-dann-Plan koppelt den Sprint stattdessen an einen echten Moment des Tages – der
-  stärker belegte Hebel, ohne Berechtigung. Neu prüfen, falls je ein Sync-Server dazukommt.
-
-### Platzierung nach Häufigkeit (Dezember 2026)
+### Platzierung nach Häufigkeit
 
 Je öfter, desto näher am Daumen; je seltener, desto leiser. Die Häufigkeiten sind geschätzt, nicht gemessen.
 
 | Wie oft | Was | Wo |
 |---|---|---|
-| Hunderte Male am Tag | Lösung zeigen, Noch nicht / Gewusst | Unten, groß, immer gleiche Stelle |
-| Täglich | Sprint, Extra-Runde | Startseite, einzige Hauptaktion |
-| Etwa wöchentlich | Skript importieren, prüfen, Karte anlegen | Navigation bzw. unten im Fach |
-| Alle paar Wochen | Sicherung speichern | Hinweis auf der Startseite, zweiter Block der Einstellungen |
-| Alle paar Wochen | Karten mit KI verbessern | ⋯ im Fach, dazu ein Link neben dem Filter „Hakt immer wieder“ |
+| Hunderte Male am Tag | Antwort zeigen, Noch nicht, Gewusst | Unten, groß, immer gleiche Stelle |
+| Täglich | Runde, Extra-Runde | Startseite, einzige Hauptaktion |
+| Etwa wöchentlich | Karten erstellen, prüfen | „Erstellen“ in der Navigation, „Prüfen“ als Reiter auf der Startseite, beides auch im Fach |
+| Alle paar Wochen | Sicherung speichern | Hinweis auf der Startseite, erste Zeile nach der Lernzeit in den Einstellungen |
+| Alle paar Wochen | Karten mit KI verbessern | „Erstellen“ und ⋯ im Fach, dazu ein Link neben dem Filter „Hakt immer wieder“ |
 | Einmal pro Semester und Fach | Klausurdatum | Einmal gefragt, danach eine Zeile im Fach (selten, aber folgenreich) |
-| Ein- bis zweimal überhaupt | Aus Anki übernehmen, Sicherung laden, Gemini-Key | ⋯ im Import (sichtbar, solange die App leer ist) bzw. weiter unten in den Einstellungen |
+| Ein- bis zweimal überhaupt | Aus Anki übernehmen, Sicherung laden, Gemini-Key | ⋯ unter „Erstellen“ (sichtbar, solange die App leer ist) bzw. weiter unten in den Einstellungen |
 
 ### Neuere Studien (Nachtrag Dezember 2026, nach Abstracts und Zusammenfassungen)
 
@@ -192,7 +169,7 @@ Je öfter, desto näher am Daumen; je seltener, desto leiser. Die Häufigkeiten 
   (Murray, Horner & Göbel 2025). Verteiltes gegenüber massiertem Abrufen g = 0,74, meist im Labor
   (Latimier et al. 2021). → Bestätigt FSRS und Abrufen; keine Änderung.
 - **Kurze Pausen (≤ 10 Min.):** etwas mehr Energie (d = 0,36) und weniger Müdigkeit (d = 0,35), aber kein
-  gesicherter Leistungsgewinn (Albulescu et al. 2022). → Blockende bleibt ein Angebot, keine Pflichtpause.
+  gesicherter Leistungsgewinn (Albulescu et al. 2022). → Das Ende einer Runde bleibt ein Angebot, keine Pflichtpause.
 - **Wechselnder Zusammenhang beim Abruf** (Smith & Handy 2014; PNAS 2024 zu wechselnden Hinweisen): beim Üben schwerer,
   später besser behalten. Das Anki-Handbuch warnt: Kommt Stoff immer in derselben Reihenfolge, errät man die Antwort
   leichter aus dem Zusammenhang und behält sie schlechter. Direkt für Karteikarten-Apps ist es kaum untersucht. → Abfolge wechselt.
@@ -205,7 +182,7 @@ Je öfter, desto näher am Daumen; je seltener, desto leiser. Die Häufigkeiten 
   oder 15 leichte zu 30 schweren kommen; in der Mitte hilft es Erwachsenen nicht. Gemessen ist die Vorliebe, nicht das Behalten.
   → 1 bis 2 sichere Karten am Anfang, 5 nach einer Pause, Ende auf einer gekonnten. Mehr braucht es nicht, weil fällige Karten
   ohnehin zu etwa 90 % gewusst werden.
-- **Anstrengung wird als schlechtes Lernen missdeutet** (Kirk-Johnson et al. 2019). → Kein Zusatztext im Sprint;
+- **Anstrengung wird als schlechtes Lernen missdeutet** (Kirk-Johnson et al. 2019). → Kein Zusatztext beim Lernen;
   ehrlicher Fortschritt steht auf dem Abschluss-Screen.
 
 ## 7. Wie man prüft, ob Recall gut ist
@@ -224,7 +201,7 @@ zufriedenstellend. Für eine Lern-App zusätzlich: **lernt man wirklich mehr** u
 - **Lighthouse** (Chrome DevTools): Performance, Barrierefreiheit, Best Practices, PWA.
   **Core Web Vitals:** LCP ≤ 2,5 s, INP ≤ 200 ms, CLS ≤ 0,1. Für Recall zusätzlich: **App-Start bis
   Karte 1 < 1,5 s** (auf dem Handy, Kaltstart, offline).
-- **Barrierefreiheit:** mit TalkBack einen Sprint machen; Schrift auf 200 %; Kontrast-Test (existiert).
+- **Barrierefreiheit:** mit TalkBack eine Runde lernen; Schrift auf 200 %; Kontrast-Test (existiert).
 
 ### Mit Testpersonen
 
@@ -235,15 +212,15 @@ zufriedenstellend. Für eine Lern-App zusätzlich: **lernt man wirklich mehr** u
   geschafft (≈ 87 % vs. ≈ 46 %).
 - **5-Sekunden-Test:** Dashboard 5 s zeigen – „Was kannst du hier machen?“
 - **Fragebögen:** **SEQ** nach jeder Aufgabe (1 Frage, 7 Stufen, Mittel ≈ 5,5); **SUS** am Ende
-  (10 Fragen, Mittel 68, ab ≈ 80 gut); **NASA-TLX** für die Belastung im Sprint.
+  (10 Fragen, Mittel 68, ab ≈ 80 gut); **NASA-TLX** für die Belastung beim Lernen.
 - **Tagebuch** (1–2 Wochen eigene Nutzung): jeden Tag eine Zeile – wo hat es gehakt, wann hatte ich
   keine Lust und warum?
 
 ### Kernaufgaben für Recall
 
-1. App öffnen und einen Sprint starten
+1. App öffnen und eine Runde starten
 2. Karten bewerten, Erklärung aufklappen, eine Karte bearbeiten oder aussetzen
-3. Material importieren (Prompt kopieren → Chat → Antwort einfügen) und einen 10er-Block prüfen
+3. Karten aus einem Skript erstellen (Prompt kopieren → Chat → Antwort einfügen) und einen 10er-Block prüfen
 4. Fach mit Klausurdatum anlegen und die Prognose verstehen
 5. Nach einer Woche Pause wieder einsteigen
 6. Sicherung speichern und (auf Testgerät) wieder laden
@@ -256,8 +233,8 @@ zufriedenstellend. Für eine Lern-App zusätzlich: **lernt man wirklich mehr** u
 | **Log-Loss / Kalibrierung** des FSRS-Modells | sinkt nach dem Nachjustieren | Sagt das eigene Vergessen voraus |
 | **Lerntage pro Woche** | ≥ 5 von 7 über Wochen stabil | Gewohnheit statt Kraftakt |
 | **Minuten pro Tag vs. Ziel** | nahe am Ziel, selten weit drüber | Überziehen → Ermüdung, später Abbruch |
-| **Leech-Anteil** (≥ 4 Lapses) | klein und sinkend | Viele Leeches = schlecht formulierte Karten |
-| **Rückkehr nach Pausen** | kommt zurück, Re-Entry-Session wird beendet | Wichtigster Abbruch-Moment |
+| **Anteil hakender Karten** (`slippingCards`) | klein und sinkend | Viele davon = schlecht formulierte Karten |
+| **Rückkehr nach Pausen** | kommt zurück, die erste Runde wird beendet | Wichtigster Abbruch-Moment |
 | **Klausurergebnis** vs. Prognose | Prognose eher vorsichtig | Ehrliche Prognosen erhalten Vertrauen |
 
 **Achtung Expert Blindness:** Als Entwickler und einziger Nutzer siehst du eigene Hürden nicht mehr.

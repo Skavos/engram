@@ -23,7 +23,7 @@ dist-ssr
 *.sln
 *.sw?
 
-# Secrets never belong in the repo (CLAUDE.md §6.9)
+# Secrets never belong in the repo (AGENTS.md §6.9)
 .env
 .env.*
 *.tsbuildinfo
