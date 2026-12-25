@@ -184,9 +184,14 @@ Je öfter, desto näher am Daumen; je seltener, desto leiser. Die Häufigkeiten 
 - **Wann dieselbe Karte wiederkommt.** [Kornell 2009](https://web.williams.edu/Psychology/Faculty/Kornell/Publications/Kornell.2009b.pdf)
   fand bei Vokabelkarten Vorteile größerer Abstände zwischen Wiederholungen. Kleine Runden sollen deshalb
   verschiedene Karten enthalten. Dieselben fünf Karten immer wieder durchzugehen verkürzt die Abstände.
-  [Rawson et al. 2018](https://doi.org/10.1037/xap0000146) zeigen, wie sich mehrfaches Lernen über mehrere
-  Termine auswirkt. Zusätzliche Abrufe am ersten Termin können nützen. Recall lässt nach einem Erfolg in der Regel
-  Zeit bis zum nächsten Lerntag. Bei Fehlern gibt es bis zu vier Versuche insgesamt.
+  [Rawson et al. 2018](https://doi.org/10.1037/xap0000146) zeigten Vorteile des Wiederlernens über mehrere Termine.
+  In ihren Versuchen wurde der Einfluss der anfänglichen Abstände durch spätere Übung kleiner.
+- **Wie oft richtig?** [Rawson und Dunlosky 2011](https://doi.org/10.1037/a0023956) verglichen bei 533 Studierenden
+  ein bis vier korrekte Abrufe von Begriffen beim ersten Lernen. Für ihr Material empfahlen sie drei richtige
+  Abrufe und drei spätere, weit auseinanderliegende Wiederlerntermine. Die Vorteile zusätzlicher Erfolge am Anfang
+  nahmen bei mehr Wiederlernterminen ab. Recall verteilt die knappe Zeit auf mehrere Karten und lässt nach einem
+  Erfolg meist Zeit bis zum nächsten Lerntag. Das ist ein Kompromiss. Einen Vorteil dieser konkreten App-Regel
+  gegenüber drei richtigen Abrufen müsste man bei gleichem Zeitbudget eigens messen.
 - **Leichtes am Anfang oder Ende** (Finn & Miele 2016, 2021): Eine schwere Runde wird dadurch lieber wiederholt, egal ob 5, 10
   oder 15 leichte zu 30 schweren kommen; in der Mitte hilft es Erwachsenen nicht. Gemessen ist die Vorliebe, nicht das Behalten.
   → 1 bis 2 sichere Karten am Anfang, 5 nach einer Pause, Fehler zum Schluss erneut üben, soweit noch Versuche übrig sind.
