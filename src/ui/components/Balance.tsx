@@ -9,12 +9,6 @@ import { logsSince, recentDurations, slippingOf } from '../../db/repo';
 const pct = (v: number) => `${Math.round(v * 100)} %`;
 const one = (v: number) => v.toLocaleString('de-DE', { maximumFractionDigits: 1 });
 
-const RECALL_NOTE = {
-  ok: 'Die Abstände sitzen.',
-  low: 'Das gleicht sich mit der Zeit aus.',
-  high: 'Karten könnten seltener kommen, das gleicht sich aus.',
-} as const;
-
 /**
  * „Lernbilanz“ (UX-Leitfaden §7): honest numbers from the own reviews, second level only.
  * Plain values with one quiet line each – no score, no ranking.
@@ -35,7 +29,7 @@ export function Balance({ dailyMinutes }: { dailyMinutes: number }) {
     rows.push({
       label: 'Tatsächlich gewusst',
       value: pct(b.recall.rate),
-      note: `Erwartet ${pct(b.recall.expected)}. ${RECALL_NOTE[b.recall.verdict]}`,
+      note: `Erwartet waren ${pct(b.recall.expected)} bei ${b.recall.n} Wiederholungen.`,
     });
   }
   if (b.daysPerWeek !== null) {

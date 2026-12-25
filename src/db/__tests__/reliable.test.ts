@@ -1,9 +1,10 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { examGain } from '../../core/priority';
 import { eligibleCards } from '../../core/queue';
 import { isDue, newFsrsCard, rate, Rating, State } from '../../core/scheduler';
 import type { Card } from '../../core/types';
-import { deckMetric, nextGoalBlock, loadDashboard, todaysGoal, tomorrowPreview } from '../../ui/plan';
+import { forecastInput, loadDayContext, deckMetric, nextGoalBlock, loadDashboard, todaysGoal, tomorrowPreview } from '../../ui/plan';
 import { addDays, dayKey } from '../../core/time';
 import { exportBackup, restoreBackup } from '../backup';
 import { db } from '../db';
@@ -194,5 +195,39 @@ describe('several decks share the minutes', () => {
     const fresh = (await db.cards.toArray()).find((c) => c.front === 'n')!;
     await recordReview(fresh.id, Rating.Good, 's', 1000, at(5, 9));
     expect(deckMetric(deck, await db.cards.toArray(), at(5, 9)).value!).toBeGreaterThan(before.value!);
+  });
+});
+
+describe('the shared time budget', () => {
+  it('previews the slider value today too, subtracting time spent before sharing what is left', async () => {
+    const a = await createDeck('A', 'theorie', '2027-01-05');
+    const b = await createDeck('B', 'theorie', '2027-01-08');
+    for (const deck of [a, b]) await createCard({ deckId: deck.id, front: 'f', back: 'b', weight: 1 });
+    const ctx = { ...await loadDayContext(at(4, 17)), cpm: 3, activeMsToday: 12 * 60_000 };
+    expect(forecastInput(ctx, a, 10)?.todayRemaining).toBe(0);
+    expect(forecastInput(ctx, a, 20)).toMatchObject({ todayRemaining: 12, msPerAnswer: 20_000 });
+    expect(forecastInput(ctx, b, 20)?.todayRemaining).toBe(12);
+    expect(forecastInput(ctx, a, 30)?.todayRemaining).toBe(27);
+  });
+
+  it('compares one round, excluding spare cards from the larger deck', async () => {
+    for (const [name, n, weight] of [['large', 60, 1], ['important', 30, 2]] as const) {
+      const d = await createDeck(name, 'theorie', '2027-01-18');
+      const card = await createCard({ deckId: d.id, front: 'f', back: 'b', weight }, at(4, 7));
+      await db.cards.bulkAdd(Array.from({ length: n - 1 }, (_, i) => ({ ...card, id: name + i })));
+    }
+    const now = at(4, 9);
+    expect((await loadDashboard(now)).options[0]?.deck.name).toBe('important');
+    expect((await nextGoalBlock(now))?.deck.name).toBe('important');
+  });
+
+  it('excludes reviews from a clock set ahead from today and the week, keeping the data', async () => {
+    const d = await createDeck('A', 'theorie');
+    const card = await createCard({ deckId: d.id, front: 'f', back: 'b', weight: 1 }, at(4, 7));
+    const updated = await recordReview(card.id, Rating.Good, 's', 6000, at(5, 9));
+    expect((await loadDayContext(at(4, 9))).activeMsToday).toBe(0);
+    expect((await loadDashboard(at(4, 9))).week.count).toBe(0);
+    expect((await loadDayContext(at(5, 9))).activeMsToday).toBe(6000);
+    expect(Number.isFinite(examGain(updated, at(4, 9), at(8, 9)))).toBe(true);
   });
 });

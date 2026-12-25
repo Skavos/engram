@@ -3,9 +3,8 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
 import { plainPreview } from '../markdown';
 import { NOTHING_LEFT_TEXT } from '../../core/queue';
-import { WEEK_TARGET_DAYS } from '../../core/stats';
 import { extraQueue, loadDayContext, nextCheckedRound, nextGoalBlock, roundLeft, todaysGoal, tomorrowPreview, weekNow, type CheckedRound, type DayGoal as Goal, type PlanOption, type RoundInfo, type Week } from '../plan';
-import { checkedLabel, decksToday, roundLabel, tomorrowLabel } from '../labels';
+import { weekLabel, checkedLabel, decksToday, roundLabel, tomorrowLabel } from '../labels';
 import { getEnding, setEnding, takeBack } from '../lastStep';
 import { pauseRound } from '../paused';
 import { navigate } from '../router';
@@ -115,7 +114,9 @@ export function Done() {
             {summary.returned ? 'Schön, dass du wieder da bist.' : summary.kind === 'extra' ? 'Extra-Runde geschafft.' : 'Runde geschafft.'}
           </h1>
           <p className="mt-2 text-muted">
-            {summary.answered} {summary.answered === 1 ? 'Karte' : 'Karten'} in etwa {summary.minutes} Min.
+            {summary.answered === 0 ? 'Keine Karte beantwortet.' : (
+              <>{summary.answered} {summary.answered === 1 ? 'Karte' : 'Karten'} in {summary.minutes ? `etwa ${summary.minutes} Min.` : 'unter einer Minute.'}</>
+            )}
           </p>
           {summary.curvesAfter.length > 0 && (
             <>
@@ -139,7 +140,7 @@ export function Done() {
             </Stat>
           )}
           {week && (
-            <Stat label="Diese Woche" value={`${week.count} von ${WEEK_TARGET_DAYS} Tagen`}>
+            <Stat label="Diese Woche" value={weekLabel(week.count)}>
               <WeekDots week={week} />
               {today && <span className="mt-1 block">{today}</span>}
             </Stat>

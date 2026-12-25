@@ -106,3 +106,13 @@ describe('Live-Prognose im Endspurt', () => {
     expect(f.withPlan).toBeGreaterThan(f.withoutReview);
   });
 });
+
+it('counts only answers finished before the exam and before the learning day ends', () => {
+  const cards = Array.from({ length: 50 }, (_, i) => newCard(String(i)));
+  const input = { cards, now: T0, exam: addMs(T0, 16_000), perDay: 0, todayRemaining: 50 };
+  const fast = forecastExamRecall(input).withPlan;
+  expect(fast).toBeGreaterThan(0);
+  expect(fast).toBeLessThanOrEqual(2 / cards.length);
+  expect(forecastExamRecall({ ...input, msPerAnswer: 17_000 }).withPlan).toBe(0);
+  expect(forecastExamRecall({ ...input, now: new Date(2027, 0, 4, 3, 59, 55) }).withPlan).toBe(0);
+});

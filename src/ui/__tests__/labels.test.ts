@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { decksToday, forecastLabel, goalDetail, goalTitle, mixLabel } from '../labels';
+import { moreTimeLabel, weekLabel, decksToday, forecastLabel, goalDetail, goalTitle, mixLabel } from '../labels';
 
 it('names what learning adds, but not if it is next to nothing', () => {
   expect(forecastLabel({ withPlan: 0.951, withoutReview: 0.78 })).toBe('Am Klausurtag abrufbar: mit Lernen etwa 95\u00a0%, ohne\u00a078\u00a0%');
@@ -9,13 +9,13 @@ it('names what learning adds, but not if it is next to nothing', () => {
 
 it('says what is recommended, when it is done and what is extra', () => {
   const g = { reached: false, doneMinutes: 0, leftMinutes: 15, cards: 60, fresh: 8, extraMinutes: 0 };
-  expect([goalTitle(g), goalDetail(g)]).toEqual(['Empfohlen: 15 Min.', 'Etwa 60 Karten, davon 8 neu']);
-  expect(goalTitle({ ...g, doneMinutes: 5, leftMinutes: 10 })).toBe('Empfohlen: noch 10 Min.');
+  expect([goalTitle(g), goalDetail(g)]).toEqual(['Heute 15 Min.', 'Etwa 60 Karten, davon 8 neu']);
+  expect(goalTitle({ ...g, doneMinutes: 5, leftMinutes: 10 })).toBe('Heute noch 10 Min.');
   expect(goalDetail({ ...g, cards: 1, fresh: 0 })).toBe('Etwa 1 Karte');
   const done = { ...g, reached: true, doneMinutes: 15, leftMinutes: 0, cards: 0, fresh: 0 };
-  expect([goalTitle(done), goalDetail(done)]).toEqual(['15 Min. gelernt', 'Das war das Empfohlene. Alles Weitere ist extra.']);
+  expect([goalTitle(done), goalDetail(done)]).toEqual(['15 Min. gelernt', 'Tagesplan geschafft. Alles Weitere ist extra.']);
   expect(goalTitle({ ...done, doneMinutes: 20, extraMinutes: 5 })).toBe('20 Min. gelernt, davon 5 extra');
-  expect(goalTitle({ ...done, doneMinutes: 0 })).toBe('Heute ist nichts empfohlen.');
+  expect(goalTitle({ ...done, doneMinutes: 0 })).toBe('Heute ist nichts eingeplant.');
   expect(mixLabel({ due: 6, fresh: 0, early: 4 })).toBe('6 fällig, 4 vorgezogen');
 });
 
@@ -25,4 +25,12 @@ it('names the decks of today only when there is something to tell', () => {
   expect(decksToday({ learned: 0, of: 1, open: 'Bio' })).toBeNull();
   expect(decksToday({ learned: 0, of: 2 })).toBeNull();
   expect(decksToday({ learned: 1, of: 1 })).toBeNull();
+});
+
+it('shows only a meaningful comparison and never exceeds the weekly denominator', () => {
+  expect(moreTimeLabel(15, 0.7, 0.75)).toBe('Mit 20 Min. pro Lerntag etwa 75 %');
+  expect(moreTimeLabel(15, 0.8, 0.84)).toBeNull();
+  expect(moreTimeLabel(60, 0.8)).toBeNull();
+  expect(weekLabel(4)).toBe('4 von 5 Tagen');
+  expect(weekLabel(7)).toBe('7 Tage');
 });

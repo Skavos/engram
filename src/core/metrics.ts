@@ -19,7 +19,7 @@ export const RECALL_TOLERANCE = 0.03;
 export type RecallVerdict = 'low' | 'ok' | 'high';
 
 export interface LearningBalance {
-  /** Recall on reviews of learned cards (state Review) after at least a day, last 4 weeks. */
+  /** Recall on reviews of learned cards (state Review) on a later learning day, last 4 weeks. */
   recall: { rate: number; n: number; expected: number; verdict: RecallVerdict } | null;
   /** Learning days per week, averaged over the weeks the log covers (max 4). Null under a week. */
   daysPerWeek: number | null;
@@ -52,7 +52,7 @@ export function learningBalance(
   const recent = logs.filter((l) => l.review >= since && l.review <= now && (l.rating !== Rating.Manual || !!l.durationMs));
 
   // Reviews from Anki come without the stability they were planned with, so they say nothing here.
-  const reviews = recent.filter((l) => l.state === State.Review && l.rating !== Rating.Manual && l.stability > 0 && Math.round(gapDays(l)) >= 1);
+  const reviews = recent.filter((l) => l.state === State.Review && l.rating !== Rating.Manual && l.stability > 0 && learningDaysBetween(new Date(l.due), l.review) > 0);
   const rate = reviews.filter((l) => l.rating !== Rating.Again).length / reviews.length;
   const expected = reviews.reduce((sum, l) => sum + scheduler.forgetting_curve(gapDays(l), l.stability), 0) / reviews.length;
   const recall = reviews.length >= MIN_RECALL_SAMPLES ? { rate, n: reviews.length, expected, verdict: recallVerdict(rate, expected) } : null;

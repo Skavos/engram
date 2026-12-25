@@ -19,6 +19,14 @@ describe('Wenn-dann-Plan', () => {
 });
 
 describe('Lernbilanz', () => {
+  it('counts later learning days, not rounded 24-hour intervals', () => {
+    const sample = (a: Date, b: Date) => Array.from({ length: 30 }, () => ({ ...log(2, Rating.Good), due: a, review: b }));
+    const evening = new Date(2027, 0, 6, 21);
+    const morning = new Date(2027, 0, 7, 7);
+    expect(learningBalance(sample(new Date(2027, 0, 6, 6), evening), [], now, 8).recall).toBeNull();
+    expect(learningBalance(sample(evening, morning), [], now, 8).recall?.n).toBe(30);
+  });
+
   const now = addDays(T0, 27);
   const log = (day: number, rating: Rating, state = State.Review, durationMs = 6000) => ({
     review: addMs(addDays(T0, day), 60_000),

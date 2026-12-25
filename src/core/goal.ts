@@ -51,8 +51,8 @@ export function newCardsPerDay(goal: number): number {
 /** A sprint is a block of about 5 minutes; the daily goal is served block by block. */
 export const SPRINT_MINUTES = 5;
 
-export function sprintSize(cpm: number): number {
-  return Math.max(10, Math.round(SPRINT_MINUTES * cpm));
+export function sprintSize(cpm: number, budgetMs = SPRINT_MINUTES * 60_000): number {
+  return Math.max(1, Math.round((budgetMs / 60_000) * cpm));
 }
 
 /** Less than this left of the daily goal counts as reached (no „noch 0 Min.“). */

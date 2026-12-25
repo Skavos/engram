@@ -74,11 +74,11 @@ src/ui/         # Screens + Komponenten, Farben in tokens.css
    - **Endspurt (≤ 2 Kalendertage vorher):** alle aktiven Karten mit R(Klausurtag) < 0,94, auch nicht fällige und heute schon gewusste, nach `gain`, mind. 5 Min. Abstand je Karte. Gilt für Sprint und Extra-Runde.
    - Ohne Klausurdatum: normale FSRS-Fälligkeit.
    - **Welches Fach zuerst:** das, dessen nächste Runde am meisten Abruf bringt (`byBenefit`); im Endspurt geht die Klausur vor.
-4. **Tagesziel statt Tagesgrenze:** `dailyMinutes` ist echte Lernzeit (nur sichtbare Zeit, höchstens 90 s je Karte), serviert in Runden von 5 Min. Nie den ganzen Rückstand zeigen. Ist das Ziel erreicht, ist der Tag **voll geschafft**, alles Weitere ist extra.
+4. **Tagesziel statt Tagesgrenze:** `dailyMinutes` ist echte Lernzeit (nur sichtbare Zeit, höchstens 90 s je Karte), serviert in Runden von 5 Min. Nie den ganzen Rückstand zeigen. Ist das Ziel erreicht, ist der Tag **voll geschafft**, alles Weitere ist extra. In den Einstellungen steht pro Klausur eine Schätzung für 5 Min. mehr je Lerntag, wenn sie mindestens 5 angezeigte Prozentpunkte bringt und ins einstellbare Zeitfenster passt. Das Ziel bleibt selbst gewählt.
    - Neue Karten ohne Klausurdatum: höchstens 20 % des Tagesziels (mind. 5) pro Tag.
    - Heute gewusst heißt heute fertig, außer im Endspurt und bei „Alle durchgehen“.
 5. **Re-Entry nach ≥ 3 Tagen Pause:** keine Backlog-Zahl. „Willkommen zurück, wir starten leicht.“ Erst 5 Karten mit höchstem R, danach absteigend nach `importance * (R(heute) − R(morgen))`. Diese Reihenfolge wird nicht gemischt.
-6. **Session-Ablauf:** 1–2 sichere Warmup-Karten → Kernblock → Ende nie auf einem Fehler.
+6. **Session-Ablauf:** 1–2 sichere Warmup-Karten → Kernblock → offene Fehler am Ende erneut anbieten, bis zur Obergrenze von 4 Versuchen.
    - „Noch nicht“ kommt nach 5 anderen Karten wieder, bis die Karte einmal gewusst ist (höchstens 4× je Runde), auch wenn die Zeit schon um ist.
    - Neue Konzepte: erst 3 Karten desselben Themas am Stück, danach gemischt innerhalb des Fachs, nie fachfremd. Fällige tauschen in Zehnergruppen die Plätze (`mixNearby`).
    - Geschwister (`noteId`, Anki-Notiz) möglichst ≥ 5 Karten auseinander; das geht vor der Themen-Regel.

@@ -2,11 +2,11 @@
 import { forecastExamRecall, type ForecastInput } from '../core/forecast';
 import { configureScheduler } from '../core/scheduler';
 
-/** Exam forecast for the dashboard, off the main thread (the simulation can take a second). */
-self.onmessage = (e: MessageEvent<{ input: ForecastInput; weights?: number[] }>) => {
+/** Exam forecast for the dashboard and settings, off the main thread (the simulation can take a second). */
+self.onmessage = (e: MessageEvent<{ inputs: ForecastInput[]; weights?: number[] }>) => {
   try {
     configureScheduler(e.data.weights);
-    self.postMessage(forecastExamRecall(e.data.input));
+    self.postMessage(e.data.inputs.map(forecastExamRecall));
   } catch {
     self.postMessage(null);
   }

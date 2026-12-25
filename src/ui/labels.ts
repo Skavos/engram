@@ -1,3 +1,5 @@
+import { WEEK_TARGET_DAYS } from '../core/stats';
+import { SPRINT_MINUTES } from '../core/goal';
 import type { SessionKind } from '../core/session';
 import type { Weight } from '../core/types';
 import type { DayGoal, DecksToday, ExtraMix } from './plan';
@@ -22,15 +24,15 @@ const freshPart = (g: DayGoal) => (g.fresh > 0 ? `, davon ${g.fresh} neu` : '');
 
 /** What is recommended today, as a title. */
 export function goalTitle(g: DayGoal): string {
-  if (g.reached && g.doneMinutes === 0) return 'Heute ist nichts empfohlen.';
+  if (g.reached && g.doneMinutes === 0) return 'Heute ist nichts eingeplant.';
   if (g.reached) return `${g.doneMinutes} Min. gelernt${g.extraMinutes > 0 ? `, davon ${g.extraMinutes} extra` : ''}`;
-  return `Empfohlen: ${g.doneMinutes > 0 ? 'noch ' : ''}${g.leftMinutes} Min.`;
+  return `Heute ${g.doneMinutes > 0 ? 'noch ' : ''}${g.leftMinutes} Min.`;
 }
 
 export function goalDetail(g: DayGoal): string {
   if (!g.reached) return `Etwa ${cardCount(g.cards)}${freshPart(g)}`;
   if (g.doneMinutes === 0) return 'Was du jetzt lernst, ist extra.';
-  return 'Das war das Empfohlene. Alles Weitere ist extra.';
+  return 'Tagesplan geschafft. Alles Weitere ist extra.';
 }
 
 /** „Heute 1 von 2 Fächern, offen: Bio“; nothing with a single deck or before the first card. */
@@ -84,4 +86,13 @@ export function forecastLabel({ withPlan, withoutReview }: { withPlan: number; w
   return learned - left >= WORTH_NAMING
     ? `Am Klausurtag abrufbar: mit Lernen etwa ${learned}\u00a0%, ohne\u00a0${left}\u00a0%`
     : `Am Klausurtag etwa ${learned}\u00a0% abrufbar`;
+}
+
+export function weekLabel(count: number): string {
+  return count > WEEK_TARGET_DAYS ? `${count} Tage` : `${count} von ${WEEK_TARGET_DAYS} Tagen`;
+}
+
+export function moreTimeLabel(minutes: number, withPlan: number, longer?: number): string | null {
+  if (longer === undefined || Math.round(longer * 100) - Math.round(withPlan * 100) < WORTH_NAMING) return null;
+  return `Mit ${minutes + SPRINT_MINUTES} Min. pro Lerntag etwa ${Math.round(longer * 100)} %`;
 }

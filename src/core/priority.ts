@@ -1,5 +1,5 @@
 import { addMs, calendarDaysBetween, dayKey, examMoment } from './time';
-import { Rating, isNew, retrievability, scheduler, type Grade } from './scheduler';
+import { atReviewTime, Rating, isNew, retrievability, scheduler, type Grade } from './scheduler';
 import type { FsrsCard, SchedCard, Weight } from './types';
 
 /**
@@ -32,7 +32,7 @@ export function examRetentionWithoutReview(c: FsrsCard, exam: Date): number {
 
 /** E[R on exam day | reviewed today], follow-up states from `scheduler.repeat()`. */
 export function expectedExamRetentionIfReviewed(c: FsrsCard, now: Date, exam: Date): number {
-  const preview = scheduler.repeat(c, now);
+  const preview = scheduler.repeat(atReviewTime(c, now), now);
   let expected = 0;
   for (const [grade, p] of ratingDistribution(c, now)) {
     expected += p * retrievability(preview[grade].card, exam);

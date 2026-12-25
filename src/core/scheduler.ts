@@ -86,9 +86,13 @@ export function retrievability(c: FsrsCard, at: Date): number {
   return scheduler.forgetting_curve(days, c.stability);
 }
 
-/** Rate a card at the real current time (§2: time is always real). */
-export function rate(c: FsrsCard, grade: Grade, now: Date) {
+export function atReviewTime(c: FsrsCard, now: Date): FsrsCard {
   // The phone's clock was ahead once: ts-fsrs refuses a review before the last one.
   const ahead = !!c.last_review && new Date(c.last_review).getTime() > now.getTime();
-  return scheduler.next(ahead ? { ...c, last_review: now } : c, now, grade);
+  return ahead ? { ...c, last_review: now } : c;
+}
+
+/** Rate a card at the real current time (§2: time is always real). */
+export function rate(c: FsrsCard, grade: Grade, now: Date) {
+  return scheduler.next(atReviewTime(c, now), now, grade);
 }

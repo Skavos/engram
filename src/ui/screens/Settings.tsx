@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
-import { getSettings, recentDurations, updateSettings } from '../../db/repo';
+import { getSettings, updateSettings } from '../../db/repo';
 import { restoreBackup } from '../../db/backup';
 import { saveBackup } from '../backupFile';
-import { cardsPerMinute, dailyGoal, DAILY_MINUTES_MAX, DAILY_MINUTES_MIN } from '../../core/goal';
+import { dailyGoal, DAILY_MINUTES_MAX, DAILY_MINUTES_MIN } from '../../core/goal';
 import { Disclosure, Header, Page, QuietButton, Row, SecondaryButton, Segmented, Slab } from '../components/ui';
 import { calendarDaysBetween } from '../../core/time';
 import { cloudText, cloudWhen } from '../../core/cloud';
@@ -16,7 +16,9 @@ import { memoryStatus, MemoryParams } from '../components/MemoryParams';
 import { Balance } from '../components/Balance';
 import { CuePicker } from '../components/CuePicker';
 import type { Route } from '../router';
-import { examForecasts, loadDayContext, type ExamForecast, type ForecastBase } from '../plan';
+import { moreTimeLabel } from '../labels';
+import { useReturns } from '../returns';
+import { examForecasts, loadDayContext, type ExamForecast, type DayContext } from '../plan';
 
 const dateFmt = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
 
@@ -36,31 +38,40 @@ export function Settings({ route }: { route: Route }) {
   const [open, setOpen] = useState<string | null>(null);
   const settings = useLiveQuery(() => getSettings());
   const cloud = useCloud();
-  const [cpm, setCpm] = useState<number | null>(null);
+  const returns = useReturns();
   const [minutes, setMinutes] = useState<number | null>(null);
   const [persisted, setPersisted] = useState<boolean | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const [base, setBase] = useState<ForecastBase | null>(null);
+  const [base, setBase] = useState<DayContext | null>(null);
   const [forecasts, setForecasts] = useState<ExamForecast[] | null>(null);
 
   useEffect(() => {
-    void recentDurations().then((d) => setCpm(cardsPerMinute(d)));
+    let alive = true;
     void isPersisted().then(setPersisted);
-    void loadDayContext().then((ctx) => setBase({ ctx }));
-  }, []);
+    void loadDayContext().then((ctx) => alive && setBase(ctx));
+    return () => { alive = false; };
+  }, [returns]);
 
-  // Live forecast – recomputed shortly after the slider settles.
+  // A stale comparison must never appear under a newly selected number of minutes.
   useEffect(() => {
+    setForecasts(null);
     if (!base || minutes === null) return;
-    const t = window.setTimeout(() => setForecasts(examForecasts(base, minutes)), 120);
-    return () => window.clearTimeout(t);
+    const controller = new AbortController();
+    const t = window.setTimeout(async () => {
+      const results = await examForecasts(base, minutes, controller.signal);
+      if (!controller.signal.aborted) setForecasts(results);
+    }, 180);
+    return () => {
+      window.clearTimeout(t);
+      controller.abort();
+    };
   }, [base, minutes]);
   useEffect(() => {
     if (settings && minutes === null) setMinutes(settings.dailyMinutes);
   }, [settings, minutes]);
 
-  if (!settings || minutes === null || cpm === null) return <Page route={route}>{null}</Page>;
+  if (!settings || minutes === null || !base) return <Page route={route}>{null}</Page>;
 
   const doExport = async () => {
     const r = await saveBackup().catch((e: unknown) => console.error(e));
@@ -105,22 +116,26 @@ export function Settings({ route }: { route: Route }) {
           onBlur={() => void updateSettings({ dailyMinutes: minutes })}
           className="slider mt-3"
         />
-        <p className="text-sm text-muted">Etwa {dailyGoal(minutes, cpm)} Karten</p>
+        <p className="text-sm text-muted">Etwa {dailyGoal(minutes, base.cpm)} Antworten insgesamt</p>
         {forecasts && forecasts.length > 0 && (
           <div className="mt-6" aria-live="polite">
-            <p className="text-sm text-muted">Am Klausurtag abrufbar, bei 5 Lerntagen pro Woche</p>
-            {forecasts.map((f) => (
-              <div key={f.deck.id} className="mt-3 flex flex-wrap items-start justify-between gap-x-4">
-                <span>
-                  <span className="value block">{f.deck.name}</span>
-                  <span className="block text-sm text-muted">{f.days === 0 ? 'heute' : f.days === 1 ? 'morgen' : `in ${f.days} Tagen`}</span>
-                </span>
-                <span className="ml-auto text-right">
-                  <span className="value block">{Math.round(f.withPlan * 100)} %</span>
-                  <span className="block text-sm text-muted">ohne Lernen {Math.round(f.withoutReview * 100)} %</span>
-                </span>
-              </div>
-            ))}
+            <p className="text-sm text-muted">Zum Klausurtermin geschätzt bei 5 Lerntagen pro Woche</p>
+            {forecasts.map((f) => {
+              const more = moreTimeLabel(minutes, f.withPlan, f.longer);
+              return (
+                <div key={f.deck.id} className="mt-3 flex flex-wrap items-start justify-between gap-x-4">
+                  <span className="min-w-0">
+                    <span className="value block break-words">{f.deck.name}</span>
+                    <span className="block text-sm text-muted">{f.days === 0 ? 'heute' : f.days === 1 ? 'morgen' : `in ${f.days} Tagen`}</span>
+                  </span>
+                  <span className="ml-auto text-right">
+                    <span className="value block">{Math.round(f.withPlan * 100)} %</span>
+                    <span className="block text-sm text-muted">ohne Lernen {Math.round(f.withoutReview * 100)} %</span>
+                  </span>
+                  {more && <span className="w-full text-sm text-muted">{more}</span>}
+                </div>
+              );
+            })}
           </div>
         )}
       </Slab>

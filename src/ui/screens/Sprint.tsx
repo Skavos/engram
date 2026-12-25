@@ -37,7 +37,6 @@ interface Loaded {
   /** The cards as they were at the start, for „before“ on the end screen. */
   initial: Map<string, Card>;
   session: SessionState;
-  before: ReturnType<typeof deckMetric>;
   cpm: number;
   fineGrades: boolean;
   /** Goal blocks end by real minutes; extra rounds by their 10 cards. */
@@ -114,8 +113,11 @@ export function Sprint({ deckId, kind, topic }: { deckId: string; kind: SessionK
   const finish = useCallback((s: Loaded, session: SessionState) => {
     const step = s.past.at(-1);
     setEnding(step ? { route: { name: 'sprint', deckId, kind, topic }, step } : null);
-    const after = deckMetric(s.deck, [...s.cards.values()], new Date());
     const now = new Date();
+    // Compare the same cards at the same horizon, even after suspending one mid-round.
+    const active = [...s.cards.values()].filter((c) => !c.suspended);
+    const before = deckMetric(s.deck, active.map((c) => s.initial.get(c.id) ?? c), now);
+    const after = deckMetric(s.deck, active, now);
     const ids = [...new Set(session.answers.map((a) => a.cardId))];
     const pick = (m: Map<string, Card>) => ids.map((i) => m.get(i)).filter((c): c is Card => !!c);
     const then = deckOutlook(s.deck, pick(s.cards), now);
@@ -128,12 +130,12 @@ export function Sprint({ deckId, kind, topic }: { deckId: string; kind: SessionK
       deckName: s.deck.name,
       topic,
       kind: session.kind,
-      answered: session.answers.length,
-      minutes: shownMinutes(s.activeMs),
+      answered: ids.length,
+      minutes: s.activeMs < 60_000 ? 0 : shownMinutes(s.activeMs),
       returned: s.reentry,
-      metricLabel: s.before.label,
-      metricNote: s.before.note,
-      before: s.before.value,
+      metricLabel: before.label,
+      metricNote: before.note,
+      before: before.value,
       after: after.value,
       missedIds: [
         ...new Set(session.answers.filter((a) => a.grade === GRADES.again).map((a) => a.cardId)),
@@ -177,7 +179,6 @@ export function Sprint({ deckId, kind, topic }: { deckId: string; kind: SessionK
         cards: new Map(deckCards.map((c) => [c.id, c])),
         initial: new Map(deckCards.map((c) => [c.id, c])),
         session: createSession(uid(), deck.id, kind, cards.map((c) => c.id)),
-        before: deckMetric(deck, deckCards, ctx.now),
         cpm: ctx.cpm,
         fineGrades: !!ctx.settings.fineGrades,
         budgetMs: kind === 'goal' ? goalBudget(ctx) : null,
@@ -262,6 +263,7 @@ export function Sprint({ deckId, kind, topic }: { deckId: string; kind: SessionK
       onSuspend={async () => {
         const step = await stepOf({ round: s, card, sessionId: s.session.id, ms: 0, suspended: true, checked: [] });
         await setSuspended(card.id, true);
+        s.cards.set(card.id, { ...card, suspended: true });
         const session = skipCurrent(s.session);
         const next = withProgress({ ...s, session, past: [...s.past, step], reopened: undefined });
         if (isFinished(session)) finish(next, session);
@@ -331,21 +333,24 @@ function CardView({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return;
       if (e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLInputElement) return;
       if (!revealed && (e.key === ' ' || e.key === 'Enter')) {
+        if (e.target instanceof Element && e.target.closest('button, a, summary, select')) return;
         e.preventDefault();
         reveal();
       } else if (revealed) {
         const map: Record<string, Grade> = { '1': GRADES.again, '2': GRADES.hard, '3': GRADES.good, '4': GRADES.easy };
         const g = map[e.key];
-        if (g) void rate(g);
+        if (g && (fineGrades || g === GRADES.again || g === GRADES.good)) void rate(g);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [revealed, reveal, rate]);
+  }, [revealed, reveal, rate, fineGrades]);
 
   // While learning only the explanation matters; the source stays in the editor and in „Prüfen“.
+  const percent = Math.min(99, Math.round(progress * 100));
   const hasDetails = !!card.explanation;
   const inPlace = revealsInPlace(card);
 
@@ -362,11 +367,11 @@ function CardView({
             aria-label="Fortschritt"
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-valuenow={Math.round(progress * 100)}
+            aria-valuenow={percent}
           >
             <div
               className="h-full rounded-full bg-[var(--tone-swatch)] transition-[width] duration-200 ease-out"
-              style={{ width: `${Math.round(progress * 100)}%` }}
+              style={{ width: `${percent}%` }}
             />
           </div>
           {onUndo && (

@@ -249,16 +249,17 @@ export async function slippingOf(cards: readonly Card[]): Promise<Map<string, nu
   return slippingCards(cards, await db.reviewLogs.where('cardId').anyOf(cards.map((c) => c.id)).toArray());
 }
 
-export async function logsSince(since: Date): Promise<ReviewLogEntry[]> {
-  return db.reviewLogs.where('review').aboveOrEqual(since).toArray();
+export async function logsSince(since: Date, until?: Date): Promise<ReviewLogEntry[]> {
+  const logs = db.reviewLogs.where('review');
+  return (until ? logs.between(since, until, true, true) : logs.aboveOrEqual(since)).toArray();
 }
 
 export async function todayLogs(now = new Date()): Promise<ReviewLogEntry[]> {
-  return logsSince(learningDayStart(now));
+  return logsSince(learningDayStart(now), now);
 }
 
-export async function recentDurations(limit = 200): Promise<number[]> {
-  const logs = await db.reviewLogs.orderBy('review').reverse().limit(limit).toArray();
+export async function recentDurations(limit = 200, now = new Date()): Promise<number[]> {
+  const logs = await db.reviewLogs.where('review').belowOrEqual(now).reverse().limit(limit).toArray();
   return logs.map((l) => l.durationMs).filter((d): d is number => typeof d === 'number');
 }
 

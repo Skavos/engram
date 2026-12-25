@@ -1,5 +1,6 @@
 import { createRng } from './rng';
-import { addDays, addMs, learningDayKey } from './time';
+import { DEFAULT_CARDS_PER_MINUTE } from './goal';
+import { addDays, addMs, learningDayStart } from './time';
 import type { Grade } from './scheduler';
 import { rate, Rating } from './scheduler';
 import { MAX_SEEN } from './session';
@@ -16,6 +17,7 @@ export interface ForecastInput {
   perDay: number;
   /** Cards still possible today. */
   todayRemaining: number;
+  msPerAnswer?: number;
   seeds?: readonly number[];
 }
 
@@ -33,6 +35,7 @@ export interface Forecast {
  */
 export function forecastExamRecall(input: ForecastInput): Forecast {
   const { now, exam, perDay } = input;
+  const msPerAnswer = input.msPerAnswer ?? 60_000 / DEFAULT_CARDS_PER_MINUTE;
   const active = input.cards.filter((c) => !c.suspended);
   const withoutReview = meanRetention(active, exam, true) ?? 0;
   const seeds = input.seeds ?? [11, 23, 37];
@@ -46,10 +49,11 @@ export function forecastExamRecall(input: ForecastInput): Forecast {
       if (t.getTime() >= exam.getTime()) break;
       let capacity = d === 0 ? input.todayRemaining : perDay;
       if (capacity <= 0) continue;
+      const stop = Math.min(exam.getTime(), addDays(learningDayStart(t), 1).getTime());
       // Normal days: one pass over the due cards. Final sprint: a pass every hour
       // (cards may come back the same day) until the day's amount is used up.
       for (let pass = 0, tp = t; pass < 16 && capacity > 0; pass++, tp = addMs(tp, 3600_000)) {
-        if (tp.getTime() >= exam.getTime() || learningDayKey(tp) !== learningDayKey(t)) break;
+        if (tp.getTime() >= stop) break;
         const final = isFinalSprint(tp, exam);
         if (!final && pass > 0) break;
         const ordered = final
@@ -59,7 +63,8 @@ export function forecastExamRecall(input: ForecastInput): Forecast {
         for (const c of ordered) {
           // A missed card comes back in the same round until it is known (core/session), which takes time too.
           for (let seen = 0; seen < MAX_SEEN && capacity > 0; seen++) {
-            const tt = addMs(tp, k++ * 7_500 + seen * 60_000);
+            const tt = addMs(tp, ++k * msPerAnswer + seen * 60_000);
+            if (tt.getTime() >= stop) break;
             const grade = sampleGrade(c, tt, rng);
             c.fsrs = rate(c.fsrs, grade, tt).card;
             capacity--;

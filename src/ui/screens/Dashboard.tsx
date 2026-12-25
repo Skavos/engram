@@ -4,13 +4,12 @@ import { db } from '../../db/db';
 import { NOTHING_LEFT_TEXT } from '../../core/queue';
 import { REENTRY_HINT } from '../../core/reentry';
 import { planLine } from '../../core/habit';
-import { WEEK_TARGET_DAYS } from '../../core/stats';
 import { inFinalSprint, loadDashboard, nextExamForecast, type DashboardPlan } from '../plan';
 import { sayFailed } from '../components/Failed';
 import { useReturns } from '../returns';
 import type { Forecast } from '../../core/forecast';
 import { BATCH } from '../../core/checking';
-import { checkLabel, decksToday, forecastLabel, mixLabel, roundLabel, startLabel } from '../labels';
+import { weekLabel, checkLabel, decksToday, forecastLabel, mixLabel, roundLabel, startLabel } from '../labels';
 import { cloudCares } from '../../core/cloud';
 import { useCloud } from '../cloudSync';
 import { CloudSign } from '../components/CloudSign';
@@ -35,7 +34,7 @@ export function Dashboard({ route }: { route: Route }) {
   // Re-run whenever data changes (live) – but the plan itself is computed in plan.ts.
   const version = useLiveQuery(async () => {
     const [c, l, d, s, decks] = await Promise.all([db.cards.count(), db.reviewLogs.count(), db.drafts.count(), db.settings.get('settings'), db.decks.toArray()]);
-    return `${c}:${l}:${d}:${s?.dailyMinutes}:${s?.lastBackupAt?.getTime()}:${s?.studyCue}:${decks.map((x) => [x.name, x.tone, x.examDate, x.examStatus].join()).join(';')}`;
+    return `${c}:${l}:${d}:${s?.dailyMinutes}:${s?.fsrsWeights}:${s?.lastBackupAt?.getTime()}:${s?.studyCue}:${decks.map((x) => [x.name, x.tone, x.examDate, x.examStatus].join()).join(';')}`;
   });
   const returns = useReturns();
   const cloud = useCloud();
@@ -56,7 +55,7 @@ export function Dashboard({ route }: { route: Route }) {
       alive = false;
       window.clearTimeout(t);
     };
-  }, [examDeckId, version]);
+  }, [examDeckId, version, returns]);
 
   useEffect(() => {
     let alive = true;
@@ -106,7 +105,7 @@ export function Dashboard({ route }: { route: Route }) {
             <WeekDots week={plan.week} />
             <div className="min-w-[min(100%,10rem)] flex-1">
               <p>
-                {plan.week.count} von {WEEK_TARGET_DAYS} Tagen diese Woche
+                {weekLabel(plan.week.count)} diese Woche
               </p>
               {decksToday(plan.week.today) && <p>{decksToday(plan.week.today)}</p>}
             </div>
@@ -204,7 +203,7 @@ export function Dashboard({ route }: { route: Route }) {
                     <div className="pt-3" />
                     <p className="min-h-5 text-sm text-muted">
                       {chosen.kind === 'all' ? (
-                        chosen.round?.started ? 'Der Rest deiner Runde.' : 'Müsste alles sitzen. Zur Sicherheit nochmal?'
+                        chosen.round?.started ? 'Der Rest deiner Runde.' : 'Gerade ist keine weitere Karte eingeplant.'
                       ) : inFinalSprint(chosen.deck, new Date()) ? (
                         'Endspurt: Unsichere Karten kommen heute öfter dran.'
                       ) : plan.withChecked.has(chosen.deck.id) ? (

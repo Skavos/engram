@@ -6,18 +6,20 @@ import { CURVE_DAYS, forgettingCurves, type Curve } from '../core/curves';
 import { Rating, State } from '../core/scheduler';
 import { addDays, calendarDaysBetween, learningDayKey, learningDayStart } from '../core/time';
 import { examGain, examTarget, isFinalSprint } from '../core/priority';
-import { forecastExamRecall, type Forecast, type ForecastInput } from '../core/forecast';
+import type { Forecast, ForecastInput } from '../core/forecast';
 import {
   activeTime,
   blockBudget,
   cardsForBudget,
   cardsPerMinute,
   clampDailyMinutes,
+  DAILY_MINUTES_MAX,
   dailyGoal,
   estimateMinutes,
   goalTimeLeft,
   newCardsPerDay,
   shownMinutes,
+  SPRINT_MINUTES,
   sprintSize,
 } from '../core/goal';
 import { isDue, isNew } from '../core/scheduler';
@@ -81,7 +83,7 @@ export async function loadDayContext(now = new Date()): Promise<DayContext> {
     db.decks.toArray(),
     db.cards.toArray(),
     todayLogs(now),
-    recentDurations(),
+    recentDurations(200, now),
     // Only for the day the suggestions came: a forgotten pile must not take cards out of learning.
     db.drafts.where('importedAt').aboveOrEqual(learningDayStart(now)).toArray(),
   ]);
@@ -194,18 +196,19 @@ export interface DayGoal {
 /** Round after round, the way they are offered, until the time is used up. */
 function dayGoal(ctx: DayContext): DayGoal {
   const full = ctx.timeLeftMs === 0 ? 0 : Math.max(1, Math.round((ctx.timeLeftMs / 60_000) * ctx.cpm));
-  const size = sprintSize(ctx.cpm);
+  const size = sprintSize(ctx.cpm, goalBudget(ctx));
   let { newAllowed } = ctx;
   let cards = 0;
   let fresh = 0;
   const open = full ? ctx.decks.map((deck) => ({ deck, cards: goalQueue(ctx, deck, full).cards })) : [];
   while (cards < full) {
+    const remaining = Math.min(size, full - cards);
     const next = open
-      .map((o) => ({ ...o, from: o, cards: o.cards.slice(0, size) }))
+      .map((o) => ({ ...o, from: o, cards: o.cards.slice(0, remaining) }))
       .filter((o) => o.cards.length > 0)
       .sort(byBenefit(ctx))[0];
     if (!next) break;
-    next.from.cards = next.from.cards.slice(size);
+    next.from.cards = next.from.cards.slice(remaining);
     const exam = deckExam(next.deck, ctx.now);
     for (const c of next.cards) {
       if (cards >= full) break;
@@ -408,10 +411,12 @@ export function deckHorizon(deck: Deck, now: Date): Date {
  */
 function byBenefit(ctx: DayContext): (a: { deck: Deck; cards: Card[] }, b: { deck: Deck; cards: Card[] }) => number {
   const { now } = ctx;
+  // Goal queues carry spare cards in case of quick answers. Compare only what fits in the round.
+  const size = ctx.timeLeftMs ? sprintSize(ctx.cpm, goalBudget(ctx)) : EXTRA_ROUND_SIZE;
   const gains = new Map<Card[], number>();
   const gain = ({ deck, cards }: { deck: Deck; cards: Card[] }) => {
     let g = gains.get(cards);
-    if (g === undefined) gains.set(cards, (g = cards.reduce((sum, c) => sum + examGain(c, now, deckHorizon(deck, now)), 0)));
+    if (g === undefined) gains.set(cards, (g = cards.slice(0, size).reduce((sum, c) => sum + examGain(c, now, deckHorizon(deck, now)), 0)));
     return g;
   };
   const turn = (deck: Deck) => (inFinalSprint(deck, now) ? calendarDaysBetween(now, deckExam(deck, now)!) : deck.examDate && !deckExam(deck, now) ? 100 : 50);
@@ -460,7 +465,7 @@ function hasWork(ctx: DayContext, deck: Deck): boolean {
 
 async function weekOf(ctx: DayContext): Promise<Week> {
   const { now, decks } = ctx;
-  const logs = await logsSince(learningWeekStart(now));
+  const logs = await logsSince(learningWeekStart(now), now);
   const ids = new Set(ctx.logsToday.map((l) => l.deckId));
   const learned = decks.filter((d) => ids.has(d.id)).length;
   const open = decks.filter((d) => !ids.has(d.id) && hasWork(ctx, d));
@@ -596,42 +601,39 @@ export async function nextExamForecast(deckId: string, now = new Date()): Promis
   const ctx = await loadDayContext(now);
   const deck = ctx.decks.find((d) => d.id === deckId);
   const counted = ctx.cards.map((c) => (c.suspended ? 0 : c.deckId === deckId ? c.weight : 4)).join('');
-  const key = [deckId, deck?.examDate, learningDayKey(now), counted, ctx.logsToday.length, ctx.settings.dailyMinutes, ctx.settings.fsrsWeights].join(':');
+  const key = [deckId, deck?.examDate, Math.floor(now.getTime() / 60_000), counted, ctx.cpm, ctx.activeMsToday, ctx.logsToday.length, ctx.settings.dailyMinutes, ctx.settings.fsrsWeights].join(':');
   if (forecastCache?.key === key) return forecastCache.value;
   const input = deck ? forecastInput(ctx, deck, ctx.settings.dailyMinutes) : null;
   // The simulation runs off the main thread.
-  const value = input ? await inForecastWorker(input, ctx.settings.fsrsWeights) : null;
+  const value = input ? (await inForecastWorker([input], ctx.settings.fsrsWeights))?.[0] ?? null : null;
   forecastCache = { key, value };
   return value;
 }
 
-function inForecastWorker(input: ForecastInput, weights: number[] | undefined): Promise<Forecast | null> {
-  return new Promise((resolve) => {
+function inForecastWorker(inputs: ForecastInput[], weights?: number[], signal?: AbortSignal): Promise<Forecast[] | null> {
+  if (!inputs.length || signal?.aborted) return Promise.resolve([]);
+  return new Promise<Forecast[] | null>((resolve) => {
     const w = new Worker(new URL('./forecast.worker.ts', import.meta.url), { type: 'module' });
-    const done = (v: Forecast | null) => {
+    const cancel = () => done(null);
+    const done = (v: Forecast[] | null) => {
+      signal?.removeEventListener('abort', cancel);
       w.terminate();
       resolve(v);
     };
-    w.onmessage = (e: MessageEvent<Forecast | null>) => done(e.data);
-    w.onerror = () => done(null);
-    w.postMessage({ input, weights });
-  });
+    signal?.addEventListener('abort', cancel);
+    w.onmessage = (e: MessageEvent<Forecast[] | null>) => done(e.data);
+    w.onerror = cancel;
+    w.postMessage({ inputs, weights });
+  }).catch(() => null);
 }
 
 export interface ExamForecast extends Forecast {
   deck: Deck;
   days: number;
+  longer?: number;
 }
 
-export interface ForecastBase {
-  ctx: DayContext;
-}
-
-/**
- * Phase 2: predicted exam recall per deck with an exam date, for a given number of
- * minutes per day. The daily goal is split across decks by their share of active cards.
- */
-/** Simulation input for one deck: its share of the daily minutes, today's remainder included. */
+/** One deck's share of the daily time, estimated from its share of active cards. */
 export function forecastInput(ctx: DayContext, deck: Deck, dailyMinutes: number): ForecastInput | null {
   const exam = deckExam(deck, ctx.now);
   if (!exam) return null;
@@ -643,21 +645,26 @@ export function forecastInput(ctx: DayContext, deck: Deck, dailyMinutes: number)
   // Conservative: on average 5 of 7 days are learning days (Wochenrhythmus), not every day.
   const perDay = Math.max(1, Math.round(((goal * WEEK_TARGET_DAYS) / 7) * share));
   // what is left of today's goal, in cards (the goal itself is time)
-  const todayRemaining = Math.max(0, Math.round((ctx.timeLeftMs / 60_000) * ctx.cpm * share));
-  return { cards, now: ctx.now, exam, perDay, todayRemaining };
+  const todayRemaining = Math.max(0, Math.round((goalTimeLeft(dailyMinutes, ctx.activeMsToday) / 60_000) * ctx.cpm * share));
+  return { cards, now: ctx.now, exam, perDay, todayRemaining, msPerAnswer: 60_000 / ctx.cpm };
 }
 
-export function examForecasts(base: ForecastBase, dailyMinutes: number): ExamForecast[] {
-  const { ctx } = base;
-  const out: ExamForecast[] = [];
-  for (const deck of ctx.decks) {
-    const input = forecastInput(ctx, deck, dailyMinutes);
-    if (!input) continue;
-    out.push({
-      deck,
-      days: Math.max(0, calendarDaysBetween(ctx.now, input.exam)),
-      ...forecastExamRecall(input),
-    });
+/** Show the effect of one more round per study day without ever changing the goal. */
+export async function examForecasts(ctx: DayContext, minutes: number, signal: AbortSignal): Promise<ExamForecast[]> {
+  const plans = ctx.decks.flatMap((deck) => {
+    const input = forecastInput(ctx, deck, minutes);
+    return input ? [{ deck, input }] : [];
+  });
+  const inputs = plans.map((p) => p.input);
+  if (minutes + SPRINT_MINUTES <= DAILY_MINUTES_MAX) {
+    for (const { deck } of plans) inputs.push(forecastInput(ctx, deck, minutes + SPRINT_MINUTES)!);
   }
-  return out.sort((a, b) => a.days - b.days);
+  const values = await inForecastWorker(inputs, ctx.settings.fsrsWeights, signal);
+  if (!values?.length) return [];
+  return plans.map(({ deck, input }, i) => ({
+    deck,
+    days: Math.max(0, calendarDaysBetween(ctx.now, input.exam)),
+    ...values[i]!,
+    longer: values[i + plans.length]?.withPlan,
+  })).sort((a, b) => a.days - b.days);
 }

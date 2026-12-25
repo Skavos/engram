@@ -117,7 +117,7 @@ Recall setzt genau auf die beiden mit hohem Nutzen.
 | **Hyperkorrektur** (Butterfield & Metcalfe 2001) | Mit Überzeugung gemachte Fehler werden nach Feedback besonders gut korrigiert | Überraschung erhöht Aufmerksamkeit | Fehler sind wertvoll; keine Scham-Signale |
 | **Pretesting** (Richland, Kornell & Kao 2009) | Sich *vor* dem Lernen an Fragen versuchen hilft, selbst wenn man falsch liegt | Aktiviert Vorwissen, schärft Aufmerksamkeit | Für Recall ungeeignet: das Material kommt erst nach der Vorlesung |
 | **Schlaf & Konsolidierung** (Diekelmann & Born 2010) | Schlaf festigt Gelerntes | Reaktivierung im Schlaf | Abendliche Runden sind sinnvoll; Lerntag beginnt um 4:00 |
-| **Pausen** (Biwer et al. 2023) | Feste kurze Pausen (Pomodoro-artig) senken Ermüdung gegenüber selbst gewählten | Weniger Entscheidungen, weniger Überziehen | Runden von etwa 5 Min. mit klarem Ende |
+| **Pausen** (Biwer et al. 2023, Smits et al. 2025) | Gemischte Ergebnisse zur Ermüdung, keine optimale Rundendauer belegt | Ein fester Haltepunkt erleichtert die Entscheidung | Nach etwa 5 Min. freiwillig weiterlernen |
 | **Handy in Reichweite** (Ward et al. 2017) | Nur die Anwesenheit des Handys senke Kapazität – **Replikationen gemischt** (z. B. Hartmann et al. 2020) | Unsicher | Kein Argument fürs Design; Benachrichtigungen beim Lernen trotzdem meiden |
 | **FSRS** (Ye et al. 2022; Open-Spaced-Repetition-Benchmark) | Sagt das eigene Vergessen genauer voraus als SM-2 (Anki-Standard) | Modelliert Stabilität, Schwierigkeit, Abrufwahrscheinlichkeit pro Karte | ts-fsrs, ab 1000 Bewertungen mit eigenen Parametern |
 
@@ -167,7 +167,7 @@ Je öfter, desto näher am Daumen; je seltener, desto leiser. Die Häufigkeiten 
 
 - **Verteiltes Lernen im echten Unterricht:** d = 0,54 (Mawson & Kang 2025), in Mathe kleiner, g = 0,28
   (Murray, Horner & Göbel 2025). Verteiltes gegenüber massiertem Abrufen g = 0,74, meist im Labor
-  (Latimier et al. 2021). → Bestätigt FSRS und Abrufen; keine Änderung.
+  (Latimier et al. 2021). → Spricht für verteilte Abrufe. Die Überlegenheit eines bestimmten Algorithmus folgt daraus nicht.
 - **Kurze Pausen (≤ 10 Min.):** etwas mehr Energie (d = 0,36) und weniger Müdigkeit (d = 0,35), aber kein
   gesicherter Leistungsgewinn (Albulescu et al. 2022). → Das Ende einer Runde bleibt ein Angebot, keine Pflichtpause.
 - **Wechselnder Zusammenhang beim Abruf** (Smith & Handy 2014; PNAS 2024 zu wechselnden Hinweisen): beim Üben schwerer,
@@ -175,13 +175,21 @@ Je öfter, desto näher am Daumen; je seltener, desto leiser. Die Häufigkeiten 
   leichter aus dem Zusammenhang und behält sie schlechter. Direkt für Karteikarten-Apps ist es kaum untersucht. → Abfolge wechselt.
 - **Erklärung statt nur richtiger Antwort** (Butler, Godbole & Marsh 2013): bei denselben Fragen gleich gut, bei neuen
   Anwendungsfragen besser. → Nach einem Fehler ist die Erklärung offen.
-- **Mehrmals am selben Tag** (Rawson et al. 2018): Dreimal statt einmal gewusst hilft nach einer Woche, der Vorsprung
-  verschwindet aber nach drei weiteren Lerntagen. → Einmal gewusst reicht für heute, der nächste Abruf kommt an einem anderen Tag. Dieses eine Mal gehört
-  aber dazu: „Noch nicht“-Karten kommen auch nach Ablauf der Zeit noch zurück.
+- **Zeit pro Runde.** [Biwer et al. 2023](https://doi.org/10.1111/bjep.12593) verglichen bei 87 Studierenden
+  12 Min. Lernen mit 3 Min. Pause, 24 mit 6 sowie selbst gewählte Pausen. Bei festen Pausen war die berichtete
+  Ermüdung geringer. [Smits et al. 2025](https://doi.org/10.3390/bs15070861) fanden bei 94 Studierenden über
+  zwei Stunden keinen generellen Vorteil von Pomodoro oder Flowtime für die Aufgabenerledigung. Beide Arbeiten
+  lassen offen, wie lange eine Karteikartenrunde für langfristiges Behalten dauern sollte. Fünf Minuten sind
+  eine Bedienentscheidung. Man kann mehrere Runden am Stück lernen.
+- **Wann dieselbe Karte wiederkommt.** [Kornell 2009](https://web.williams.edu/Psychology/Faculty/Kornell/Publications/Kornell.2009b.pdf)
+  fand bei Vokabelkarten Vorteile größerer Abstände zwischen Wiederholungen. Kleine Runden sollen deshalb
+  verschiedene Karten enthalten. Dieselben fünf Karten immer wieder durchzugehen verkürzt die Abstände.
+  [Rawson et al. 2018](https://doi.org/10.1037/xap0000146) zeigen, wie sich mehrfaches Lernen über mehrere
+  Termine auswirkt. Zusätzliche Abrufe am ersten Termin können nützen. Recall lässt nach einem Erfolg in der Regel
+  Zeit bis zum nächsten Lerntag. Bei Fehlern gibt es bis zu vier Versuche insgesamt.
 - **Leichtes am Anfang oder Ende** (Finn & Miele 2016, 2021): Eine schwere Runde wird dadurch lieber wiederholt, egal ob 5, 10
   oder 15 leichte zu 30 schweren kommen; in der Mitte hilft es Erwachsenen nicht. Gemessen ist die Vorliebe, nicht das Behalten.
-  → 1 bis 2 sichere Karten am Anfang, 5 nach einer Pause, Ende auf einer gekonnten. Mehr braucht es nicht, weil fällige Karten
-  ohnehin zu etwa 90 % gewusst werden.
+  → 1 bis 2 sichere Karten am Anfang, 5 nach einer Pause, Fehler zum Schluss erneut üben, soweit noch Versuche übrig sind.
 - **Anstrengung wird als schlechtes Lernen missdeutet** (Kirk-Johnson et al. 2019). → Kein Zusatztext beim Lernen;
   ehrlicher Fortschritt steht auf dem Abschluss-Screen.
 
