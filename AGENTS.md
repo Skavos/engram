@@ -79,7 +79,7 @@ src/ui/         # Screens + Komponenten, Farben in tokens.css
    - Heute gewusst heißt heute fertig, außer im Endspurt und bei „Alle durchgehen“.
 5. **Re-Entry nach ≥ 3 Tagen Pause:** keine Backlog-Zahl. „Willkommen zurück, wir starten leicht.“ Erst 5 Karten mit höchstem R, danach absteigend nach `importance * (R(heute) − R(morgen))`. Diese Reihenfolge wird nicht gemischt.
 6. **Session-Ablauf:** 1–2 sichere Warmup-Karten → Kernblock → offene Fehler am Ende erneut anbieten, bis zur Obergrenze von 4 Versuchen.
-   - „Noch nicht“ kommt nach 5 anderen Karten wieder, bis die Karte einmal gewusst ist (höchstens 4× je Runde), auch wenn die Zeit schon um ist.
+   - „Noch nicht“ kommt nach 5 anderen Karten wieder, bis die Karte einmal gewusst ist (höchstens 4× je Runde), auch wenn die Zeit schon um ist. Bleibt sie offen, weil man die Runde beendet hat, steht sie in der nächsten Runde vorn (`missedFirst`, höchstens die Hälfte der Runde).
    - Neue Konzepte: erst 3 Karten desselben Themas am Stück, danach gemischt innerhalb des Fachs, nie fachfremd. Fällige tauschen in Zehnergruppen die Plätze (`mixNearby`).
    - Geschwister (`noteId`, Anki-Notiz) möglichst ≥ 5 Karten auseinander; das geht vor der Themen-Regel.
    - Jede Antwort lässt sich in der Runde zurücknehmen (`undoAnswer`).
@@ -101,11 +101,13 @@ src/ui/         # Screens + Komponenten, Farben in tokens.css
 ## 5. UX-Regeln (alle Screens)
 **Lernen**
 - **Kein 3D-Flip.** Frage bleibt stehen, Antwort klappt darunter auf, Kernbegriff dezent hervorgehoben. Erklärung per Tipp, nach einem Fehler in derselben Runde gleich offen. Die Quelle steht nur in „Prüfen“ und im Editor.
-- „Antwort zeigen“ wird erst nach ~1,5 s voll aktiv (vorher gedimmt).
-- Im Sprint: keine Navigation, kein Timer, nur eine dünne Fortschrittslinie, die sich nur mit einer Antwort bewegt. Bildschirm bleibt an.
+- „Antwort zeigen“ wird erst nach ~1,5 s voll aktiv (vorher liegt der Knopf gedrückt und gedimmt da). Ein zu früher Tipp zählt und öffnet dann von selbst. In den ersten 0,4 s nach dem Aufdecken bewertet ein Tipp nicht.
+- Im Sprint liegt eine Karteikarte mit dem Reiter des Fachs auf der Seite: keine Navigation, kein Timer, nur eine Fortschrittslinie, die sich nur mit einer Antwort bewegt. „Gewusst“ geht nach oben weg, „Noch nicht“ nach unten zurück, sonst bewegt sich nichts. Bildschirm bleibt an.
+- **Vorzeitig beendet** heißt „Runde beendet.“, nicht „geschafft“. „Weiter (N Min.)“ holt genau den Rest dieser Runde, offene „Noch nicht“-Karten eingeschlossen.
 - **Abschluss:** echte Werte (Abruf am Klausurtag, vorher und nachher), Wochenrhythmus, Ausblick auf morgen. „Fertig für heute“ gefüllt, „Extra-Runde starten“ umrandet.
 
 **Startseite und Aufbau**
+- **Die Überschrift sagt, was heute ansteht:** „Heute 15 Min.“, „Noch 10 Min.“, „Heute geschafft.“. Auf den Reitern stehen die Minuten je Fach (`byDeck`), nach einer Pause keine Zahl.
 - **Genau eine Hauptaktion**, immer im Bild: „Runde starten (N Min.)“, nach dem Tagesziel „Heute geschafft.“ und „Extra-Runde starten (N Min.)“ in derselben Optik.
 - **Wochenrhythmus 5 von 7**, Kalenderwoche ab Montag, statt Tages-Streak. Kommende Tage blass, kein Tag gilt als „verpasst“.
 - Alle Abruf-Werte meinen denselben Tag: die Klausur oder in 30 Tagen (`deckHorizon`).
@@ -116,8 +118,9 @@ src/ui/         # Screens + Komponenten, Farben in tokens.css
 - Jedes Fach ist eine Registerkarte in eigener Farbe (`core/tones.ts`). Farbe sagt nur, **welches** Fach, nie wie gut; der Name steht immer dabei.
 - Einzige Zeichnung sind echte Vergessenskurven (`core/curves.ts`). Keine Verzierung ohne Bedeutung.
 - Linien und Zeilen (`Row`) statt umrandeter Kästen. Dunkel: keine großen hellen Flächen.
-- **Schrift:** Gabarito für Überschriften, Namen und Kennzahlen, sonst Atkinson Hyperlegible Next. `headline` 40 px (eine pro Screen), `value` 20, Text 16, Erklärendes 14, nichts unter 13 px.
+- **Schrift:** Gabarito für Überschriften, Namen und Kennzahlen, sonst Atkinson Hyperlegible Next. `headline` 40 px (eine pro Screen), `hero` 64 (nur der Abruf auf dem Abschluss), Frage 22, `value` 20, Text 16, Erklärendes 14, nichts unter 13 px.
 - Text ≥ 4,5:1, Umrisse ≥ 3:1 (Test). 8-pt-Raster, Lesebreite ≤ 65ch, Übergänge 150–250 ms (einzige Ausnahme: Abschluss), `prefers-reduced-motion` respektieren.
+- **Knöpfe aus Pappe** (`.key`): Hauptaktion und die beiden Antworten haben eine feste Kante (5 px, kein weicher Schatten) und gehen beim Berühren sofort hinunter, auch bei kurzem Tippen (`press.ts`). Alles andere bleibt flach.
 - **Eine Funktion = eine Optik:** Hauptaktion gefüllt (eine pro Screen), Alternative umrandet, Ausweg als Text, Wert wählen = Chip, Ansicht umschalten = Segment-Schalter, Neues anlegen = gestrichelter „+“-Button, Aufklappen = Pfeil ›.
 - Rot nur am Knopf „Noch nicht“, nie an Karten, Zahlen oder Texten.
 

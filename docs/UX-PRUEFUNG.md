@@ -15,7 +15,7 @@ Was geprüft ist, wie und mit welchem Ergebnis. Grundlage ist [`UX-LEITFADEN.md`
 | Vergrößerte Textabstände bei 320 × 640 (WCAG 1.4.12) | bestanden | |
 | Tippflächen | überall mindestens 44 px | 48 px |
 
-Der eine Treffer von axe ist eine Zeile in einer Kartenliste, die gerade halb unter der Navigation steckt. Beim Scrollen ist sie voll erreichbar: beobachten, nicht umbauen. Der in den ersten 1,5 s gedimmte Knopf „Antwort zeigen“ ist Absicht.
+Der eine Treffer von axe ist eine Zeile in einer Kartenliste, die gerade halb unter der Navigation steckt. Beim Scrollen ist sie voll erreichbar: beobachten, nicht umbauen. Der in den ersten 1,5 s gedimmte Knopf „Antwort zeigen“ ist Absicht, sein Text bleibt lesbar (mindestens 4,5:1, Test).
 
 Gemessen bis zum 23. Dezember 2026. Die Zahlen zum Tempo stammen von vor der Nextcloud-Sicherung.
 
@@ -44,6 +44,25 @@ Die Simulationen nehmen an, dass FSRS das Vergessen richtig beschreibt, teils mi
 | Zwei Fächer mit gleichem Klausurtag, knappe Zeit | 97 und 79 % | beide 94 % |
 
 Das Mischen kostet am Klausurtag nichts (30 Tage, 400 Karten: 93,7 und 93,8 %).
+
+### Kann ich mich auf den Lernplan verlassen? (25. Dezember 2026)
+
+**Rechnet FSRS richtig?** Verglichen mit `py-fsrs` 6.3.4, der Referenz der FSRS-Entwickler, in 4000 zufälligen Verläufen mit 38 269 Antworten: gleiche Werte für Schwierigkeit und Lernphase, die Stabilität weicht nur an ihrer Obergrenze (100 Jahre) ab, in 56 Fällen. Fällig wird eine Karte in 5053 Fällen ein bis zwei Tage später, weil `ts-fsrs` wie Anki „Gewusst“ mindestens einen Tag länger macht als „Mühsam gewusst“.
+
+**Kommt jede Karte, wie sie soll?** Vier Lagen mit je 30 Durchläufen, der ganze Weg durch Plan, Runde und Datenbank, 40 % der Runden vorzeitig beendet, jeder vierte bis fünfte Tag ausgelassen. In keinem Durchlauf kam im Tagesplan eine Karte zu früh oder noch einmal, die heute schon gewusst war, und jeder Lernstand passte genau zu seinem Verlauf. Kleiner und dauerhaft läuft das in `src/ui/__tests__/plan.test.ts`.
+
+| Lage | Abruf am Ende | Normal, Wichtig, Sehr wichtig | Offene „Noch nicht“, die später als am nächsten Tag kamen: vorher, jetzt |
+|---|---|---|---|
+| Ohne Klausur, 60 Tage | 94 % | 95, 94, 94 % | 1 %, 1 % |
+| Klausur in 40 Tagen | 98 % | 98, 98, 98 % | 50 %, 16 % |
+| Klausur in 40 Tagen, 12 Tage Ferien | 98 % | 98, 98, 98 % | 61 %, 17 % |
+| Knapp: 300 Karten, 30 Tage, 10 Min. am Tag | 95 % | 92, 95, 97 % | 82 %, 13 % |
+
+Der Abruf selbst ändert sich durch die neue Regel nicht messbar (−0,4 bis +0,4 Punkte, Unsicherheit bis 0,9). Wichtigkeit wirkt, wenn die Zeit knapp ist; sonst sitzt ohnehin alles. Bei knapper Zeit waren alle sehr wichtigen Karten nach vier Tagen eingeführt, die normalen nach 15. Fällige Karten kamen höchstens 6 Tage zu spät, bei knapper Zeit 10, über die Ferien 19: Mit Klausur entscheidet der Nutzen für den Klausurtag, nicht das Datum. Der Rest kommt später, weil Tage ausfielen oder die nächste Runde einem anderen Fach gehörte.
+
+**„Zu schwer“:** Mit Klausur und viel neuem Stoff war in 28 % der Runden mehr als ein Drittel der Antworten „Noch nicht“, sonst in 9 bis 16 %. Höchstens die Hälfte neue Karten je Runde senkt das von 28 auf 17 % (sonst von 14 bis 16 auf 11 bis 13 %), ohne messbar Abruf zu kosten. Nicht gebaut, Entscheidung offen.
+
+Grenze: Die Simulation nimmt an, dass FSRS das Vergessen richtig beschreibt. Ob das für die eigenen Karten stimmt, zeigt nur die Lernbilanz unter Einstellungen, Erweitert.
 
 ## Abgleich mit 15 Prüfpunkten aus einer Recherche zu Lern-Apps
 

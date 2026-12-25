@@ -49,7 +49,7 @@ it('today: what is recommended shrinks to nothing, the rest is extra', async () 
   const cards = [];
   for (let i = 0; i < 40; i++) cards.push(await createCard({ deckId: deck.id, front: `f${i}`, back: 'b', weight: 1 }, at(1, 9)));
   // 15 minutes would fit 120 cards; 20 % of them may be new.
-  expect(await todaysGoal(at(5, 9))).toEqual({ reached: false, doneMinutes: 0, leftMinutes: 3, cards: 24, fresh: 24, extraMinutes: 0 });
+  expect(await todaysGoal(at(5, 9))).toEqual({ reached: false, doneMinutes: 0, leftMinutes: 3, cards: 24, fresh: 24, extraMinutes: 0, byDeck: { [deck.id]: 3 } });
   for (const c of cards.slice(0, 4)) await recordReview(c.id, Rating.Easy, 's', 60_000, at(5, 9));
   expect(await todaysGoal(at(5, 10))).toMatchObject({ reached: false, doneMinutes: 4, cards: 20, fresh: 20 });
   for (const c of cards.slice(4, 24)) await recordReview(c.id, Rating.Easy, 's', 45_000, at(5, 10));

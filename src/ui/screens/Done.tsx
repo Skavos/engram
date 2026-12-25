@@ -4,15 +4,14 @@ import { db } from '../../db/db';
 import { plainPreview } from '../markdown';
 import { NOTHING_LEFT_TEXT } from '../../core/queue';
 import { extraQueue, loadDayContext, nextCheckedRound, nextGoalBlock, roundLeft, todaysGoal, tomorrowPreview, weekNow, type CheckedRound, type DayGoal as Goal, type PlanOption, type RoundInfo, type Week } from '../plan';
-import { weekLabel, checkedLabel, decksToday, roundLabel, tomorrowLabel } from '../labels';
+import { checkedLabel, doneTitle, roundLabel, tomorrowLabel } from '../labels';
 import { getEnding, setEnding, takeBack } from '../lastStep';
-import { pauseRound } from '../paused';
+import { pauseRound, restOfRound, setRest } from '../paused';
 import { navigate } from '../router';
 import { getLastSummary } from '../sessionStore';
 import { CurveAxis, Curves, RISE_MS } from '../components/Curves';
 import { DayGoal } from '../components/DayGoal';
-import { Stat } from '../components/Stat';
-import { WeekDots } from '../components/WeekDots';
+import { WeekLine } from '../components/WeekDots';
 import { Disclosure, Link, PrimaryButton, QuietButton, SecondaryButton, Slab, UndoButton } from '../components/ui';
 import { CuePicker } from '../components/CuePicker';
 import { toneOf } from '../../core/tones';
@@ -50,6 +49,7 @@ export function Done() {
   const [week, setWeek] = useState<Week | null>(null);
   const [goal, setGoal] = useState<Goal | null>(null);
   const [ending, setEndingShown] = useState(getEnding);
+  const [rest] = useState(restOfRound);
   const [nothingLeft, setNothingLeft] = useState(false);
   const [nextBlock, setNextBlock] = useState<PlanOption | null | undefined>(undefined);
   /** Cards still open if a round through the whole deck was interrupted. */
@@ -77,17 +77,28 @@ export function Done() {
     if (!summary) navigate({ name: 'home' }, { replace: true });
   }, [summary]);
   if (!summary) return null;
-  // Without the name of the open one: too long for this column, it stands on the start page.
-  const today = week && decksToday({ ...week.today, open: undefined });
+  // What was achieved is big; a value that did not rise stands there just as well, but does not shout.
+  const rose = summary.after !== null && (summary.before === null || Math.round(summary.after * 100) >= Math.round(summary.before * 100));
 
   const reopen = async () => {
     const e = getEnding();
     setEnding(null);
     setEndingShown(null);
+    setRest(null);
     if (!e || !(await takeBack(e.step))) return;
     const { round, card, ms, suspended } = e.step;
     pauseRound({ route: e.route, round, card: { id: card.id, revealed: !suspended, ms } });
     navigate(e.route, { replace: true });
+  };
+
+  /** The rest of a round that was ended early: the same cards, the missed ones included. */
+  const goOn = () => {
+    const r = restOfRound();
+    // The learning day changed meanwhile: today has a plan of its own.
+    if (!r) return navigate({ name: 'home' }, { replace: true });
+    setRest(null);
+    pauseRound(r);
+    navigate(r.route, { replace: true });
   };
 
   const moreCards = async () => {
@@ -111,16 +122,29 @@ export function Done() {
           </div>
           {/* Milkman et al. 2021: rewarding the return after a break worked best of 54 nudges. */}
           <h1 className="headline mt-1">
-            {summary.returned ? 'Schön, dass du wieder da bist.' : summary.kind === 'extra' ? 'Extra-Runde geschafft.' : 'Runde geschafft.'}
+            {doneTitle(summary)}
           </h1>
           <p className="mt-2 text-muted">
             {summary.answered === 0 ? 'Keine Karte beantwortet.' : (
               <>{summary.answered} {summary.answered === 1 ? 'Karte' : 'Karten'} in {summary.minutes ? `etwa ${summary.minutes} Min.` : 'unter einer Minute.'}</>
             )}
           </p>
+          {summary.after !== null && (
+            <dl className="mt-5 flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+              <dt className="min-w-[min(100%,8rem)] flex-1 text-sm text-muted">
+                {summary.metricLabel}
+                {[summary.metricNote, summary.before !== null && pct(summary.before) !== pct(summary.after) && `vorher ${pct(summary.before)}`]
+                  .filter(Boolean)
+                  .map((x) => `, ${x}`)}
+              </dt>
+              <dd className={rose ? 'hero' : 'value'}>
+                <Rising from={summary.before} to={summary.after} />
+              </dd>
+            </dl>
+          )}
           {summary.curvesAfter.length > 0 && (
             <>
-              <Curves rise before={summary.curvesBefore} curves={summary.curvesAfter} className="mt-6 h-32" />
+              <Curves rise before={summary.curvesBefore} curves={summary.curvesAfter} className="mt-4 h-28 short:h-20" />
               <CurveAxis end={summary.curveEnd} />
               {summary.curvesBefore.length > 0 && <p className="text-sm text-muted">Gepunktet: vor dieser Runde</p>}
             </>
@@ -130,23 +154,9 @@ export function Done() {
         {/* Where to stop: how much of today's recommendation is left. Keeps its place while it loads. */}
         <div className="mt-6 min-h-20">{goal && <DayGoal className="fade-in" goal={goal} />}</div>
 
-        {/* Side by side, or below each other with a very large system font. */}
-        <dl className="mt-6 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-x-6">
-          {summary.after !== null && (
-            <Stat label={summary.metricLabel} value={<Rising from={summary.before} to={summary.after} />}>
-              {[summary.metricNote, summary.before !== null && pct(summary.before) !== pct(summary.after) && `vorher ${pct(summary.before)}`]
-                .filter(Boolean)
-                .join(', ')}
-            </Stat>
-          )}
-          {week && (
-            <Stat label="Diese Woche" value={weekLabel(week.count)}>
-              <WeekDots week={week} />
-              {today && <span className="mt-1 block">{today}</span>}
-            </Stat>
-          )}
-        </dl>
-        {tomorrow && !nextBlock && (
+        {/* The deck still open stands on the button below. */}
+        <div className="mt-4 min-h-10">{week && <WeekLine className="fade-in" week={week} today={{ ...week.today, open: undefined }} />}</div>
+        {tomorrow && !nextBlock && !rest && (
           <p className="mt-6 text-sm text-muted">
             {tomorrowLabel(tomorrow)}
           </p>
@@ -159,10 +169,20 @@ export function Done() {
         {nextBlock === undefined ? null : left ? (
           <>
             <PrimaryButton
+              big
               className="w-full"
               onClick={() => navigate({ name: 'sprint', deckId: summary.deckId, kind: 'all', topic: summary.topic }, { replace: true })}
             >
               {roundLabel(left)}
+            </PrimaryButton>
+            <QuietButton className="mt-1 w-full" onClick={() => navigate({ name: 'home' }, { replace: true })}>
+              Später weiter
+            </QuietButton>
+          </>
+        ) : rest && summary.kind !== 'all' ? (
+          <>
+            <PrimaryButton big className="w-full" onClick={goOn}>
+              Weiter ({rest.minutes} Min.)
             </PrimaryButton>
             <QuietButton className="mt-1 w-full" onClick={() => navigate({ name: 'home' }, { replace: true })}>
               Später weiter
@@ -173,6 +193,7 @@ export function Done() {
             {/* In the colour of the deck it leads to. */}
             <div data-tone={toneOf(nextBlock.deck)}>
               <PrimaryButton
+                big
                 className="w-full"
                 onClick={() => navigate({ name: 'sprint', deckId: nextBlock.deck.id, kind: 'goal' }, { replace: true })}
               >
@@ -189,7 +210,7 @@ export function Done() {
           summary.kind === 'fresh' && (checked || draftsLeft > 0) ? (
             <>
               {checked && (
-                <PrimaryButton className="w-full" onClick={() => navigate({ name: 'sprint', deckId: checked.deck.id, kind: 'fresh' }, { replace: true })}>
+                <PrimaryButton big className="w-full" onClick={() => navigate({ name: 'sprint', deckId: checked.deck.id, kind: 'fresh' }, { replace: true })}>
                   {checkedLabel(checked)}
                 </PrimaryButton>
               )}
@@ -199,7 +220,7 @@ export function Done() {
                     Weiter prüfen ({draftsLeft})
                   </SecondaryButton>
                 ) : (
-                  <PrimaryButton className="w-full" onClick={() => navigate({ name: 'review' }, { replace: true })}>
+                  <PrimaryButton big className="w-full" onClick={() => navigate({ name: 'review' }, { replace: true })}>
                     Weiter prüfen ({draftsLeft})
                   </PrimaryButton>
                 ))}
@@ -220,7 +241,7 @@ function FinalButtons({ nothingLeft, onMore }: { nothingLeft: boolean; onMore: (
   return (
     <>
         {nothingLeft && <p className="mb-3 text-center text-sm text-muted">{NOTHING_LEFT_TEXT}</p>}
-        <PrimaryButton className="w-full" onClick={() => navigate({ name: 'home' }, { replace: true })}>
+        <PrimaryButton big className="w-full" onClick={() => navigate({ name: 'home' }, { replace: true })}>
           Fertig für heute
         </PrimaryButton>
         {nothingLeft ? (

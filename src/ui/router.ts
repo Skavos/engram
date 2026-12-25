@@ -106,15 +106,18 @@ export function navigate(r: Route, opts: { replace?: boolean } = {}): void {
   }
 }
 
-/** Screens blend into each other (timing in index.css) where the browser can. */
+/** Shows a change by blending into it (timing in index.css) where the browser can. */
+export function blend(change: () => void): void {
+  if (!document.startViewTransition || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return change();
+  const t = document.startViewTransition(() => flushSync(change));
+  // Skipped (e.g. the next change came at once): the new screen is shown all the same.
+  t.ready.catch(() => undefined);
+  t.finished.catch(() => undefined);
+}
+
+/** Screens blend into each other. */
 function subscribe(cb: () => void) {
-  const onChange = () => {
-    if (!document.startViewTransition || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return cb();
-    const t = document.startViewTransition(() => flushSync(cb));
-    // Skipped (e.g. the next change came at once): the new screen is shown all the same.
-    t.ready.catch(() => undefined);
-    t.finished.catch(() => undefined);
-  };
+  const onChange = () => blend(cb);
   window.addEventListener('hashchange', onChange);
   return () => window.removeEventListener('hashchange', onChange);
 }

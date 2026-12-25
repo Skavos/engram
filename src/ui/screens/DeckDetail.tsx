@@ -138,7 +138,7 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
       {round && (
         <div className="pb-5">
           {today?.next && (
-            <PrimaryButton className="mb-2 w-full" onClick={() => navigate({ name: 'sprint', deckId: id, kind: today.next!.kind })}>
+            <PrimaryButton big className="mb-4 w-full" onClick={() => navigate({ name: 'sprint', deckId: id, kind: today.next!.kind })}>
               {startLabel(today.next)}
             </PrimaryButton>
           )}

@@ -32,13 +32,20 @@ function withAnswerPicture(card: FaceCard): string {
   return card.front.slice(0, last.index) + card.back.trim() + card.front.slice(last.index! + last[0].length);
 }
 
+/** From about here on a question is a text to read, not a line to see at a glance. */
+const LONG_QUESTION = 160;
+
+function Question({ text }: { text: string }) {
+  return <Markdown text={text} className={`question ${text.length > LONG_QUESTION ? 'question-long' : ''}`} />;
+}
+
 /** Question side. `revealed` only matters for picture cards (see revealsInPlace). */
 export function CardPrompt({ card, successes, revealed = false }: { card: FaceCard; successes: number; revealed?: boolean }) {
   if (card.cardType === 'method') {
     return (
       <div>
         <p className="mb-2 text-sm text-muted">Welches Verfahren passt?</p>
-        <Markdown text={card.front} />
+        <Question text={card.front} />
       </div>
     );
   }
@@ -46,7 +53,7 @@ export function CardPrompt({ card, successes, revealed = false }: { card: FaceCa
     const { shown, hidden } = splitSteps(card.steps, successes);
     return (
       <div>
-        <Markdown text={card.front} />
+        <Question text={card.front} />
         <ol className="mt-4 space-y-2">
           {shown.map((s, i) => (
             <Step key={i} n={i + 1}>
@@ -65,7 +72,7 @@ export function CardPrompt({ card, successes, revealed = false }: { card: FaceCa
       </div>
     );
   }
-  return <Markdown text={revealed && revealsInPlace(card) ? withAnswerPicture(card) : card.front} />;
+  return <Question text={revealed && revealsInPlace(card) ? withAnswerPicture(card) : card.front} />;
 }
 
 /** Answer side (shown below the question, never flipped). */

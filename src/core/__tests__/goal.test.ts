@@ -70,7 +70,7 @@ describe('Tagwechsel um 4 Uhr', () => {
   });
 });
 
-import { activeTime, blockBudget, cardsForBudget, CARD_TIME_CAP_MS, goalTimeLeft, SPRINT_MINUTES } from '../goal';
+import { activeTime, blockBudget, cardsForBudget, CARD_TIME_CAP_MS, goalTimeLeft, shareMinutes, SPRINT_MINUTES } from '../goal';
 
 describe('Lernzeit (echte Minuten)', () => {
   it('counts visible answer time, capped per card', () => {
@@ -87,6 +87,13 @@ describe('Lernzeit (echte Minuten)', () => {
     expect(blockBudget(12 * 60_000)).toBe(SPRINT_MINUTES * 60_000);
     expect(blockBudget(2 * 60_000)).toBe(2 * 60_000);
     expect(blockBudget(40_000)).toBe(60_000);
+  });
+  it('splits the minutes of a day over its decks, and they add up', () => {
+    expect(shareMinutes(8, [30, 10, 9])).toEqual([5, 2, 1]);
+    expect(shareMinutes(5, [1, 1, 1])).toEqual([2, 2, 1]);
+    expect(shareMinutes(0, [0, 0])).toEqual([0, 0]);
+    for (const [m, counts] of [[15, [7, 7, 7, 7]], [1, [3, 9]], [17, [1, 100, 5]]] as const)
+      expect(shareMinutes(m, counts).reduce((a, b) => a + b, 0)).toBe(m);
   });
   it('keeps enough cards at hand to fill the time', () => {
     expect(cardsForBudget(5 * 60_000, 8)).toBe(60);

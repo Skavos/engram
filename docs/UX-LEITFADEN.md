@@ -195,6 +195,15 @@ Je öfter, desto näher am Daumen; je seltener, desto leiser. Die Häufigkeiten 
 - **Leichtes am Anfang oder Ende** (Finn & Miele 2016, 2021): Eine schwere Runde wird dadurch lieber wiederholt, egal ob 5, 10
   oder 15 leichte zu 30 schweren kommen; in der Mitte hilft es Erwachsenen nicht. Gemessen ist die Vorliebe, nicht das Behalten.
   → 1 bis 2 sichere Karten am Anfang, 5 nach einer Pause, Fehler zum Schluss erneut üben, soweit noch Versuche übrig sind.
+- **Erkennbare Knöpfe** ([Nielsen Norman Group 2017](https://nngroup.com/articles/flat-ui-less-attention-cause-uncertainty), Blickmessung):
+  Auf Seiten mit schwach erkennbaren Bedienelementen dauerte das Finden 22 % länger. Einwand: Sie hatten teils auch weniger
+  Kontrast. → Hauptaktion und Antworten mit fester Kante, alles andere flach.
+- **Rückmeldung mit viel Effekt** ([Kao et al. 2024](https://spiral.imperial.ac.uk/entities/publication/253c32f5-d124-4a23-88b5-9aaaf114608d),
+  1699 Personen, ein Spiel): Bewusst übertriebene Effekte senkten das Gefühl, etwas zu bewirken und zu können. → Deutlich, aber schlicht.
+- **Unterbrochene Aufgaben** ([Ghibellini & Meier 2025](https://ideas.repec.org/a/pal/palcom/v12y2025i1d10.1057_s41599-025-05000-w.html),
+  Metaanalyse): Menschen nehmen sie meist von selbst wieder auf, erinnern sie aber nicht besser. → „Weiter (N Min.)“ statt einer Strafe.
+- **Gewohnheiten hängen am Ort** ([Wood, Tam & Guerrero Witt 2005](https://pubmed.ncbi.nlm.nih.gov/15982113/), 115 Studierende beim
+  Wechsel der Hochschule): Sie hielten, wo der Zusammenhang gleich blieb. → In den Ferien hilft ein eigener Moment unter „Wann du lernst“.
 - **Anstrengung wird als schlechtes Lernen missdeutet** (Kirk-Johnson et al. 2019). → Kein Zusatztext beim Lernen;
   ehrlicher Fortschritt steht auf dem Abschluss-Screen.
 
@@ -255,7 +264,8 @@ Mindestens 3 Personen, die Recall nicht kennen, die Kernaufgaben 1–4 machen la
 
 ## Quellen (Auswahl)
 
-Butler, Godbole & Marsh 2013 · Rawson et al. 2018 · Smith & Handy 2014 ·
+Butler, Godbole & Marsh 2013 · Ghibellini & Meier 2025 · Hausman & Kornell 2014 · Kao et al. 2024 · Kim et al. 2019 ·
+Wood, Tam & Guerrero Witt 2005 · Rawson et al. 2018 · Smith & Handy 2014 ·
 Albulescu et al. 2022 · Kirk-Johnson et al. 2019 · Latimier et al. 2021 · Mawson & Kang 2025 ·
 Murray, Horner & Göbel 2025 ·
 Bailey & Wolfson 2009 · Biwer et al. 2023 · Bjork 1994 · Brooke 1996 · Butler & Roediger 2008 ·

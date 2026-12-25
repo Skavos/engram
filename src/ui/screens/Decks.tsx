@@ -7,7 +7,7 @@ import { calendarDaysBetween, dayKey, examMoment } from '../../core/time';
 import { navigate, type Route } from '../router';
 import { toneOf } from '../../core/tones';
 import { CardBox } from '../components/CardBox';
-import { Chip, Field, Header, inputClass, Link, Page, PrimaryButton, QuietButton } from '../components/ui';
+import { AddButton, Chip, Field, Header, inputClass, Link, Page, PrimaryButton, QuietButton } from '../components/ui';
 
 export const KIND_LABEL: Record<DeckKind, string> = { theorie: 'Theorie', mint: 'Mathe / Informatik' };
 
@@ -17,16 +17,19 @@ export function Decks({ route }: { route: Route }) {
     return ds.map((d) => ({ deck: d, count: cards.filter((c) => c.deckId === d.id && !c.suspended).length }));
   });
   const [adding, setAdding] = useState(false);
+  // Something new is dashed (§5); only without any deck it is what this screen is for.
+  const NewButton = decks?.length === 0 ? PrimaryButton : AddButton;
 
   return (
     <Page
       route={route}
       fill
       footer={
-        !adding && (
-          <PrimaryButton className="w-full" onClick={() => setAdding(true)}>
+        !adding &&
+        decks && (
+          <NewButton className="w-full" onClick={() => setAdding(true)}>
             Neues Fach
-          </PrimaryButton>
+          </NewButton>
         )
       }
     >

@@ -18,14 +18,15 @@ import {
   estimateMinutes,
   goalTimeLeft,
   newCardsPerDay,
+  shareMinutes,
   shownMinutes,
   SPRINT_MINUTES,
   sprintSize,
 } from '../core/goal';
-import { isDue, isNew } from '../core/scheduler';
+import { isDue, isMissed, isNew } from '../core/scheduler';
 import { isReentry } from '../core/reentry';
 import { buildDayQueue, buildExtraRound, EXTRA_ROUND_SIZE, buildFullRound, type QueueMode } from '../core/queue';
-import { layoutSession } from '../core/session';
+import { layoutSession, MAX_SEEN } from '../core/session';
 import {
   learningWeekStart,
   meanRetention,
@@ -155,6 +156,20 @@ function checkedFirst(ctx: DayContext, deck: Deck, max: number): Card[] {
   return openChecked(cardsOf(ctx, deck.id), ctx.checked).slice(0, max);
 }
 
+/**
+ * Cards left at „Noch nicht“ because their round was ended early: they come back in the deck's next round,
+ * as they would have in that one (§3.6). Otherwise an exam would hold them back for days, since right after
+ * a miss a repetition adds little by the numbers. A card that has had its tries for today waits.
+ */
+function missedFirst(ctx: DayContext, deck: Deck, max: number): Card[] {
+  if (ctx.reentry || inFinalSprint(deck, ctx.now)) return [];
+  const tries = (c: Card) => ctx.logsToday.filter((l) => l.cardId === c.id).length;
+  return availableCards(ctx, deck)
+    .filter((c) => !c.suspended && isMissed(c.fsrs) && isDue(c.fsrs, ctx.now) && tries(c) < MAX_SEEN)
+    .sort((a, b) => a.fsrs.due.getTime() - b.fsrs.due.getTime())
+    .slice(0, max);
+}
+
 const without = (cards: Card[], taken: Card[]) => (taken.length ? cards.filter((c) => !taken.includes(c)) : cards);
 
 export function goalQueue(ctx: DayContext, deck: Deck, max?: number): { cards: Card[]; mode: QueueMode } {
@@ -162,7 +177,9 @@ export function goalQueue(ctx: DayContext, deck: Deck, max?: number): { cards: C
   // so keep more cards at hand than the minutes are likely to need.
   const limit = ctx.timeLeftMs === 0 ? 0 : (max ?? cardsForBudget(goalBudget(ctx), ctx.cpm));
   // At most half: what is due must not wait because of a big import.
-  const first = checkedFirst(ctx, deck, Math.floor(limit / 2));
+  const half = Math.floor(limit / 2);
+  const missed = missedFirst(ctx, deck, half);
+  const first = [...missed, ...without(checkedFirst(ctx, deck, half), missed)].slice(0, half);
   const open = availableCards(ctx, deck);
   const { cards, mode } = buildDayQueue({
     // A card known today waits for another day: ten minutes later it adds next to nothing, and a day
@@ -191,6 +208,8 @@ export interface DayGoal {
   fresh: number;
   /** Learned after today's minutes were full. */
   extraMinutes: number;
+  /** `leftMinutes` by deck id: which decks today's plan is made of. */
+  byDeck: Record<string, number>;
 }
 
 /** Round after round, the way they are offered, until the time is used up. */
@@ -200,7 +219,7 @@ function dayGoal(ctx: DayContext): DayGoal {
   let { newAllowed } = ctx;
   let cards = 0;
   let fresh = 0;
-  const open = full ? ctx.decks.map((deck) => ({ deck, cards: goalQueue(ctx, deck, full).cards })) : [];
+  const open = full ? ctx.decks.map((deck) => ({ deck, cards: goalQueue(ctx, deck, full).cards, taken: 0 })) : [];
   while (cards < full) {
     const remaining = Math.min(size, full - cards);
     const next = open
@@ -219,16 +238,20 @@ function dayGoal(ctx: DayContext): DayGoal {
         fresh++;
       }
       cards++;
+      next.from.taken++;
     }
   }
+  const leftMinutes = cards === 0 ? 0 : cards >= full ? shownMinutes(ctx.timeLeftMs) : estimateMinutes(cards, ctx.cpm);
+  const shares = shareMinutes(leftMinutes, open.map((o) => o.taken));
   const extraMs = ctx.activeMsToday - clampDailyMinutes(ctx.settings.dailyMinutes) * 60_000;
   return {
     reached: cards === 0,
     doneMinutes: ctx.logsToday.length ? shownMinutes(ctx.activeMsToday) : 0,
-    leftMinutes: cards === 0 ? 0 : cards >= full ? shownMinutes(ctx.timeLeftMs) : estimateMinutes(cards, ctx.cpm),
+    leftMinutes,
     cards,
     fresh,
     extraMinutes: extraMs >= 60_000 ? shownMinutes(extraMs) : 0,
+    byDeck: Object.fromEntries(open.map((o, i) => [o.deck.id, shares[i]!])),
   };
 }
 

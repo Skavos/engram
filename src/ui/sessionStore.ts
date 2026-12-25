@@ -10,6 +10,8 @@ export interface SessionSummary {
   topic?: string;
   answered: number;
   minutes: number;
+  /** Ended by the learner before all cards or the time were through. */
+  early?: boolean;
   /** First session after a pause of ≥ 3 days (re-entry). */
   returned: boolean;
   metricLabel: string;

@@ -17,10 +17,6 @@
   --color-accent-ink: var(--accent-ink);
   --color-accent-soft: var(--accent-soft);
   --color-mark: var(--mark);
-  --color-again: var(--again);
-  --color-again-line: var(--again-line);
-  --color-good: var(--good);
-  --color-good-line: var(--good-line);
   --font-ui: var(--font-ui);
   --container-measure: 65ch;
   /* Smallest text (hints, labels, nav): 13 px instead of 12 – readable on the phone at arm's length */
@@ -114,10 +110,61 @@ button {
 }
 
 /*
+ * What moves something on is cut from thick board (.key): the main action and the two grades. Under
+ * the finger it goes down at once (press.ts) and comes back up softly; one that is not ready yet
+ * lies pressed down and rises when it is. Everything else that can be tapped stays flat (.press).
+ */
+@layer components {
+  .key {
+    margin-bottom: 5px;
+    background: var(--accent);
+    box-shadow: 0 5px 0 var(--key-edge, var(--accent-edge));
+    color: var(--accent-ink);
+    font-family: var(--font-title);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    line-height: 1.2;
+    transition:
+      translate 130ms var(--ease),
+      box-shadow 130ms var(--ease),
+      background-color var(--t-base) var(--ease);
+  }
+  .key-big {
+    font-size: 1.1875rem;
+  }
+  .key:is([data-down], [aria-disabled='true'], :disabled) {
+    translate: 0 5px;
+    box-shadow: 0 0 0 var(--key-edge, var(--accent-edge));
+    transition-duration: 0ms;
+  }
+  .key[aria-disabled='true'] {
+    background: color-mix(in srgb, var(--accent) var(--wait-mix), var(--paper));
+    color: var(--wait-ink);
+  }
+  .key-again {
+    --key-edge: var(--again-edge);
+    background: var(--again);
+    color: var(--grade-ink);
+  }
+  .key-good {
+    --key-edge: var(--good-edge);
+    background: var(--good);
+    color: var(--grade-ink);
+  }
+  .press[data-down] {
+    opacity: 0.55;
+    transition-duration: 0ms;
+  }
+}
+
+/*
  * Type roles – differences big enough to be meant (CRAP: contrast, repetition).
  *   headline  the one big line of a screen          Gabarito 40 px, extra bold
+ *   hero      what the round achieved, once at its end   Gabarito 64 px, extra bold
  *   value     names and numbers that matter         Gabarito 20 px, bold
- *   (default) body, buttons, everything to read     Atkinson 16 px
+ *   key       main action and grades                Gabarito 17 or 19 px, bold
+ *   question  what a card asks                      Atkinson 22 px, semibold (long ones 19)
+ *   (default) body, other buttons, everything to read   Atkinson 16 px
  *   text-sm text-muted   everything that explains   Atkinson 14 px muted
  */
 .headline {
@@ -130,6 +177,19 @@ button {
   overflow-wrap: break-word;
   hyphens: auto; /* „Kognitions-psychologie“, never „Kognitionspsycholog-ie“ */
   hyphenate-limit-chars: 10 4 4;
+}
+.hero {
+  font-family: var(--font-title);
+  font-size: min(4rem, 21vw);
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+@media (max-height: 760px) {
+  .hero {
+    font-size: min(3.25rem, 17vw);
+  }
 }
 .value {
   font-family: var(--font-title);
@@ -155,14 +215,23 @@ button {
   width: 100%;
   text-align: left;
 }
+/* The tab stands `--tab` further in than the edge, but moves back before its name would be cut off. */
+.divider-row {
+  display: flex;
+  padding: 0 0.75rem;
+}
+.divider-row::before {
+  content: '';
+  flex: 0 1000 var(--tab, 0%);
+}
 .divider-tab {
   display: flex;
-  width: fit-content;
-  max-width: 58%;
+  min-width: 0;
+  flex: 0 1 auto;
   min-height: 2.75rem;
   align-items: center;
+  gap: 0.5rem;
   padding: 0.25rem 0.875rem 0 0.75rem;
-  margin-left: calc(0.75rem + var(--tab, 0%));
   border-radius: 10px 10px 0 0;
   background: var(--tab-color);
   color: #0d2a30; /* the vivid colour is the same day and night */
@@ -175,6 +244,13 @@ button {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.divider-tab > .divider-note {
+  flex: none;
+  overflow: visible;
+  font-family: var(--font-ui);
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 .divider-edge {
   border-top: var(--edge, 0) solid var(--tone-swatch);
@@ -283,6 +359,20 @@ button {
   font-size: 1.1875rem;
   line-height: 1.6;
   overflow-wrap: anywhere;
+}
+/* The question stands out from the answer below it; a long one would be tiring in bold. */
+.card-text.question {
+  font-size: 1.375rem;
+  line-height: 1.4;
+  font-weight: 600;
+}
+.card-text.question-long {
+  font-size: 1.1875rem;
+  line-height: 1.5;
+  font-weight: 500;
+}
+.card-text.question .katex {
+  font-size: 1em;
 }
 .card-text p {
   margin: 0 0 var(--s-1);

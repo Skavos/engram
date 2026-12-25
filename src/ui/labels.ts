@@ -22,6 +22,14 @@ const cardCount = (n: number) => (n === 1 ? '1 Karte' : `${n} Karten`);
 
 const freshPart = (g: DayGoal) => (g.fresh > 0 ? `, davon ${g.fresh} neu` : '');
 
+/** The headline of the start page: what today asks for. No number after a pause (§3.5). */
+export function todayTitle(p: { hasCards: boolean; goalReached: boolean; reentry: boolean; goal: DayGoal }): string {
+  if (!p.hasCards) return 'Heute';
+  if (p.goalReached) return 'Heute geschafft.';
+  if (p.reentry || p.goal.reached) return 'Heute';
+  return `${p.goal.doneMinutes > 0 ? 'Noch' : 'Heute'} ${p.goal.leftMinutes}\u00a0Min.`;
+}
+
 /** What is recommended today, as a title. */
 export function goalTitle(g: DayGoal): string {
   if (g.reached && g.doneMinutes === 0) return 'Heute ist nichts eingeplant.';
@@ -66,6 +74,12 @@ export function roundLabel(r: { count: number; minutes: number; started: boolean
 /** The button for the next round of a deck, the same words on the start page and in the deck. */
 export function startLabel(o: { kind: SessionKind; minutes: number }): string {
   return `${o.kind === 'extra' ? 'Extra-Runde' : 'Runde'} starten (${o.minutes} Min.)`;
+}
+
+/** The headline after a round. Ended early is no failure, but it is not „geschafft“ either. */
+export function doneTitle(s: { kind: SessionKind; returned: boolean; early?: boolean }): string {
+  if (s.returned) return 'Schön, dass du wieder da bist.';
+  return `${s.kind === 'extra' ? 'Extra-Runde' : 'Runde'} ${s.early ? 'beendet' : 'geschafft'}.`;
 }
 
 /** „Morgen empfohlen: 15 Min., etwa 30 Karten, davon 3 neu“ */

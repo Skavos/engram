@@ -4,16 +4,16 @@ import { db } from '../../db/db';
 import { NOTHING_LEFT_TEXT } from '../../core/queue';
 import { REENTRY_HINT } from '../../core/reentry';
 import { planLine } from '../../core/habit';
-import { inFinalSprint, loadDashboard, nextExamForecast, type DashboardPlan } from '../plan';
+import { inFinalSprint, loadDashboard, nextExamForecast, type DashboardPlan, type PlanOption } from '../plan';
 import { sayFailed } from '../components/Failed';
 import { useReturns } from '../returns';
 import type { Forecast } from '../../core/forecast';
 import { BATCH } from '../../core/checking';
-import { weekLabel, checkLabel, decksToday, forecastLabel, mixLabel, roundLabel, startLabel } from '../labels';
+import { checkLabel, forecastLabel, mixLabel, roundLabel, startLabel, todayTitle } from '../labels';
 import { cloudCares } from '../../core/cloud';
 import { useCloud } from '../cloudSync';
 import { CloudSign } from '../components/CloudSign';
-import { navigate, type Route } from '../router';
+import { blend, navigate, type Route } from '../router';
 import { Link, Notice, noticeAction, Page, PrimaryButton, QuietButton, SecondaryButton, SettingsLink } from '../components/ui';
 import { examUnasked } from '../components/ExamRow';
 import { CardBox } from '../components/CardBox';
@@ -21,7 +21,7 @@ import { CurveAxis, Curves } from '../components/Curves';
 import { exampleCurve } from '../../core/curves';
 import { toneOf, TONES } from '../../core/tones';
 import { DayGoal } from '../components/DayGoal';
-import { WeekDots } from '../components/WeekDots';
+import { WeekLine } from '../components/WeekDots';
 import { saveBackup } from '../backupFile';
 
 /** Decks visible behind the deck in front; the same decks stay in view when „Prüfen“ is in front. */
@@ -39,7 +39,8 @@ export function Dashboard({ route }: { route: Route }) {
   const returns = useReturns();
   const cloud = useCloud();
   const [plan, setPlan] = useState<DashboardPlan | null>(null);
-  const [pick, setPick] = useState<string | null>(null);
+  const [pick, setPicked] = useState<string | null>(null);
+  const setPick = (id: string) => blend(() => setPicked(id));
   const [showAll, setShowAll] = useState(false);
   const [forecast, setForecast] = useState<Forecast | null>(null);
   const chosen = plan?.options.find((o) => o.deck.id === pick) ?? plan?.options[0];
@@ -82,13 +83,17 @@ export function Dashboard({ route }: { route: Route }) {
   const pileFront = hasPile && (pick === PILE || !chosen || (pick === null && plan.goalReached && !plan.finalSprint));
   const others = plan.options.filter((o) => pileFront || o !== chosen);
   const behind = showAll ? others : others.slice(0, pileFront ? MAX_BEHIND + 1 : MAX_BEHIND);
-
+  // What today's plan holds for a deck stands on its tab – on the one in front only if its button says less.
+  const planned = (o: PlanOption | undefined) => {
+    const minutes = o && !plan.reentry && !plan.goalReached ? (plan.goal.byDeck[o.deck.id] ?? 0) : 0;
+    return minutes > 0 && !(o === chosen && !pileFront && minutes === o?.minutes) ? `${minutes}\u00a0Min.` : undefined;
+  };
 
   return (
     <Page route={route} tone={chosen && !pileFront ? toneOf(chosen.deck) : undefined} fill>
       <div className="pt-10 short:pt-3">
         <div className="flex items-start justify-between gap-3">
-          <h1 className="headline">{plan.goalReached && plan.hasCards ? 'Heute geschafft.' : 'Heute'}</h1>
+          <h1 className="headline">{todayTitle(plan)}</h1>
           <div className="flex text-muted">
             <CloudSign onOpen={() => navigate({ name: 'settings' })} className="-mr-1 rounded-full" />
             <SettingsLink />
@@ -99,18 +104,8 @@ export function Dashboard({ route }: { route: Route }) {
         ) : (
           plan.studyCue && !plan.goalReached && <p className="mt-3 text-muted">{planLine(plan.studyCue)}</p>
         )}
-        {plan.hasCards && !plan.reentry && <DayGoal className="mt-4" goal={plan.goal} />}
-        {plan.hasCards && (
-          <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted short:hidden">
-            <WeekDots week={plan.week} />
-            <div className="min-w-[min(100%,10rem)] flex-1">
-              <p>
-                {weekLabel(plan.week.count)} diese Woche
-              </p>
-              {decksToday(plan.week.today) && <p>{decksToday(plan.week.today)}</p>}
-            </div>
-          </div>
-        )}
+        {plan.hasCards && !plan.reentry && <DayGoal className="mt-4" goal={plan.goal} titled={!plan.goal.reached} />}
+        {plan.hasCards && <WeekLine week={plan.week} className="mt-4 short:hidden" />}
       </div>
 
       <div className="mt-6 flex flex-col gap-3">
@@ -154,6 +149,7 @@ export function Dashboard({ route }: { route: Route }) {
               key: o.deck.id,
               tone: toneOf(o.deck),
               name: o.deck.name,
+              note: planned(o),
               head: (content: ReactNode, cls: string) => (
                 <button type="button" className={cls} aria-label={`${o.deck.name} nach vorn holen`} onClick={() => setPick(o.deck.id)}>
                   {content}
@@ -178,6 +174,7 @@ export function Dashboard({ route }: { route: Route }) {
               key: 'front',
               tone: pileFront ? 'paper' : chosen ? toneOf(chosen.deck) : TONES[0],
               name: pileFront ? 'Prüfen' : (chosen?.deck.name ?? 'Recall'),
+              note: pileFront ? undefined : planned(chosen),
               head: (content: ReactNode, cls: string) => <h2 className={cls}>{content}</h2>,
             },
           ]}

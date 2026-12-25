@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import './ui/index.css';
 import { App } from './ui/App';
 import { setUpUpdates } from './ui/updates';
+import { setUpPress } from './ui/press';
 import { requestPersistence } from './ui/storage';
 import { getTheme, setTheme } from './ui/theme';
 import { ensureTones, getSettings } from './db/repo';
@@ -22,6 +23,7 @@ async function start() {
     /* fall back to defaults */
   }
   await ensureTones().catch(() => undefined);
+  setUpPress();
   const root = document.getElementById('root');
   if (root) {
     createRoot(root).render(

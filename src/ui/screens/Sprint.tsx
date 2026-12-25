@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { GRADES, isNew, type Grade } from '../../core/scheduler';
 import {
   createSession,
@@ -13,11 +13,12 @@ import {
   type SessionState,
 } from '../../core/session';
 import { cardTime, shownMinutes } from '../../core/goal';
+import { learningDayKey } from '../../core/time';
 import type { Card, Deck } from '../../core/types';
 import { recordPractice, recordReview, setSuspended, uid } from '../../db/repo';
 import { toneOf, type Tone } from '../../core/tones';
 import { deckMetric, deckOutlook, fullRound, goalBudget, loadDayContext, sessionQueue } from '../plan';
-import { pausedRound, pauseRound } from '../paused';
+import { pausedRound, pauseRound, setRest } from '../paused';
 import { navigate } from '../router';
 import { beginRound } from '../round';
 import { setEnding, stepOf, takeBack, type Step } from '../lastStep';
@@ -26,10 +27,14 @@ import { checkedToday, saveChecked } from '../checked';
 import { setLastSummary } from '../sessionStore';
 import { Markdown } from '../components/Markdown';
 import { CardAnswer, CardPrompt, revealsInPlace, successesOf } from '../components/CardFace';
+import { IndexCard, NameTab } from '../components/IndexCard';
 import { Disclosure, GradeButton, Menu, PrimaryButton, QuietButton, UndoButton } from '../components/ui';
 
 /** §5: „Antwort zeigen“ becomes fully active after ~1.5 s. */
 const REVEAL_DELAY_MS = 1500;
+/** The grades stand where „Antwort zeigen“ was: a second tap of the same finger must not answer the card unread. */
+const GRADE_DELAY_MS = 400;
+const LEAVE_MS = 240;
 
 interface Loaded {
   deck: Deck;
@@ -81,6 +86,46 @@ function withProgress(s: Loaded): Loaded {
   return { ...s, progress: Math.max(s.progress, roundProgress(s.session, { earlier: s.earlier, time })) };
 }
 
+/** Minutes for what is still open in a round: its time, or less if fewer cards are left. */
+function restMinutes(s: Loaded): number {
+  const cardsMs = ((s.session.queue.length - s.session.position) * 60_000) / s.cpm;
+  const timeMs = s.budgetMs === null ? Infinity : s.budgetMs - s.activeMs;
+  // Time already up: only missed cards are left.
+  return shownMinutes(timeMs > 0 ? Math.min(timeMs, cardsMs) : cardsMs);
+}
+
+/** Moves the page so that the answer is in view above the buttons – no further than needed, its first line stays below `top`. */
+function showAnswer(answer: HTMLElement, footer: HTMLElement) {
+  const { top, bottom } = answer.getBoundingClientRect();
+  const by = Math.min(bottom + 16 - footer.getBoundingClientRect().top, top - 72);
+  if (by > 0) window.scrollBy({ top: by, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+
+/**
+ * The answered card is taken off the pile, the next one already lies under it: „Gewusst“ goes up and away,
+ * „Noch nicht“ down and back in, where it will come from again. Copied before the answer is saved, played
+ * only once it is.
+ */
+function leaving(card: HTMLElement, footer: HTMLElement): (grade: Grade) => void {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return () => undefined;
+  const { left, top, width, height } = card.getBoundingClientRect();
+  const start = top + card.clientTop + window.scrollY; // where the next card begins, under its coloured edge
+  const room = footer.getBoundingClientRect().top - start;
+  const copy = card.cloneNode(true) as HTMLElement;
+  Object.assign(copy.style, { position: 'absolute', top: `${top - start}px`, width: '100%', height: `${height}px` });
+  // Under the buttons and below the tab, which stays: the next card is from the same deck.
+  const stage = document.createElement('div');
+  stage.inert = true;
+  stage.dataset.tone = card.closest<HTMLElement>('[data-tone]')?.dataset.tone;
+  Object.assign(stage.style, { position: 'fixed', zIndex: '5', overflow: 'hidden', left: `${left}px`, top: `${start}px`, width: `${width}px`, height: `${room}px` });
+  stage.append(copy);
+  return (grade) => {
+    document.body.append(stage);
+    const by = grade === GRADES.again ? room : -room - (start - top);
+    void copy.animate([{}, { transform: `translateY(${by}px)` }], { duration: LEAVE_MS, easing: 'cubic-bezier(0.5, 0, 0.8, 0.5)', fill: 'forwards' }).finished.catch(() => undefined).then(() => stage.remove());
+  };
+}
+
 /** Keep the screen on while thinking about a card (no dimming mid-answer). */
 function useWakeLock() {
   useEffect(() => {
@@ -108,12 +153,20 @@ function useWakeLock() {
 
 export function Sprint({ deckId, kind, topic }: { deckId: string; kind: SessionKind; topic?: string }) {
   const [state, setState] = useState<Loaded | null | 'empty'>(null);
+  /** Where the progress line stood last: every card is a new view, and the line moves on from there. */
+  const shown = useRef(0);
   useWakeLock();
 
   const finish = useCallback((s: Loaded, session: SessionState) => {
     const step = s.past.at(-1);
     setEnding(step ? { route: { name: 'sprint', deckId, kind, topic }, step } : null);
     const now = new Date();
+    const next = currentCardId(session);
+    setRest(
+      next
+        ? { route: { name: 'sprint', deckId, kind, topic }, round: { ...s, session }, card: { id: next, revealed: false, ms: 0 }, minutes: restMinutes(s), day: learningDayKey(now) }
+        : null,
+    );
     // Compare the same cards at the same horizon, even after suspending one mid-round.
     const active = [...s.cards.values()].filter((c) => !c.suspended);
     const before = deckMetric(s.deck, active.map((c) => s.initial.get(c.id) ?? c), now);
@@ -130,6 +183,7 @@ export function Sprint({ deckId, kind, topic }: { deckId: string; kind: SessionK
       deckName: s.deck.name,
       topic,
       kind: session.kind,
+      early: !!next,
       answered: ids.length,
       minutes: s.activeMs < 60_000 ? 0 : shownMinutes(s.activeMs),
       returned: s.reentry,
@@ -157,11 +211,13 @@ export function Sprint({ deckId, kind, topic }: { deckId: string; kind: SessionK
         const session = resumeSession(paused.round.session, (id) => now.get(id)?.suspended === false);
         const next = withProgress({ ...paused.round, deck, cards: now, session });
         if (!alive) return;
+        shown.current = next.progress;
         if (!isFinished(session)) setState(next);
         else if (session.answers.length > 0) finish(next, session);
         else setState('empty');
         return;
       }
+      setRest(null); // a new round: what was left of the last one is planned again
       let earlier = 0;
       if (kind === 'all') {
         const round = fullRound(ctx, deck, topic);
@@ -215,8 +271,10 @@ export function Sprint({ deckId, kind, topic }: { deckId: string; kind: SessionK
     <CardView
       key={`${s.session.position}:${card.id}`}
       tone={toneOf(s.deck)}
+      deckName={s.deck.name}
       card={card}
       progress={s.progress}
+      shown={shown}
       fineGrades={s.fineGrades}
       missed={s.session.failed.includes(card.id)}
       onRate={async (grade, durationMs) => {
@@ -237,6 +295,7 @@ export function Sprint({ deckId, kind, topic }: { deckId: string; kind: SessionK
         const next = withProgress({ ...s, session, activeMs, past: [...s.past, step], reopened: undefined });
         if (isFinished(session)) finish(next, session);
         else setState(next);
+        return !isFinished(session);
       }}
       resumed={
         s.reopened?.id === card.id
@@ -276,8 +335,10 @@ export function Sprint({ deckId, kind, topic }: { deckId: string; kind: SessionK
 
 function CardView({
   tone,
+  deckName,
   card,
   progress,
+  shown,
   fineGrades,
   missed,
   resumed,
@@ -288,14 +349,17 @@ function CardView({
   onQuit,
 }: {
   tone: Tone;
+  deckName: string;
   card: Card;
   progress: number;
+  shown: { current: number };
   fineGrades: boolean;
   /** Not known earlier in this round. */
   missed: boolean;
   /** Back from editing this card: as it was left. */
   resumed?: { revealed: boolean; ms: number };
-  onRate: (grade: Grade, durationMs: number) => Promise<void>;
+  /** Resolves once the answer is saved: true if another card follows. */
+  onRate: (grade: Grade, durationMs: number) => Promise<boolean>;
   /** Left out while there is nothing to take back. */
   onUndo?: () => Promise<void>;
   onEdit: (revealed: boolean, ms: number) => void;
@@ -306,24 +370,59 @@ function CardView({
   const busy = useRef(false);
   const [ready, setReady] = useState(false);
   const [revealed, setRevealed] = useState(resumed?.revealed ?? false);
+  /** Tapped before it was ready: opens by itself then, nobody has to tap twice. */
+  const wanted = useRef(false);
+  const openedAt = useRef(-Infinity);
+  const sheet = useRef<HTMLDivElement>(null);
+  const answer = useRef<HTMLDivElement>(null);
+  const footer = useRef<HTMLElement>(null);
+  const [bar, setBar] = useState(shown.current);
   // After a miss the explanation helps most, so it does not wait for a tap.
   const [details, setDetails] = useState(missed);
 
-  useEffect(() => {
-    const t = window.setTimeout(() => setReady(true), REVEAL_DELAY_MS);
-    return () => window.clearTimeout(t);
+  // A long card before this one may have been scrolled down.
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0 });
   }, []);
 
+  useEffect(() => {
+    shown.current = progress;
+    const frame = requestAnimationFrame(() => setBar(progress));
+    return () => cancelAnimationFrame(frame);
+  }, [progress, shown]);
+
+  const open = useCallback(() => {
+    openedAt.current = performance.now();
+    setRevealed(true);
+  }, []);
+
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      setReady(true);
+      if (wanted.current) open();
+    }, REVEAL_DELAY_MS);
+    return () => window.clearTimeout(t);
+  }, [open]);
+
   const reveal = useCallback(() => {
-    if (ready) setRevealed(true);
-  }, [ready]);
+    if (ready) open();
+    else wanted.current = true;
+  }, [ready, open]);
+
+  useEffect(() => {
+    if (!revealed || !answer.current || !footer.current || openedAt.current < 0) return;
+    // Once it has unfolded.
+    const t = window.setTimeout(() => showAnswer(answer.current!, footer.current!), 220);
+    return () => window.clearTimeout(t);
+  }, [revealed]);
 
   const rate = useCallback(
     async (grade: Grade) => {
-      if (busy.current) return;
+      if (busy.current || performance.now() - openedAt.current < GRADE_DELAY_MS) return;
       busy.current = true;
+      const leave = leaving(sheet.current!, footer.current!);
       try {
-        await onRate(grade, visibleMs());
+        if (await onRate(grade, visibleMs())) leave(grade);
       } finally {
         busy.current = false;
       }
@@ -362,7 +461,7 @@ function CardView({
             the screen edge), so no camera cut-out or status bar can cover it. */}
         <div className="flex items-center gap-3 pt-2">
           <div
-            className="h-1.5 flex-1 overflow-hidden rounded-full bg-sunk"
+            className="h-2.5 flex-1 overflow-hidden rounded-full bg-line"
             role="progressbar"
             aria-label="Fortschritt"
             aria-valuemin={0}
@@ -371,7 +470,7 @@ function CardView({
           >
             <div
               className="h-full rounded-full bg-[var(--tone-swatch)] transition-[width] duration-200 ease-out"
-              style={{ width: `${percent}%` }}
+              style={{ width: `${Math.min(99, bar * 100)}%` }}
             />
           </div>
           {onUndo && (
@@ -396,8 +495,7 @@ function CardView({
           />
         </div>
 
-        <div className="fade-in flex-1 pb-6">
-          {isNew(card.fsrs) && <p className="mb-2 text-sm text-muted">Neu</p>}
+        <IndexCard fill sheet={sheet} className="mt-1" tabs={<NameTab>{deckName}</NameTab>} note={isNew(card.fsrs) && 'Neu'}>
           <CardPrompt card={card} successes={successesOf(card.fsrs)} revealed={revealed} />
 
           <div
@@ -407,7 +505,7 @@ function CardView({
           >
             <div className="overflow-hidden">
               {revealed && (!inPlace || hasDetails) && (
-                <div className={`fade-in ${inPlace ? 'mt-2' : 'mt-6 border-t border-line pt-6'}`}>
+                <div ref={answer} className={`fade-in ${inPlace ? 'mt-2' : 'mt-5 border-t border-line-strong/40 pt-5'}`}>
                   {!inPlace && <CardAnswer card={card} successes={successesOf(card.fsrs)} />}
                   {hasDetails && (
                     <Disclosure className="mt-2" open={details} onToggle={() => setDetails((d) => !d)}>
@@ -423,23 +521,16 @@ function CardView({
               )}
             </div>
           </div>
-        </div>
+        </IndexCard>
       </main>
 
-      <footer className="sticky bottom-0 bg-paper/95 pb-[var(--edge-bottom)] backdrop-blur">
-        <div className="mx-auto w-full max-w-measure px-6 pt-3">
+      <footer ref={footer} className="sticky bottom-0 z-10 border-t border-line bg-paper pb-[var(--edge-bottom)]">
+        <div className="mx-auto w-full max-w-measure px-6 pt-4">
           {!revealed ? (
-            <>
-              <PrimaryButton
-                big
-                className="w-full"
-                onClick={reveal}
-                aria-disabled={!ready}
-                style={{ opacity: ready ? 1 : 0.45, transition: 'opacity 250ms ease-out' }}
-              >
-                Antwort zeigen
-              </PrimaryButton>
-            </>
+            // Lies pressed down until it is ready, then it rises.
+            <PrimaryButton big className="w-full" onClick={reveal} aria-disabled={!ready}>
+              Antwort zeigen
+            </PrimaryButton>
           ) : (
             <div className="fade-in">
               {/* Two grades by default; the finer shades of „Gewusst“ only if switched on (Erweitert). */}

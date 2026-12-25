@@ -22,7 +22,13 @@ const ratio = (a: string, b: string) => {
   return (x! + 0.05) / (y! + 0.05);
 };
 
-const themes = { light: block(':root {'), dark: block(":root[data-theme='dark']") };
+/** `color-mix(in srgb, a share, b)` */
+const mix = (a: string, share: number, b: string) =>
+  `#${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * share + parseInt(b.slice(i, i + 2), 16) * (1 - share)).toString(16).padStart(2, '0')).join('')}`;
+
+// Dark only names what differs from light.
+const light = block(':root {');
+const themes = { light, dark: { ...light, ...block(":root[data-theme='dark']") } };
 const backgrounds = ['paper', 'surface', 'surface-sunk'];
 
 describe.each(Object.entries(themes))('Kontraste %s', (_, t) => {
@@ -39,10 +45,15 @@ describe.each(Object.entries(themes))('Kontraste %s', (_, t) => {
     expect(ratio(tone === 'pile' ? t.ink! : t[`${tone}-line`]!, t[tone]!)).toBeGreaterThanOrEqual(3);
   });
   it('the two grades are readable and none stands out more than the other', () => {
-    for (const g of ['again', 'good']) expect(ratio(t.ink!, t[g]!)).toBeGreaterThanOrEqual(7);
-    for (const g of ['again-line', 'good-line']) expect(ratio(t[g]!, t.paper!)).toBeGreaterThanOrEqual(3);
+    for (const g of ['again', 'good']) expect(ratio(t['grade-ink']!, t[g]!)).toBeGreaterThanOrEqual(7);
+    for (const g of ['again-edge', 'good-edge']) expect(ratio(t[g]!, t.paper!)).toBeGreaterThanOrEqual(3);
     expect(ratio(t.again!, t.good!)).toBeLessThan(1.15);
-    expect(ratio(t['again-line']!, t['good-line']!)).toBeLessThan(1.15);
+    expect(ratio(t['again-edge']!, t['good-edge']!)).toBeLessThan(1.15);
+  });
+  it('a button that is not ready yet can be read, in every deck colour', () => {
+    const share = Number(new RegExp(`${_ === 'light' ? ':root' : 'dark'}[^}]*--wait-mix: (\\d+)%`).exec(css)![1]) / 100;
+    for (const accent of _ === 'light' ? [t.accent!] : TONES.map((x) => t[`${x}-swatch`]!))
+      expect(ratio(t['wait-ink']!, mix(accent, share, t.paper!))).toBeGreaterThanOrEqual(4.5);
   });
   it('meaningful outlines (fields, empty week dots) are visible', () => {
     for (const bg of backgrounds) expect(ratio(t['line-strong']!, t[bg]!)).toBeGreaterThanOrEqual(3);

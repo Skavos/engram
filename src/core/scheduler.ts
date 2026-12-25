@@ -65,6 +65,11 @@ export function isShortTerm(c: FsrsCard): boolean {
   return c.state === State.Learning || c.state === State.Relearning;
 }
 
+/** Last answered „Noch nicht“ (or, with the finer grades, barely known) and not known since. */
+export function isMissed(c: FsrsCard): boolean {
+  return isShortTerm(c) && c.learning_steps === 0;
+}
+
 /**
  * Intervals of days are due for the whole learning day, not from the same time of day on: after an
  * evening session, tomorrow's cards are there in the morning. Steps of minutes keep their time.

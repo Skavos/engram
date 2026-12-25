@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { moreTimeLabel, weekLabel, decksToday, forecastLabel, goalDetail, goalTitle, mixLabel } from '../labels';
+import { moreTimeLabel, weekLabel, decksToday, doneTitle, forecastLabel, goalDetail, goalTitle, mixLabel, todayTitle } from '../labels';
 
 it('names what learning adds, but not if it is next to nothing', () => {
   expect(forecastLabel({ withPlan: 0.951, withoutReview: 0.78 })).toBe('Am Klausurtag abrufbar: mit Lernen etwa 95\u00a0%, ohne\u00a078\u00a0%');
@@ -8,7 +8,7 @@ it('names what learning adds, but not if it is next to nothing', () => {
 });
 
 it('says what is recommended, when it is done and what is extra', () => {
-  const g = { reached: false, doneMinutes: 0, leftMinutes: 15, cards: 60, fresh: 8, extraMinutes: 0 };
+  const g = { reached: false, doneMinutes: 0, leftMinutes: 15, cards: 60, fresh: 8, extraMinutes: 0, byDeck: {} };
   expect([goalTitle(g), goalDetail(g)]).toEqual(['Heute 15 Min.', 'Etwa 60 Karten, davon 8 neu']);
   expect(goalTitle({ ...g, doneMinutes: 5, leftMinutes: 10 })).toBe('Heute noch 10 Min.');
   expect(goalDetail({ ...g, cards: 1, fresh: 0 })).toBe('Etwa 1 Karte');
@@ -17,6 +17,25 @@ it('says what is recommended, when it is done and what is extra', () => {
   expect(goalTitle({ ...done, doneMinutes: 20, extraMinutes: 5 })).toBe('20 Min. gelernt, davon 5 extra');
   expect(goalTitle({ ...done, doneMinutes: 0 })).toBe('Heute ist nichts eingeplant.');
   expect(mixLabel({ due: 6, fresh: 0, early: 4 })).toBe('6 fällig, 4 vorgezogen');
+});
+
+it('the start page says in its headline what today asks for', () => {
+  const goal = { reached: false, doneMinutes: 0, leftMinutes: 15, cards: 60, fresh: 8, extraMinutes: 0, byDeck: {} };
+  const p = { hasCards: true, goalReached: false, reentry: false, goal };
+  expect(todayTitle(p)).toBe('Heute 15\u00a0Min.');
+  expect(todayTitle({ ...p, goal: { ...goal, doneMinutes: 5, leftMinutes: 10 } })).toBe('Noch 10\u00a0Min.');
+  expect(todayTitle({ ...p, goalReached: true, goal: { ...goal, reached: true } })).toBe('Heute geschafft.');
+  // No number after a pause (§3.5), none if there is nothing to learn.
+  expect(todayTitle({ ...p, reentry: true })).toBe('Heute');
+  expect(todayTitle({ ...p, hasCards: false })).toBe('Heute');
+  expect(todayTitle({ ...p, goal: { ...goal, reached: true } })).toBe('Heute');
+});
+
+it('a round that was ended early is not called „geschafft“, and nobody is blamed for it', () => {
+  expect(doneTitle({ kind: 'goal', returned: false })).toBe('Runde geschafft.');
+  expect(doneTitle({ kind: 'goal', returned: false, early: true })).toBe('Runde beendet.');
+  expect(doneTitle({ kind: 'extra', returned: false })).toBe('Extra-Runde geschafft.');
+  expect(doneTitle({ kind: 'extra', returned: false, early: true })).toBe('Extra-Runde beendet.');
 });
 
 it('names the decks of today only when there is something to tell', () => {

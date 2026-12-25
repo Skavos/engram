@@ -1,0 +1,146 @@
+import 'fake-indexeddb/auto';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { Rating, State, type Grade } from 'ts-fsrs';
+import { createSession, currentCardId, isFinished, recordAnswer, wrapUp } from '../../core/session';
+import { isDue, isNew, newFsrsCard, rate, retrievability } from '../../core/scheduler';
+import { createRng } from '../../core/rng';
+import { addDays, dayKey, learningDayKey } from '../../core/time';
+import { db } from '../../db/db';
+import { createCard, createDeck, recordReview, updateDeck, updateSettings } from '../../db/repo';
+import { pauseRound, restOfRound, setRest } from '../paused';
+import { goalQueue, loadDashboard, loadDayContext, nextGoalBlock, sessionQueue } from '../plan';
+
+/** Can the plan be relied on? The whole way as the app goes it: plan, round, answers in the database, next plan. */
+const START = new Date(2027, 0, 4, 17);
+
+beforeEach(async () => {
+  const store = new Map<string, string>();
+  vi.stubGlobal('localStorage', {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => void store.set(k, v),
+    removeItem: (k: string) => void store.delete(k),
+  });
+  await Promise.all(db.tables.map((t) => t.clear()));
+});
+
+async function deckWith(cards: number, examIn?: number) {
+  const deck = await createDeck(`Fach ${cards}`, 'theorie');
+  if (examIn) await updateDeck(deck.id, { examDate: dayKey(addDays(START, examIn)) });
+  for (let i = 0; i < cards; i++)
+    await createCard({ deckId: deck.id, front: `F${i}`, back: 'x', topic: `T${i % 5}`, weight: ((i % 3) + 1) as 1 | 2 | 3 }, addDays(START, -1));
+  return deck;
+}
+
+describe('a card left at „Noch nicht“ because the round was ended early', () => {
+  /** One missed card, ten more learned with it, forty new ones waiting. */
+  async function missedOne(examIn?: number) {
+    const deck = await deckWith(50, examIn);
+    const ids = (await db.cards.toArray()).map((c) => c.id);
+    for (const [i, id] of ids.slice(0, 11).entries()) await recordReview(id, i === 0 ? Rating.Again : Rating.Good, 's', 5000, START);
+    return { deck, missed: ids[0]! };
+  }
+  const next = async (at: Date, max?: number) => {
+    const ctx = await loadDayContext(at);
+    return goalQueue(ctx, ctx.decks[0]!, max).cards.map((c) => c.id);
+  };
+
+  it.each([['with an exam', 40], ['without one', undefined]] as const)('is in the next round, today and tomorrow, %s', async (_, examIn) => {
+    const { missed } = await missedOne(examIn);
+    const later = new Date(START.getTime() + 60 * 60_000);
+    // Among the cards that are sure to come: the round ends by time, the end of the queue may not be reached.
+    expect((await next(later, 10)).includes(missed)).toBe(true);
+    expect((await next(addDays(START, 1), 10)).includes(missed)).toBe(true);
+  });
+
+  it('waits until tomorrow after four tries', async () => {
+    const { missed } = await missedOne(40);
+    for (let i = 1; i < 4; i++) await recordReview(missed, Rating.Again, 's', 5000, new Date(START.getTime() + i * 60_000));
+    expect((await next(new Date(START.getTime() + 60 * 60_000), 10)).includes(missed)).toBe(false);
+    expect((await next(addDays(START, 1), 10)).includes(missed)).toBe(true);
+  });
+
+  it('never takes more than half of a round', async () => {
+    await deckWith(50, 40);
+    for (const c of (await db.cards.toArray()).slice(0, 30)) await recordReview(c.id, Rating.Again, 's', 5000, START);
+    const cards = new Map((await db.cards.toArray()).map((c) => [c.id, c]));
+    const round = await next(addDays(START, 1), 10);
+    expect(round.filter((id) => cards.get(id)!.fsrs.state !== State.New)).toHaveLength(5);
+  });
+});
+
+it('the rest of a round that was ended early is offered on the same learning day only', async () => {
+  const session = recordAnswer(createSession('s', 'd', 'goal', ['a', 'b', 'c']), 'a', Rating.Again);
+  const route = { name: 'sprint', deckId: 'd', kind: 'goal' } as const;
+  setRest({ route, round: { session }, card: { id: 'b', revealed: false, ms: 0 }, minutes: 2, day: learningDayKey(START) });
+  // After midnight is still the same evening.
+  for (const at of [START, new Date(2027, 0, 5, 1)]) expect(restOfRound(at)?.minutes).toBe(2);
+  expect(restOfRound(new Date(2027, 0, 5, 5))).toBeNull();
+  // The missed card is part of it.
+  expect((restOfRound(START)!.round as { session: typeof session }).session.queue.slice(1)).toContain('a');
+  setRest(null);
+  pauseRound({ route, round: null, card: { id: 'b', revealed: false, ms: 0 } });
+  expect(restOfRound(START)).toBeNull();
+});
+
+it('the minutes on the tabs add up to the plan of the day', async () => {
+  await deckWith(60, 30);
+  await deckWith(20, 50);
+  await deckWith(9);
+  await updateSettings({ dailyMinutes: 15, lastActiveAt: addDays(START, -1) });
+  const { goal } = await loadDashboard(START);
+  expect(goal.leftMinutes).toBeGreaterThan(5);
+  expect(Object.values(goal.byDeck).reduce((a, b) => a + b, 0)).toBe(goal.leftMinutes);
+});
+
+it('three weeks of learning with broken-off rounds: nothing is lost, nothing comes too early', { timeout: 60_000 }, async () => {
+  await deckWith(60, 21);
+  await deckWith(30);
+  await updateSettings({ dailyMinutes: 10, lastActiveAt: addDays(START, -1) });
+  const rng = createRng(7);
+  const firstDay = new Map<string, number>();
+  for (let day = 0; day < 20; day++) {
+    let at = addDays(START, day);
+    for (let round = 0; round < 4; round++) {
+      const block = await nextGoalBlock(at);
+      if (!block) break;
+      const ctx = await loadDayContext(at);
+      const deck = ctx.decks.find((d) => d.id === block.deck.id)!;
+      const { cards } = sessionQueue(ctx, deck, 'goal');
+      const exam = deck.examDate && day >= 19;
+      for (const c of cards) {
+        // Only what is due or new, and nothing known today again – except right before the exam.
+        if (!exam) expect(isNew(c.fsrs) || isDue(c.fsrs, at)).toBe(true);
+        if (!exam) expect(ctx.goodToday.has(c.id)).toBe(false);
+      }
+      let session = createSession(`${day}-${round}`, deck.id, 'goal', cards.map((c) => c.id));
+      const quitAt = rng() < 0.4 ? 3 + Math.floor(rng() * 10) : Infinity;
+      for (let n = 0, ms = 0; !isFinished(session) && n < quitAt; n++) {
+        const card = (await db.cards.get(currentCardId(session)!))!;
+        if (isNew(card.fsrs)) firstDay.set(card.id, day);
+        const known = rng() < (isNew(card.fsrs) ? 0.6 : Math.max(0.5, retrievability(card.fsrs, at)));
+        await recordReview(card.id, known ? Rating.Good : Rating.Again, session.id, 8000, at);
+        session = recordAnswer(session, card.id, known ? Rating.Good : Rating.Again);
+        if ((ms += 8000) >= 300_000) session = wrapUp(session);
+        at = new Date(at.getTime() + 9000);
+      }
+      at = new Date(at.getTime() + 15 * 60_000);
+    }
+  }
+  const cards = await db.cards.toArray();
+  const logs = await db.reviewLogs.toArray();
+  const exam = (await db.decks.toArray()).find((d) => d.examDate)!;
+  // The important cards of the exam deck came first.
+  const day = (weight: number) => {
+    const of = cards.filter((c) => c.deckId === exam.id && c.weight === weight).map((c) => firstDay.get(c.id) ?? 99);
+    return of.reduce((a, b) => a + b, 0) / of.length;
+  };
+  expect(day(3)).toBeLessThanOrEqual(day(1));
+  expect(Math.max(...cards.filter((c) => c.deckId === exam.id).map((c) => firstDay.get(c.id) ?? 99))).toBeLessThan(16);
+  // Every schedule is exactly what its history says.
+  for (const c of cards) {
+    const own = logs.filter((l) => l.cardId === c.id).sort((a, b) => a.review.getTime() - b.review.getTime());
+    const replayed = own.reduce((f, l) => rate(f, l.rating as Grade, l.review).card, newFsrsCard(c.createdAt));
+    for (const key of ['reps', 'lapses', 'state', 'stability', 'difficulty'] as const) expect(c.fsrs[key]).toBe(replayed[key]);
+    expect(c.fsrs.due).toEqual(replayed.due);
+  }
+});

@@ -15,30 +15,30 @@ type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { children: ReactNode 
 type SizedProps = BtnProps & { big?: boolean };
 
 const base =
-  'inline-flex items-center justify-center gap-2 rounded-xl px-[24px] text-base font-semibold text-balance wrap-anywhere transition-[opacity,background-color,transform] duration-200 ease-out active:scale-[0.98] disabled:cursor-default disabled:opacity-50 disabled:active:scale-100';
+  'inline-flex items-center justify-center gap-2 rounded-xl px-[24px] py-1 text-balance wrap-anywhere disabled:cursor-default disabled:opacity-50';
+/** Flat ones: outlined or text only (index.css, .press). */
+const flat = `${base} press text-base font-semibold transition-opacity duration-150 ease-out`;
 
-/** The one prominent action of a screen. */
 const h = (big?: boolean) => (big ? 'min-h-14' : 'min-h-12');
 
-/** The one prominent action of a screen. `big` = answer/decision buttons in the thumb zone. */
+/** The one prominent action of a screen, cut from thick board (index.css, .key). `big` = in the thumb zone. */
 export function PrimaryButton({ className = '', big, ...p }: SizedProps) {
-  return <button type="button" {...p} className={`${base} ${h(big)} bg-accent text-accent-ink ${className}`} />;
+  return <button type="button" {...p} className={`${base} key ${big ? 'key-big min-h-[62px]' : 'min-h-[52px]'} ${className}`} />;
 }
 
 /** Equal-ranked alternatives and regular actions. */
 export function SecondaryButton({ className = '', big, ...p }: SizedProps) {
-  return <button type="button" {...p} className={`${base} ${h(big)} border border-line bg-surface text-ink ${className}`} />;
+  return <button type="button" {...p} className={`${flat} ${h(big)} border border-line-strong bg-surface text-ink ${className}`} />;
 }
 
 /** „Noch nicht“ and „Gewusst“: two honest answers of equal weight, told apart by colour and place. One word stays on one line, also with a very large system font. */
 export function GradeButton({ grade, className = '', ...p }: BtnProps & { grade: 'again' | 'good' }) {
-  const look = grade === 'again' ? 'border-again-line bg-again' : 'border-good-line bg-good';
-  return <button type="button" {...p} className={`${base} ${h(true)} border !px-[8px] !text-[min(1rem,6.5vw)] text-ink ${look} ${className}`} />;
+  return <button type="button" {...p} className={`${base} key key-${grade} min-h-[62px] !px-[8px] !text-[min(1.1875rem,6.2vw)] ${className}`} />;
 }
 
 /** Way out / less important alternative. */
 export function QuietButton({ className = '', big, ...p }: SizedProps) {
-  return <button type="button" {...p} className={`${base} ${h(big)} text-muted ${className}`} />;
+  return <button type="button" {...p} className={`${flat} ${h(big)} text-muted ${className}`} />;
 }
 
 /** `tone`: the chip stands for a deck and takes its card colour when chosen. */
@@ -49,7 +49,7 @@ export function Chip({ className = '', active = false, tone, ...p }: BtnProps & 
       data-tone={tone}
       aria-pressed={active}
       {...p}
-      className={`inline-flex min-h-12 items-center justify-center rounded-xl border px-4 text-sm transition-colors duration-150 ease-out ${
+      className={`press inline-flex min-h-12 items-center justify-center rounded-xl border px-4 text-sm transition-colors duration-150 ease-out ${
         active ? (tone ? 'border-transparent bg-[var(--tone-swatch)] font-semibold text-[#0d2a30]' : 'border-ink bg-accent-soft text-ink') : 'border-line text-muted'
       } ${className}`}
     />
@@ -83,7 +83,7 @@ export function Menu({ items }: { items: Array<{ label: string; onSelect: () => 
         aria-label="Weitere Aktionen"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="flex h-12 w-12 items-center justify-center rounded-full text-muted"
+        className="press flex h-12 w-12 items-center justify-center rounded-full text-muted"
       >
         <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
           <circle cx="4" cy="10" r="1.75" />
@@ -115,7 +115,7 @@ export function Menu({ items }: { items: Array<{ label: string; onSelect: () => 
 /** Takes the last step of a round back. Top right like the menu: rarely needed, but always in the same place. */
 export function UndoButton({ onClick, className = '' }: { onClick: () => void; className?: string }) {
   return (
-    <button type="button" aria-label="Letzte Antwort zurücknehmen" onClick={onClick} className={`-mr-3 flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-muted ${className}`}>
+    <button type="button" aria-label="Letzte Antwort zurücknehmen" onClick={onClick} className={`press -mr-3 flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-muted ${className}`}>
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M9 14L4 9l5-5" />
         <path d="M4 9h10a6 6 0 0 1 0 12h-3" />
@@ -127,7 +127,7 @@ export function UndoButton({ onClick, className = '' }: { onClick: () => void; c
 /** Settings are rarely needed: top right on „Heute“, out of the thumb zone but in sight. */
 export function SettingsLink({ className = '' }: { className?: string }) {
   return (
-    <a href={href({ name: 'settings' })} aria-label="Einstellungen" className={`-mr-3 flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-muted ${className}`}>
+    <a href={href({ name: 'settings' })} aria-label="Einstellungen" className={`press -mr-3 flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-muted ${className}`}>
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <circle cx="12" cy="12" r="3" />
         <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.8 1.17V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-2.9-1.17l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 3.09 14H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.28-2.91l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 10 3.09V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 2.8 1.17l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 20.91 10H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
@@ -140,7 +140,7 @@ export function Header({ title, back, onBack, menu }: { title?: string; back?: R
   return (
     <header className="flex min-h-14 items-center gap-1 pt-2">
       {back ? (
-        <a href={href(back)} onClick={onBack && ((e) => (e.preventDefault(), onBack()))} aria-label="Zurück" className="-ml-3 flex h-12 w-12 items-center justify-center text-muted">
+        <a href={href(back)} onClick={onBack && ((e) => (e.preventDefault(), onBack()))} aria-label="Zurück" className="press -ml-3 flex h-12 w-12 items-center justify-center text-muted">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M15 18l-6-6 6-6" />
           </svg>
@@ -266,7 +266,7 @@ export function Page({
                     key={n.label}
                     href={href(n.route)}
                     aria-current={active ? 'page' : undefined}
-                    className={`flex min-h-[64px] min-w-0 flex-1 flex-col items-center justify-center gap-[4px] text-[length:min(0.8125rem,5vw)] transition-colors duration-150 ${
+                    className={`press flex min-h-[64px] min-w-0 flex-1 flex-col items-center justify-center gap-[4px] text-[length:min(0.8125rem,5vw)] transition-colors duration-150 ${
                       active ? 'font-semibold text-ink' : 'text-muted'
                     }`}
                   >
@@ -432,7 +432,7 @@ export function AddButton({ className = '', children, ...p }: BtnProps) {
     <button
       type="button"
       {...p}
-      className={`inline-flex min-h-12 items-center justify-center gap-1 rounded-xl border border-dashed border-line-strong px-4 text-sm text-muted transition-colors duration-150 hover:text-ink ${className}`}
+      className={`press inline-flex min-h-12 items-center justify-center gap-1 rounded-xl border border-dashed border-line-strong px-4 text-sm text-muted transition-colors duration-150 hover:text-ink ${className}`}
     >
       <span aria-hidden="true">+</span>
       {children}

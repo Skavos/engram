@@ -74,6 +74,17 @@ export function shownMinutes(ms: number): number {
   return Math.max(1, Math.round(ms / 60_000));
 }
 
+/** The minutes of a plan spread over its parts by their number of cards, whole and adding up to the plan; 0 = less than half a minute. */
+export function shareMinutes(minutes: number, counts: readonly number[]): number[] {
+  const total = counts.reduce((a, b) => a + b, 0);
+  if (total === 0) return counts.map(() => 0);
+  const exact = counts.map((n) => (minutes * n) / total);
+  const out = exact.map(Math.floor);
+  const byRest = exact.map((x, i) => ({ i, rest: x - Math.floor(x) })).sort((a, b) => b.rest - a.rest || a.i - b.i);
+  for (let k = 0, left = minutes - out.reduce((a, b) => a + b, 0); k < left; k++) out[byRest[k]!.i]!++;
+  return out;
+}
+
 /** Cards to have at hand for a time budget – generous, the block ends by time, not by count. */
 export function cardsForBudget(budgetMs: number, cpm: number): number {
   return Math.max(10, Math.ceil((budgetMs / 60_000) * cpm * 1.5));

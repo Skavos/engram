@@ -1,4 +1,5 @@
-import type { Week } from '../plan';
+import type { DecksToday, Week } from '../plan';
+import { decksToday, weekLabel } from '../labels';
 
 const DAY = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 
@@ -7,7 +8,7 @@ const DAY = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
  * learned on it; days still ahead are only faintly outlined, so the rest of the week reads as open,
  * not as missed. A line below marks today: open today is not the same as gone. Never red. The numbers stand beside it in words.
  */
-export function WeekDots({ week }: { week: Week }) {
+function WeekDots({ week }: { week: Week }) {
   const today = week.future.lastIndexOf(false);
   return (
     <span className="inline-flex gap-1" aria-hidden="true">
@@ -23,5 +24,19 @@ export function WeekDots({ week }: { week: Week }) {
         </span>
       ))}
     </span>
+  );
+}
+
+/** The week with its numbers in words, the same on the start page and after a round. */
+export function WeekLine({ week, today = week.today, className = '' }: { week: Week; today?: DecksToday; className?: string }) {
+  const decks = decksToday(today);
+  return (
+    <div className={`flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted ${className}`}>
+      <WeekDots week={week} />
+      <div className="min-w-[min(100%,10rem)] flex-1">
+        <p>{weekLabel(week.count)} diese Woche</p>
+        {decks && <p>{decks}</p>}
+      </div>
+    </div>
   );
 }
