@@ -96,6 +96,15 @@ describe('Klausur-Priorität (§3.3)', () => {
     expect(new Set(ordered.slice(0, 12).map((c) => c.id))).toEqual(new Set(w3.map((c) => c.id)));
   });
 
+  it('puts missed cards first, then urgent very important ones, then cards known once, then the rest', () => {
+    const missed = { ...newCard('missed'), fsrs: rate(newCard('missed').fsrs, Rating.Again, addDays(T0, -1)).card };
+    const once = { ...newCard('once'), fsrs: rate(newCard('once').fsrs, Rating.Good, addDays(T0, -1)).card };
+    const rest = [newCard('new', { weight: 3 }), reviewCard('due', { stability: 2, ago: 6, weight: 3 })];
+    const ids = (days: number) => orderByExamPriority([...rest, once, missed], T0, addDays(T0, days), { dailyTarget: 10 }).map((c) => c.id);
+    expect(ids(40).slice(0, 2)).toEqual(['missed', 'once']);
+    expect(ids(6).slice(0, 3)).toEqual(['missed', 'new', 'once']);
+  });
+
   it('skips cards that are already safe for the exam in the last 3 days', () => {
     const exam = addDays(T0, 2);
     const safe = reviewCard('safe', { stability: 400, ago: 1 });

@@ -1,5 +1,5 @@
 import { addDays } from './time';
-import { isDue, isNew, isShortTerm, retrievability, State } from './scheduler';
+import { isDue, isNew, isShortTerm, learningRank, retrievability, State } from './scheduler';
 import { examGain, isFinalSprint, orderByExamPriority, orderFinalSprint } from './priority';
 import { orderReentry, REENTRY_WARMUP } from './reentry';
 import { layoutSession, topicBlocks } from './session';
@@ -62,7 +62,7 @@ export function orderForToday<C extends SchedCard>(input: DayQueueInput<C>): { o
 
   const freshNew = news.sort(byWeightThenCreated).slice(0, Math.max(0, input.newAllowed));
   if (reentry) return { ordered: [...orderReentry(due, now), ...freshNew], mode: 'reentry' };
-  return { ordered: [...due.sort(byDue), ...freshNew], mode: 'normal' };
+  return { ordered: [...due.sort((a, b) => learningRank(a.fsrs) - learningRank(b.fsrs) || byDue(a, b)), ...freshNew], mode: 'normal' };
 }
 
 /** §3.4 + §3.6: today's queue – only the current goal, never the whole backlog. */

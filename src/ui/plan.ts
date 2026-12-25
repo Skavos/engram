@@ -23,7 +23,7 @@ import {
   SPRINT_MINUTES,
   sprintSize,
 } from '../core/goal';
-import { isDue, isMissed, isNew } from '../core/scheduler';
+import { isDue, isNew } from '../core/scheduler';
 import { isReentry } from '../core/reentry';
 import { buildDayQueue, buildExtraRound, EXTRA_ROUND_SIZE, buildFullRound, type QueueMode } from '../core/queue';
 import { layoutSession } from '../core/session';
@@ -156,19 +156,6 @@ function checkedFirst(ctx: DayContext, deck: Deck, max: number): Card[] {
   return openChecked(cardsOf(ctx, deck.id), ctx.checked).slice(0, max);
 }
 
-/**
- * Cards still open at „Noch nicht“: once their step of minutes is over they come first in the deck's next
- * round, as in Anki and as they would have in the same round (§3.6). Otherwise an exam would hold them back
- * for days, since right after a miss a repetition adds little by the numbers.
- */
-function missedFirst(ctx: DayContext, deck: Deck, max: number): Card[] {
-  if (ctx.reentry || inFinalSprint(deck, ctx.now)) return [];
-  return availableCards(ctx, deck)
-    .filter((c) => !c.suspended && isMissed(c.fsrs) && isDue(c.fsrs, ctx.now))
-    .sort((a, b) => a.fsrs.due.getTime() - b.fsrs.due.getTime())
-    .slice(0, max);
-}
-
 const without = (cards: Card[], taken: Card[]) => (taken.length ? cards.filter((c) => !taken.includes(c)) : cards);
 
 export function goalQueue(ctx: DayContext, deck: Deck, max?: number): { cards: Card[]; mode: QueueMode } {
@@ -176,9 +163,7 @@ export function goalQueue(ctx: DayContext, deck: Deck, max?: number): { cards: C
   // so keep more cards at hand than the minutes are likely to need.
   const limit = ctx.timeLeftMs === 0 ? 0 : (max ?? cardsForBudget(goalBudget(ctx), ctx.cpm));
   // At most half: what is due must not wait because of a big import.
-  const half = Math.floor(limit / 2);
-  const missed = missedFirst(ctx, deck, half);
-  const first = [...missed, ...without(checkedFirst(ctx, deck, half), missed)].slice(0, half);
+  const first = checkedFirst(ctx, deck, Math.floor(limit / 2));
   const open = availableCards(ctx, deck);
   const { cards, mode } = buildDayQueue({
     // A card known today waits for another day: ten minutes later it adds next to nothing, and a day

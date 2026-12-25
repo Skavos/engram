@@ -1,5 +1,5 @@
 import { addMs, calendarDaysBetween, dayKey, examMoment } from './time';
-import { atReviewTime, Rating, isNew, retrievability, scheduler, type Grade } from './scheduler';
+import { atReviewTime, Rating, isNew, learningRank, retrievability, scheduler, type Grade } from './scheduler';
 import type { FsrsCard, SchedCard, Weight } from './types';
 
 /**
@@ -71,6 +71,8 @@ export interface ExamOrderOptions {
 /**
  * §3.3: order due + new cards for a deck with an exam date.
  * Expects only eligible candidates (due or new, not suspended).
+ * Cards still being learned go before the rest (`learningRank`). By gain alone they waited until the last new
+ * card had been introduced, since soon after an answer a repetition adds little by the numbers.
  */
 export function orderByExamPriority<C extends SchedCard>(
   candidates: readonly C[],
@@ -97,9 +99,9 @@ export function orderByExamPriority<C extends SchedCard>(
   const daysNeeded = Math.ceil(w3New.length / Math.max(1, opts.dailyTarget));
   const forceW3 = w3New.length > 0 && introDaysLeft <= daysNeeded + 1;
 
-  if (!forceW3) return pool.sort(byGain);
-  const forced = new Set(w3New.map((c) => c.id));
-  return [...w3New.sort(byGain), ...pool.filter((c) => !forced.has(c.id)).sort(byGain)];
+  // Missed cards, then very important ones that must be introduced now, then the others being learned.
+  const rank = (c: C) => (forceW3 && c.weight === 3 && isNew(c.fsrs) ? 0.5 : learningRank(c.fsrs));
+  return pool.sort((a, b) => rank(a) - rank(b) || byGain(a, b));
 }
 
 /* ---------- Endspurt (agreed exception to §3.7, last 2 days before an exam) ---------- */

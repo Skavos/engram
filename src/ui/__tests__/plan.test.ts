@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { Rating, State, type Grade } from 'ts-fsrs';
+import { Rating, type Grade } from 'ts-fsrs';
 import { createSession, currentCardId, isFinished, recordAnswer, wrapUp } from '../../core/session';
 import { isDue, isNew, newFsrsCard, rate, retrievability } from '../../core/scheduler';
 import { createRng } from '../../core/rng';
@@ -61,14 +61,21 @@ describe('a card left at „Noch nicht“ because the round was ended early', ()
     expect((await next(due, 10)).includes(missed)).toBe(true);
     expect((await next(addDays(START, 1), 10)).includes(missed)).toBe(true);
   });
+});
 
-  it('never takes more than half of a round', async () => {
-    await deckWith(50, 40);
-    for (const c of (await db.cards.toArray()).slice(0, 30)) await recordReview(c.id, Rating.Again, 's', 5000, START);
-    const cards = new Map((await db.cards.toArray()).map((c) => [c.id, c]));
-    const round = await next(addDays(START, 1), 10);
-    expect(round.filter((id) => cards.get(id)!.fsrs.state !== State.New)).toHaveLength(5);
-  });
+/** Known once is enough only if the card is back soon: before anything new, whatever the gain says. */
+it.each([['with an exam', 40], ['without one', undefined]] as const)('a card known once comes back the next day, before new ones, %s', async (_, examIn) => {
+  const deck = await deckWith(60, examIn);
+  const ids = (await db.cards.toArray()).slice(0, 12).map((c) => c.id);
+  for (const id of ids) await recordReview(id, Rating.Good, 's', 5000, START);
+  const round = async (at: Date) => {
+    const ctx = await loadDayContext(at);
+    return goalQueue(ctx, ctx.decks.find((d) => d.id === deck.id)!, 12).cards.map((c) => c.id);
+  };
+  // Not the same evening …
+  expect((await round(new Date(START.getTime() + 60 * 60_000))).filter((id) => ids.includes(id))).toEqual([]);
+  // … but the next day, all of them.
+  expect((await round(addDays(START, 1))).sort()).toEqual([...ids].sort());
 });
 
 it('the rest of a round that was ended early is offered on the same learning day only', async () => {

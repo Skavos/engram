@@ -49,31 +49,35 @@ Das Mischen kostet am Klausurtag nichts (30 Tage, 400 Karten: 93,7 und 93,8 %).
 
 **Rechnet FSRS richtig?** Verglichen mit `py-fsrs` 6.3.4, der Referenz der FSRS-Entwickler, in 4000 zufälligen Verläufen mit 38 269 Antworten: gleiche Werte für Schwierigkeit und Lernphase, die Stabilität weicht nur an ihrer Obergrenze (100 Jahre) ab, in 56 Fällen. Fällig wird eine Karte in 5053 Fällen ein bis zwei Tage später, weil `ts-fsrs` wie Anki „Gewusst“ mindestens einen Tag länger macht als „Mühsam gewusst“.
 
-**Kommt jede Karte, wie sie soll?** Vier Lagen mit je 30 Durchläufen, der ganze Weg durch Plan, Runde und Datenbank, 40 % der Runden vorzeitig beendet, jeder vierte bis fünfte Tag ausgelassen. In keinem Durchlauf kam im Tagesplan eine Karte zu früh oder noch einmal, die heute schon gewusst war, und jeder Lernstand passte genau zu seinem Verlauf. Kleiner und dauerhaft läuft das in `src/ui/__tests__/plan.test.ts`.
+**Kommt jede Karte, wie sie soll?** Sechs Lagen mit je 30 Durchläufen, der ganze Weg durch Plan, Runde und Datenbank, 40 % der Runden vorzeitig beendet (davon gut die Hälfte mit „Weiter“ fortgesetzt), jeder vierte bis fünfte Tag ausgelassen. In keinem Durchlauf kam im Tagesplan eine Karte zu früh oder noch einmal, die heute schon gewusst war, und jeder Lernstand passte genau zu seinem Verlauf. Kleiner und dauerhaft läuft das in `src/ui/__tests__/plan.test.ts`.
 
-| Lage | Abruf am Ende | Normal, Wichtig, Sehr wichtig | Offene „Noch nicht“, die später als am nächsten Tag kamen: vorher, jetzt |
+„Vorher“ ist die Fassung ohne „Lernphase zuerst“ (3.3 in `AGENTS.md`), „jetzt“ die mit:
+
+| Lage | Abruf am Ende: vorher, jetzt | Neue Karte kommt wieder nach: vorher, jetzt | Offene „Noch nicht“, die später als am nächsten Tag kamen: vorher, jetzt |
 |---|---|---|---|
-| Ohne Klausur, 60 Tage | 94 % | 95, 94, 94 % | 1 %, 1 % |
-| Klausur in 40 Tagen | 98 % | 98, 98, 98 % | 50 %, 16 % |
-| Klausur in 40 Tagen, 12 Tage Ferien | 98 % | 98, 98, 98 % | 61 %, 17 % |
-| Knapp: 300 Karten, 30 Tage, 10 Min. am Tag | 95 % | 92, 95, 97 % | 82 %, 13 % |
+| Semester, 2 Fächer, je 20 Karten pro Woche | 97,0, 96,7 % (−0,3 ± 0,5) | 1,4, 1,3 Tagen | 3, 4 % |
+| Viel Stoff: 50 Karten pro Woche, 10 Min. am Tag | 94,5, 94,2 % (−0,3 ± 0,8) | 1,6, 1,4 Tagen | 11, 9 % |
+| Alle 300 Karten am ersten Tag, 10 Min. am Tag | 91,4, 93,3 % (+2,0 ± 1,4) | 9,4, 1,6 Tagen | 11, 8 % |
+| Viel Stoff, in der letzten Woche nicht gelernt | 88,2, 88,2 % (+0,1 ± 0,7) | 1,8, 1,5 Tagen | 4, 7 % |
+| Klausur in 40 Tagen, 12 Tage Ferien | 97,9, 98,0 % (+0,1 ± 0,6) | 4,4, 2,6 Tagen | 18, 11 % |
+| Ohne Klausur, 60 Tage | 94,5, 94,5 % (−0,1 ± 0,2) | 1,3, 1,2 Tagen | 2, 1 % |
 
-Der Abruf selbst ändert sich durch die neue Regel nicht messbar (−0,4 bis +0,4 Punkte, Unsicherheit bis 0,9). Wichtigkeit wirkt, wenn die Zeit knapp ist; sonst sitzt ohnehin alles. Bei knapper Zeit waren alle sehr wichtigen Karten nach vier Tagen eingeführt, die normalen nach 15. Fällige Karten kamen höchstens 6 Tage zu spät, bei knapper Zeit 10, über die Ferien 19: Mit Klausur entscheidet der Nutzen für den Klausurtag, nicht das Datum. Der Rest kommt später, weil Tage ausfielen oder die nächste Runde einem anderen Fach gehörte.
+Mehr Abruf ist nur in der dritten Lage messbar. Dort sinkt auch der Anteil schwerer Runden (mehr als ein Drittel „Noch nicht“) von 37 auf 24 %. Der Preis: Die letzten normalen Karten kommen dort erst an Tag 27 statt 14 zum ersten Mal dran, die sehr wichtigen weiter bis Tag 5. In der vierten Lage blieb eine normale Karte von 9000 bis zur Klausur ungesehen.
 
-**Welche Reihenfolge vor Klausuren?** Drei Regeln im Vergleich, je 30 Durchläufe, in drei Lagen kommen die Karten in wöchentlichen Schüben über „Prüfen“ dazu:
+**Zweimal „Gewusst“ oder eine andere Reihenfolge?** Gegen die Fassung „vorher“, gleiche Lernzeit, je 30 Durchläufe, Unterschied im Abruf in Punkten:
 
-| Lage | Nach Nutzen für den Klausurtag (so ist es) | Höchstens die Hälfte neu | Erst Fälliges, dann Neues |
+| Lage | Neue Karten zweimal je Runde | Höchstens die Hälfte neu | Erst Fälliges, dann Neues |
 |---|---|---|---|
-| Semester, 2 Fächer, je 20 Karten pro Woche | 97,0 %, schwere Runden 12 % | 0,0 ± 0,1 Punkte, 12 % | −0,1 ± 0,3 Punkte, 12 % |
-| Viel Stoff: 50 Karten pro Woche, 10 Min. am Tag | 95,1 %, 16 % | +0,4 ± 0,6 Punkte, 14 % | −0,2 ± 0,8 Punkte, 13 % |
-| Alle 300 Karten am ersten Tag, 10 Min. am Tag | 94,7 %, 27 % | +0,6 ± 0,7 Punkte, 17 % | −1,7 ± 1,2 Punkte, 16 % |
-| Viel Stoff, in der letzten Woche nicht gelernt | 89,4 %, 17 % | −0,3 ± 0,4 Punkte, 14 % | −0,8 ± 0,8 Punkte, 15 % |
+| Semester | −0,1 ± 0,5 | 0,0 ± 0,1 | 0,0 ± 0,3 |
+| Viel Stoff | −0,6 ± 0,9 | +0,1 ± 0,6 | 0,0 ± 1,0 |
+| Alles am ersten Tag | −1,6 ± 1,4 | +0,8 ± 1,5 | −0,8 ± 2,0, 2,5 % der Karten nie gesehen |
+| Letzte Woche nicht gelernt | −1,6 ± 0,7 | −0,1 ± 0,8 | −1,4 ± 1,4, 2,4 % der Karten nie gesehen |
 
-„Schwer“ ist eine Runde, in der mehr als ein Drittel der Antworten „Noch nicht“ war. Es bleibt bei der Reihenfolge nach Nutzen: Keine andere bringt messbar mehr Abruf, und nur bei „Erst Fälliges“ kamen einzelne Karten bis zur Klausur nie dran (bis zu 1 %). Die Hälfte-Regel wirkt nur deutlich, wenn alles am ersten Tag da ist. Auch dort bleibt der Anteil „Noch nicht“ im Schnitt gleich (23 %), und frisch geprüfte Karten warten länger: Bei viel Stoff kamen 69 statt 77 % noch am selben Tag dran.
+Die erste Fassung dieser Tabellen nahm an, dass eine einmal gewusste Karte auch Tage später noch zu 85 % sitzt. Das war falsch und verdeckte, wie lange neue Karten warteten. Jetzt gilt das nur am selben Tag, danach rechnet auch hier FSRS.
 
 **Firefox:** Der fertige Bau lief am 25. Dezember 2026 auch in Firefox 136 (Rechner, ohne Bildschirm, mit nachgestellten Berührungen): Knopf sofort unten, früher Tipp, Schutz vor dem Doppeltipp, Kartenwechsel ohne ausgelassenes Bild, „Weiter“, alle Seiten hell und dunkel ohne Überlauf. Firefox für Android selbst wurde nicht geprüft.
 
-Grenze: Die Simulation nimmt an, dass FSRS das Vergessen richtig beschreibt. Ob das für die eigenen Karten stimmt, zeigt nur die Lernbilanz unter Einstellungen, Erweitert.
+Grenze: Die Simulation nimmt an, dass FSRS das Vergessen richtig beschreibt. FSRS rechnet für ein zweites „Gewusst“ nach zehn Minuten fast keinen Gewinn. Dass zweimal nicht besser ist, zeigt die Simulation also nur unter dieser Annahme; dafür sprechen die Studien in `docs/UX-LEITFADEN.md`. Ob das für die eigenen Karten stimmt, zeigt nur die Lernbilanz unter Einstellungen, Erweitert.
 
 ## Abgleich mit 15 Prüfpunkten aus einer Recherche zu Lern-Apps
 

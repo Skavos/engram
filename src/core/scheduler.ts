@@ -65,9 +65,12 @@ export function isShortTerm(c: FsrsCard): boolean {
   return c.state === State.Learning || c.state === State.Relearning;
 }
 
-/** Last answered „Noch nicht“ (or, with the finer grades, barely known) and not known since. */
-export function isMissed(c: FsrsCard): boolean {
-  return isShortTerm(c) && c.learning_steps === 0;
+/**
+ * Cards still being learned go first, as in Anki: 0 = left at „Noch nicht“, 1 = known only once so far,
+ * 2 = everything else. Known once is enough only if the card is back soon.
+ */
+export function learningRank(c: FsrsCard): 0 | 1 | 2 {
+  return !isShortTerm(c) ? 2 : c.learning_steps === 0 ? 0 : 1;
 }
 
 /**
