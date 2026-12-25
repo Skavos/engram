@@ -190,7 +190,6 @@ export function goalQueue(ctx: DayContext, deck: Deck, max?: number): { cards: C
     limit: limit - first.length,
     newAllowed: Math.max(0, ctx.newAllowed - first.filter((c) => isNew(c.fsrs)).length),
     dailyTarget: ctx.goal,
-    taken: first,
   });
   return { cards: first.length ? layoutSession([...first, ...cards], ctx.now, { warmup: true }) : cards, mode };
 }

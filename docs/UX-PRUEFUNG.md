@@ -60,16 +60,16 @@ Das Mischen kostet am Klausurtag nichts (30 Tage, 400 Karten: 93,7 und 93,8 %).
 
 Der Abruf selbst ändert sich durch die neue Regel nicht messbar (−0,4 bis +0,4 Punkte, Unsicherheit bis 0,9). Wichtigkeit wirkt, wenn die Zeit knapp ist; sonst sitzt ohnehin alles. Bei knapper Zeit waren alle sehr wichtigen Karten nach vier Tagen eingeführt, die normalen nach 15. Fällige Karten kamen höchstens 6 Tage zu spät, bei knapper Zeit 10, über die Ferien 19: Mit Klausur entscheidet der Nutzen für den Klausurtag, nicht das Datum. Der Rest kommt später, weil Tage ausfielen oder die nächste Runde einem anderen Fach gehörte.
 
-**„Zu schwer“:** Mit Klausur und viel neuem Stoff war in 28 % der Runden mehr als ein Drittel der Antworten „Noch nicht“, sonst in 9 bis 16 %. Seitdem ist höchstens die Hälfte einer Runde neu (`halfNew`). Gemessen mit dem fertigen Code, wieder 30 Durchläufe je Lage:
+**Welche Reihenfolge vor Klausuren?** Drei Regeln im Vergleich, je 30 Durchläufe, in drei Lagen kommen die Karten in wöchentlichen Schüben über „Prüfen“ dazu:
 
-| Lage | Schwere Runden: vorher, jetzt | Abruf am Klausurtag | Normale Karten eingeführt bis |
+| Lage | Nach Nutzen für den Klausurtag (so ist es) | Höchstens die Hälfte neu | Erst Fälliges, dann Neues |
 |---|---|---|---|
-| Ohne Klausur | 7 %, 7 % (ändert nichts) | gleich | Tag 18, Tag 18 |
-| Klausur in 40 Tagen | 14 %, 11 % | −0,2 ± 0,7 Punkte | Tag 12, Tag 15 |
-| Mit 12 Tagen Ferien | 16 %, 13 % | +0,5 ± 0,7 Punkte | Tag 13, Tag 28 (nach den Ferien) |
-| Knapp | 27 %, 17 % | +0,6 ± 0,7 Punkte | Tag 14, Tag 23 |
+| Semester, 2 Fächer, je 20 Karten pro Woche | 97,0 %, schwere Runden 12 % | 0,0 ± 0,1 Punkte, 12 % | −0,1 ± 0,3 Punkte, 12 % |
+| Viel Stoff: 50 Karten pro Woche, 10 Min. am Tag | 95,1 %, 16 % | +0,4 ± 0,6 Punkte, 14 % | −0,2 ± 0,8 Punkte, 13 % |
+| Alle 300 Karten am ersten Tag, 10 Min. am Tag | 94,7 %, 27 % | +0,6 ± 0,7 Punkte, 17 % | −1,7 ± 1,2 Punkte, 16 % |
+| Viel Stoff, in der letzten Woche nicht gelernt | 89,4 %, 17 % | −0,3 ± 0,4 Punkte, 14 % | −0,8 ± 0,8 Punkte, 15 % |
 
-Sehr wichtige Karten waren in jeder Lage genauso früh eingeführt wie vorher, und keine Karte blieb bis zur Klausur ungesehen. Offene „Noch nicht“-Karten kamen noch seltener später als am nächsten Tag (knapp: 7 statt 17 %).
+„Schwer“ ist eine Runde, in der mehr als ein Drittel der Antworten „Noch nicht“ war. Es bleibt bei der Reihenfolge nach Nutzen: Keine andere bringt messbar mehr Abruf, und nur bei „Erst Fälliges“ kamen einzelne Karten bis zur Klausur nie dran (bis zu 1 %). Die Hälfte-Regel wirkt nur deutlich, wenn alles am ersten Tag da ist. Auch dort bleibt der Anteil „Noch nicht“ im Schnitt gleich (23 %), und frisch geprüfte Karten warten länger: Bei viel Stoff kamen 69 statt 77 % noch am selben Tag dran.
 
 **Firefox:** Der fertige Bau lief am 25. Dezember 2026 auch in Firefox 136 (Rechner, ohne Bildschirm, mit nachgestellten Berührungen): Knopf sofort unten, früher Tipp, Schutz vor dem Doppeltipp, Kartenwechsel ohne ausgelassenes Bild, „Weiter“, alle Seiten hell und dunkel ohne Überlauf. Firefox für Android selbst wurde nicht geprüft.
 

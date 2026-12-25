@@ -4,8 +4,8 @@ import { addDays, addMs, learningDayStart } from './time';
 import type { Grade } from './scheduler';
 import { rate, Rating } from './scheduler';
 import { MAX_SEEN } from './session';
-import { isFinalSprint, orderByExamPriority, orderFinalSprint, ratingDistribution, urgentWeight3 } from './priority';
-import { eligibleCards, halfNew } from './queue';
+import { isFinalSprint, orderByExamPriority, orderFinalSprint, ratingDistribution } from './priority';
+import { eligibleCards } from './queue';
 import { meanRetention } from './stats';
 import type { SchedCard } from './types';
 
@@ -56,10 +56,9 @@ export function forecastExamRecall(input: ForecastInput): Forecast {
         if (tp.getTime() >= stop) break;
         const final = isFinalSprint(tp, exam);
         if (!final && pass > 0) break;
-        const open = eligibleCards(local, tp);
         const ordered = final
           ? orderFinalSprint(local, tp, exam)
-          : halfNew(orderByExamPriority(open, tp, exam, { dailyTarget: perDay }), { urgent: urgentWeight3(open, tp, exam, { dailyTarget: perDay }) });
+          : orderByExamPriority(eligibleCards(local, tp), tp, exam, { dailyTarget: perDay });
         let k = 0;
         for (const c of ordered) {
           // A missed card comes back in the same round until it is known (core/session), which takes time too.

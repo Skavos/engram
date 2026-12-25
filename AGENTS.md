@@ -83,7 +83,6 @@ src/ui/         # Screens + Komponenten, Farben in tokens.css
 5. **Re-Entry nach ≥ 3 Tagen Pause:** keine Backlog-Zahl. „Willkommen zurück, wir starten leicht.“ Erst 5 Karten mit höchstem R, danach absteigend nach `importance * (R(heute) − R(morgen))`. Diese Reihenfolge wird nicht gemischt.
 6. **Session-Ablauf:** 1–2 sichere Warmup-Karten → Kernblock → offene Fehler am Ende erneut anbieten, bis zur Obergrenze von 4 Versuchen.
    - „Noch nicht“ kommt nach 5 anderen Karten wieder, bis die Karte einmal gewusst ist (höchstens 4× je Runde), auch wenn die Zeit schon um ist. Bleibt sie offen, steht sie in der nächsten Runde vorn, sobald ihr Schritt von Minuten um ist, wie in Anki und ohne Grenze pro Tag (`missedFirst`, höchstens die Hälfte der Runde).
-   - Höchstens die Hälfte einer Runde ist neu, solange fällige Karten warten (`halfNew`). Ausnahmen: Endspurt und die Frist für Gewicht 3.
    - Neue Konzepte: erst 3 Karten desselben Themas am Stück, danach gemischt innerhalb des Fachs, nie fachfremd. Fällige tauschen in Zehnergruppen die Plätze (`mixNearby`).
    - Geschwister (`noteId`, Anki-Notiz) möglichst ≥ 5 Karten auseinander; das geht vor der Themen-Regel.
    - Jede Antwort lässt sich in der Runde zurücknehmen (`undoAnswer`).
@@ -172,7 +171,7 @@ Alles Geplante ist gebaut (im Code: „§8“ und „Phase 3“ meinen Gemini-Ke
 - **Eintragen:** Grund kurz im Commit und in `docs/ENTSCHEIDUNGEN.md` (im Code: „§10“).
 - **Geprüft und verworfen, nicht wieder vorschlagen** (Gründe dort):
   - Lernen: Stichwort-Feld vor dem Aufdecken, „Vorab raten“, „Sicher/Unsicher“ vor dem Aufdecken, Pause nach überraschenden Fehlern, eine Karte zweimal „Gewusst“ verlangen, Erklärtexte zum Lernen
-  - Planung: eigene FSRS-Werte je Fach, FSRS-7, feste Tagesgrenze für neue Karten vor Klausuren, fester Fachwechsel, andere Reihenfolge bei Rückstand, Streuung der Termine
+  - Planung: eigene FSRS-Werte je Fach, FSRS-7, Grenze für neue Karten vor Klausuren (je Tag oder je Runde), erst Fälliges und dann Neues, fester Fachwechsel, andere Reihenfolge bei Rückstand, Streuung der Termine
   - Oberfläche: tägliche Erinnerung, Hinweis auf dem Abschluss zu umformulierten Karten, Kurven ab heute oder mit Punkten an den Enden, Fachwechsel beim Prompt
 
 ## Wo steht was
