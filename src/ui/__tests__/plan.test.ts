@@ -52,10 +52,13 @@ describe('a card left at „Noch nicht“ because the round was ended early', ()
     expect((await next(addDays(START, 1), 10)).includes(missed)).toBe(true);
   });
 
-  it('waits until tomorrow after four tries', async () => {
+  it('comes back however often it was missed today, but not before its step of minutes is over', async () => {
     const { missed } = await missedOne(40);
-    for (let i = 1; i < 4; i++) await recordReview(missed, Rating.Again, 's', 5000, new Date(START.getTime() + i * 60_000));
-    expect((await next(new Date(START.getTime() + 60 * 60_000), 10)).includes(missed)).toBe(false);
+    for (let i = 1; i < 6; i++) await recordReview(missed, Rating.Again, 's', 5000, new Date(START.getTime() + i * 60_000));
+    const due = (await db.cards.get(missed))!.fsrs.due;
+    expect(due.getTime()).toBeGreaterThan(START.getTime() + 5 * 60_000);
+    expect((await next(new Date(due.getTime() - 1000))).includes(missed)).toBe(false);
+    expect((await next(due, 10)).includes(missed)).toBe(true);
     expect((await next(addDays(START, 1), 10)).includes(missed)).toBe(true);
   });
 

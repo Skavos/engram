@@ -26,7 +26,7 @@ import {
 import { isDue, isMissed, isNew } from '../core/scheduler';
 import { isReentry } from '../core/reentry';
 import { buildDayQueue, buildExtraRound, EXTRA_ROUND_SIZE, buildFullRound, type QueueMode } from '../core/queue';
-import { layoutSession, MAX_SEEN } from '../core/session';
+import { layoutSession } from '../core/session';
 import {
   learningWeekStart,
   meanRetention,
@@ -157,15 +157,14 @@ function checkedFirst(ctx: DayContext, deck: Deck, max: number): Card[] {
 }
 
 /**
- * Cards left at „Noch nicht“ because their round was ended early: they come back in the deck's next round,
- * as they would have in that one (§3.6). Otherwise an exam would hold them back for days, since right after
- * a miss a repetition adds little by the numbers. A card that has had its tries for today waits.
+ * Cards still open at „Noch nicht“: once their step of minutes is over they come first in the deck's next
+ * round, as in Anki and as they would have in the same round (§3.6). Otherwise an exam would hold them back
+ * for days, since right after a miss a repetition adds little by the numbers.
  */
 function missedFirst(ctx: DayContext, deck: Deck, max: number): Card[] {
   if (ctx.reentry || inFinalSprint(deck, ctx.now)) return [];
-  const tries = (c: Card) => ctx.logsToday.filter((l) => l.cardId === c.id).length;
   return availableCards(ctx, deck)
-    .filter((c) => !c.suspended && isMissed(c.fsrs) && isDue(c.fsrs, ctx.now) && tries(c) < MAX_SEEN)
+    .filter((c) => !c.suspended && isMissed(c.fsrs) && isDue(c.fsrs, ctx.now))
     .sort((a, b) => a.fsrs.due.getTime() - b.fsrs.due.getTime())
     .slice(0, max);
 }
@@ -191,6 +190,7 @@ export function goalQueue(ctx: DayContext, deck: Deck, max?: number): { cards: C
     limit: limit - first.length,
     newAllowed: Math.max(0, ctx.newAllowed - first.filter((c) => isNew(c.fsrs)).length),
     dailyTarget: ctx.goal,
+    taken: first,
   });
   return { cards: first.length ? layoutSession([...first, ...cards], ctx.now, { warmup: true }) : cards, mode };
 }

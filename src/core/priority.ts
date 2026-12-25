@@ -69,6 +69,17 @@ export interface ExamOrderOptions {
 }
 
 /**
+ * Weight-3 deadline: once the remaining days before (exam − 5) only just suffice to introduce every
+ * remaining weight-3 card, they jump the queue. One day of slack. Empty while there is time.
+ */
+export function urgentWeight3<C extends SchedCard>(candidates: readonly C[], now: Date, exam: Date, opts: ExamOrderOptions): C[] {
+  const w3New = candidates.filter((c) => c.weight === 3 && isNew(c.fsrs));
+  const introDaysLeft = calendarDaysBetween(now, exam) - W3_INTRO_LEAD_DAYS; // days incl. today on which intro is still in time
+  const daysNeeded = Math.ceil(w3New.length / Math.max(1, opts.dailyTarget));
+  return introDaysLeft <= daysNeeded + 1 ? w3New : [];
+}
+
+/**
  * §3.3: order due + new cards for a deck with an exam date.
  * Expects only eligible candidates (due or new, not suspended).
  */
@@ -90,16 +101,9 @@ export function orderByExamPriority<C extends SchedCard>(
   const byGain = (a: C, b: C) =>
     (gain.get(b.id) ?? 0) - (gain.get(a.id) ?? 0) || a.createdAt.getTime() - b.createdAt.getTime();
 
-  // Weight-3 deadline: once the remaining days before (exam − 5) only just suffice to
-  // introduce every remaining weight-3 card, they jump the queue. One day of slack.
-  const w3New = pool.filter((c) => c.weight === 3 && isNew(c.fsrs));
-  const introDaysLeft = daysLeft - W3_INTRO_LEAD_DAYS; // days incl. today on which intro is still in time
-  const daysNeeded = Math.ceil(w3New.length / Math.max(1, opts.dailyTarget));
-  const forceW3 = w3New.length > 0 && introDaysLeft <= daysNeeded + 1;
-
-  if (!forceW3) return pool.sort(byGain);
-  const forced = new Set(w3New.map((c) => c.id));
-  return [...w3New.sort(byGain), ...pool.filter((c) => !forced.has(c.id)).sort(byGain)];
+  const urgent = urgentWeight3(pool, now, exam, opts);
+  const forced = new Set(urgent.map((c) => c.id));
+  return [...urgent.sort(byGain), ...pool.filter((c) => !forced.has(c.id)).sort(byGain)];
 }
 
 /* ---------- Endspurt (agreed exception to §3.7, last 2 days before an exam) ---------- */

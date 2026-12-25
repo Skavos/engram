@@ -1,6 +1,6 @@
 import { addDays } from './time';
 import { isDue, isNew, isShortTerm, retrievability, State } from './scheduler';
-import { examGain, isFinalSprint, orderByExamPriority, orderFinalSprint } from './priority';
+import { examGain, isFinalSprint, orderByExamPriority, orderFinalSprint, urgentWeight3 } from './priority';
 import { orderReentry, REENTRY_WARMUP } from './reentry';
 import { layoutSession, topicBlocks } from './session';
 import { siblingsLast, spaceSiblings } from './siblings';
@@ -40,6 +40,37 @@ export interface DayQueueInput<C extends SchedCard> {
   newAllowed: number;
   /** Realistic cards per day, for the weight-3 deadline. */
   dailyTarget: number;
+  /** Cards that already have their place in the round; new ones among them count for its half. */
+  taken?: readonly C[];
+}
+
+/**
+ * §3.6: at most half of a round is new as long as known cards are waiting. By gain alone the first weeks
+ * before an exam were rounds of nearly only new cards, and too hard. Otherwise the order stays.
+ * `urgent` cards are exempt.
+ */
+export function halfNew<C extends SchedCard>(ordered: readonly C[], opts: { urgent?: readonly C[]; taken?: readonly C[] } = {}): C[] {
+  const urgent = new Set(opts.urgent?.map((c) => c.id));
+  const place = new Map(ordered.map((c, i) => [c.id, i] as const));
+  const news = ordered.filter((c) => isNew(c.fsrs));
+  const known = ordered.filter((c) => !isNew(c.fsrs));
+  let total = opts.taken?.length ?? 0;
+  let fresh = opts.taken?.filter((c) => isNew(c.fsrs)).length ?? 0;
+  const out: C[] = [];
+  for (let n = 0, k = 0; out.length < ordered.length; total++) {
+    const next = news[n];
+    const other = known[k];
+    const itsTurn = next && (!other || (place.get(next.id)! < place.get(other.id)! && (urgent.has(next.id) || 2 * (fresh + 1) <= total + 1)));
+    if (itsTurn) {
+      out.push(next);
+      n++;
+      fresh++;
+    } else {
+      out.push(other!);
+      k++;
+    }
+  }
+  return out;
 }
 
 /** Priority order for today, before session layout. */
@@ -69,7 +100,10 @@ export function orderForToday<C extends SchedCard>(input: DayQueueInput<C>): { o
 export function buildDayQueue<C extends SchedCard>(input: DayQueueInput<C>): { cards: C[]; mode: QueueMode } {
   const { ordered, mode } = orderForToday(input);
   // Re-entry keeps its own order (§3.5); otherwise one card per note comes first.
-  const picked = (mode === 'reentry' ? ordered : siblingsLast(ordered)).slice(0, Math.max(0, input.limit));
+  const order = mode === 'reentry' ? ordered : siblingsLast(ordered);
+  // The final sprint takes whatever helps most (§3.3).
+  const urgent = input.exam ? urgentWeight3(ordered, input.now, input.exam, input) : [];
+  const picked = (mode === 'final' ? order : halfNew(order, { urgent, taken: input.taken })).slice(0, Math.max(0, input.limit));
   return { cards: layoutSession(picked, input.now, { warmup: mode !== 'reentry', keepOrder: mode === 'reentry' }), mode };
 }
 

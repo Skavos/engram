@@ -60,7 +60,18 @@ Das Mischen kostet am Klausurtag nichts (30 Tage, 400 Karten: 93,7 und 93,8 %).
 
 Der Abruf selbst ändert sich durch die neue Regel nicht messbar (−0,4 bis +0,4 Punkte, Unsicherheit bis 0,9). Wichtigkeit wirkt, wenn die Zeit knapp ist; sonst sitzt ohnehin alles. Bei knapper Zeit waren alle sehr wichtigen Karten nach vier Tagen eingeführt, die normalen nach 15. Fällige Karten kamen höchstens 6 Tage zu spät, bei knapper Zeit 10, über die Ferien 19: Mit Klausur entscheidet der Nutzen für den Klausurtag, nicht das Datum. Der Rest kommt später, weil Tage ausfielen oder die nächste Runde einem anderen Fach gehörte.
 
-**„Zu schwer“:** Mit Klausur und viel neuem Stoff war in 28 % der Runden mehr als ein Drittel der Antworten „Noch nicht“, sonst in 9 bis 16 %. Höchstens die Hälfte neue Karten je Runde senkt das von 28 auf 17 % (sonst von 14 bis 16 auf 11 bis 13 %), ohne messbar Abruf zu kosten. Nicht gebaut, Entscheidung offen.
+**„Zu schwer“:** Mit Klausur und viel neuem Stoff war in 28 % der Runden mehr als ein Drittel der Antworten „Noch nicht“, sonst in 9 bis 16 %. Seitdem ist höchstens die Hälfte einer Runde neu (`halfNew`). Gemessen mit dem fertigen Code, wieder 30 Durchläufe je Lage:
+
+| Lage | Schwere Runden: vorher, jetzt | Abruf am Klausurtag | Normale Karten eingeführt bis |
+|---|---|---|---|
+| Ohne Klausur | 7 %, 7 % (ändert nichts) | gleich | Tag 18, Tag 18 |
+| Klausur in 40 Tagen | 14 %, 11 % | −0,2 ± 0,7 Punkte | Tag 12, Tag 15 |
+| Mit 12 Tagen Ferien | 16 %, 13 % | +0,5 ± 0,7 Punkte | Tag 13, Tag 28 (nach den Ferien) |
+| Knapp | 27 %, 17 % | +0,6 ± 0,7 Punkte | Tag 14, Tag 23 |
+
+Sehr wichtige Karten waren in jeder Lage genauso früh eingeführt wie vorher, und keine Karte blieb bis zur Klausur ungesehen. Offene „Noch nicht“-Karten kamen noch seltener später als am nächsten Tag (knapp: 7 statt 17 %).
+
+**Firefox:** Der fertige Bau lief am 25. Dezember 2026 auch in Firefox 136 (Rechner, ohne Bildschirm, mit nachgestellten Berührungen): Knopf sofort unten, früher Tipp, Schutz vor dem Doppeltipp, Kartenwechsel ohne ausgelassenes Bild, „Weiter“, alle Seiten hell und dunkel ohne Überlauf. Firefox für Android selbst wurde nicht geprüft.
 
 Grenze: Die Simulation nimmt an, dass FSRS das Vergessen richtig beschreibt. Ob das für die eigenen Karten stimmt, zeigt nur die Lernbilanz unter Einstellungen, Erweitert.
 
