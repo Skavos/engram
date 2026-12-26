@@ -21,6 +21,7 @@ import { deckMetric, deckOutlook, fullRound, goalBudget, loadDayContext, session
 import { pausedRound, pauseRound, setRest } from '../paused';
 import { navigate } from '../router';
 import { beginRound } from '../round';
+import { leaving } from '../leaving';
 import { setEnding, stepOf, takeBack, type Step } from '../lastStep';
 import { isPractice, withAnswer } from '../../core/checking';
 import { checkedToday, saveChecked } from '../checked';
@@ -34,7 +35,6 @@ import { Disclosure, GradeButton, Menu, PrimaryButton, QuietButton, UndoButton }
 const REVEAL_DELAY_MS = 1500;
 /** The grades stand where „Antwort zeigen“ was: a second tap of the same finger must not answer the card unread. */
 const GRADE_DELAY_MS = 400;
-const LEAVE_MS = 240;
 
 interface Loaded {
   deck: Deck;
@@ -99,31 +99,6 @@ function showAnswer(answer: HTMLElement, footer: HTMLElement) {
   const { top, bottom } = answer.getBoundingClientRect();
   const by = Math.min(bottom + 16 - footer.getBoundingClientRect().top, top - 72);
   if (by > 0) window.scrollBy({ top: by, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-}
-
-/**
- * The answered card is taken off the pile, the next one already lies under it: „Gewusst“ goes up and away,
- * „Noch nicht“ down and back in, where it will come from again. Copied before the answer is saved, played
- * only once it is.
- */
-function leaving(card: HTMLElement, footer: HTMLElement): (grade: Grade) => void {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return () => undefined;
-  const { left, top, width, height } = card.getBoundingClientRect();
-  const start = top + card.clientTop + window.scrollY; // where the next card begins, under its coloured edge
-  const room = footer.getBoundingClientRect().top - start;
-  const copy = card.cloneNode(true) as HTMLElement;
-  Object.assign(copy.style, { position: 'absolute', top: `${top - start}px`, width: '100%', height: `${height}px` });
-  // Under the buttons and below the tab, which stays: the next card is from the same deck.
-  const stage = document.createElement('div');
-  stage.inert = true;
-  stage.dataset.tone = card.closest<HTMLElement>('[data-tone]')?.dataset.tone;
-  Object.assign(stage.style, { position: 'fixed', zIndex: '5', overflow: 'hidden', left: `${left}px`, top: `${start}px`, width: `${width}px`, height: `${room}px` });
-  stage.append(copy);
-  return (grade) => {
-    document.body.append(stage);
-    const by = grade === GRADES.again ? room : -room - (start - top);
-    void copy.animate([{}, { transform: `translateY(${by}px)` }], { duration: LEAVE_MS, easing: 'cubic-bezier(0.5, 0, 0.8, 0.5)', fill: 'forwards' }).finished.catch(() => undefined).then(() => stage.remove());
-  };
 }
 
 /** Keep the screen on while thinking about a card (no dimming mid-answer). */
@@ -422,7 +397,7 @@ function CardView({
       busy.current = true;
       const leave = leaving(sheet.current!, footer.current!);
       try {
-        if (await onRate(grade, visibleMs())) leave(grade);
+        if (await onRate(grade, visibleMs())) leave(grade === GRADES.again ? 'down' : 'up');
       } finally {
         busy.current = false;
       }

@@ -18,9 +18,20 @@ export function normalizeCue(text: string | undefined): string | undefined {
   return t.charAt(0).toLocaleUpperCase('de-DE') + t.slice(1);
 }
 
+/** Words that begin a moment and are no nouns: only these may lose their capital inside a line. */
+const SMALL = /^(ab|abends|am|an|auf|bei|beim|bevor|direkt|früh|gegen|gleich|im|in|mittags|morgens|nach|nachdem|nachmittags|nachts|sobald|sonntags|samstags|spät|um|vor|vormittags|wenn|während|zu|zum|zur|zwischen)(?=\s|$)/iu;
+
+/** „In der Bahn, sonst nach dem Frühstück“: the second moment is for days without the first one. */
+export function planMoments(cue: string, other?: string): string {
+  if (!other || other === cue) return cue;
+  return `${cue}, sonst ${other.replace(SMALL, (w) => w.toLocaleLowerCase('de-DE'))}`;
+}
+
 /** The plan as one line: works for any phrase the user types („Nach dem Training: eine Runde“). */
-export function planLine(cue: string): string {
-  return `${cue}: eine Runde`;
+export function planLine(cue: string, other?: string): string {
+  const moments = planMoments(cue, other);
+  // Two moments fill the line, and the headline above already says what to do.
+  return moments === cue ? `${cue}: eine Runde` : moments;
 }
 
 /**

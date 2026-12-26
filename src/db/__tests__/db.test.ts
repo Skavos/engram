@@ -62,7 +62,7 @@ describe('Reviews + Backup (§7)', () => {
     expect(logs).toHaveLength(1);
     expect(logs[0]).toMatchObject({ cardId: card.id, sessionId: 'sess-1', durationMs: 4200, rating: Rating.Good });
     expect((await getSettings()).lastActiveAt?.getTime()).toBe(now.getTime());
-    await updateSettings({ studyCue: 'In der Bahn', studyCueAsked: true });
+    await updateSettings({ studyCue: 'In der Bahn', studyCueElse: 'Abends', studyCueAsked: true });
 
     const json = await exportBackup();
     await Promise.all(db.tables.map((t) => t.clear()));
@@ -73,7 +73,7 @@ describe('Reviews + Backup (§7)', () => {
     expect(restored?.fsrs.reps).toBe(1);
     expect(await db.reviewLogs.count()).toBe(1);
     expect((await getSettings()).lastBackupAt).toBeInstanceOf(Date);
-    expect(await getSettings()).toMatchObject({ studyCue: 'In der Bahn', studyCueAsked: true });
+    expect(await getSettings()).toMatchObject({ studyCue: 'In der Bahn', studyCueElse: 'Abends', studyCueAsked: true });
   });
 
   it('restores its part of a common backup (Tresor), refuses one without it', async () => {

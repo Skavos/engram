@@ -14,6 +14,7 @@ import { isPersisted, requestPersistence } from '../storage';
 import { GeminiSettings } from '../components/GeminiSettings';
 import { memoryStatus, MemoryParams } from '../components/MemoryParams';
 import { Balance } from '../components/Balance';
+import { planMoments } from '../../core/habit';
 import { CuePicker } from '../components/CuePicker';
 import type { Route } from '../router';
 import { moreTimeLabel } from '../labels';
@@ -22,6 +23,7 @@ import { examForecasts, loadDayContext, type ExamForecast, type DayContext } fro
 
 const dateFmt = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
 
+const ELSE_LABEL = 'Und sonst, zum Beispiel in den Ferien';
 const THEME_LABEL: Record<ThemeChoice, string> = { system: 'Automatisch', light: 'Hell', dark: 'Dunkel' };
 
 function ago(then: Date): string {
@@ -182,11 +184,22 @@ export function Settings({ route }: { route: Route }) {
           </p>
         </Row>
 
-        <Row name="Wann du lernst" value={settings.studyCue ?? 'offen'} {...row('cue')}>
+        <Row name="Wann du lernst" value={settings.studyCue ? planMoments(settings.studyCue, settings.studyCueElse) : 'offen'} {...row('cue')}>
           <CuePicker
             value={settings.studyCue}
             onPick={(cue) => void updateSettings({ studyCue: cue, studyCueAsked: true })}
           />
+          {settings.studyCue && (
+            <div className="fade-in mt-6">
+              <p className="mb-2 text-sm text-muted">{ELSE_LABEL}</p>
+              <CuePicker
+                label={ELSE_LABEL}
+                not={settings.studyCue}
+                value={settings.studyCueElse === settings.studyCue ? undefined : settings.studyCueElse}
+                onPick={(cue) => void updateSettings({ studyCueElse: cue })}
+              />
+            </div>
+          )}
         </Row>
 
         <Row name="Darstellung" value={THEME_LABEL[theme]} {...row('theme')}>

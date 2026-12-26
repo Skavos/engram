@@ -77,6 +77,8 @@ Die erste Fassung dieser Tabellen nahm an, dass eine einmal gewusste Karte auch 
 
 **Firefox:** Der fertige Bau lief am 25. Dezember 2026 auch in Firefox 136 (Rechner, ohne Bildschirm, mit nachgestellten Berührungen): Knopf sofort unten, früher Tipp, Schutz vor dem Doppeltipp, Kartenwechsel ohne ausgelassenes Bild, „Weiter“, alle Seiten hell und dunkel ohne Überlauf. Firefox für Android selbst wurde nicht geprüft.
 
+**Bewegungen vom 26. Dezember 2026** (Tag füllt sich, Kasten schließt, Karten beim Prüfen): ganzer Lerntag im Browser durchgespielt, in Chromium und Firefox 136 dieselben Bilder ohne Fehler, hell, dunkel, 360 × 640 und 200 % Schrift. Fertiger Bau mit vierfach gebremstem Prozessor: kein Bild über 34 ms. Der Kasten braucht vom Tippen bis zur Startseite 1,5 s, kommt am selben Tag kein zweites Mal und entfällt bei `prefers-reduced-motion`. Ein Doppeltipp beim Prüfen entscheidet nur eine Karte. Das echte Handy fehlt.
+
 Grenze: Die Simulation nimmt an, dass FSRS das Vergessen richtig beschreibt. FSRS rechnet für ein zweites „Gewusst“ nach zehn Minuten fast keinen Gewinn. Dass zweimal nicht besser ist, zeigt die Simulation also nur unter dieser Annahme; dafür sprechen die Studien in `docs/UX-LEITFADEN.md`. Ob das für die eigenen Karten stimmt, zeigt nur die Lernbilanz unter Einstellungen, Erweitert.
 
 ## Abgleich mit 15 Prüfpunkten aus einer Recherche zu Lern-Apps

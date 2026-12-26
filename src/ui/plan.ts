@@ -462,6 +462,8 @@ export interface Week extends WeekRhythm {
   tones: Tone[][];
   /** Decks learned today, out of all that had something to learn today. */
   today: DecksToday;
+  /** The decks learned today, for the box that is closed at the end (CloseBox). */
+  learnedToday: Array<{ id: string; name: string; tone: Tone }>;
 }
 
 /** Something due or new, no matter whether today's minutes are already used up: „1 von 2“ must not change its 2. */
@@ -474,12 +476,13 @@ async function weekOf(ctx: DayContext): Promise<Week> {
   const { now, decks } = ctx;
   const logs = await logsSince(learningWeekStart(now), now);
   const ids = new Set(ctx.logsToday.map((l) => l.deckId));
-  const learned = decks.filter((d) => ids.has(d.id)).length;
+  const learned = decks.filter((d) => ids.has(d.id));
   const open = decks.filter((d) => !ids.has(d.id) && hasWork(ctx, d));
   return {
     ...weekRhythm(new Set(logs.map((l) => learningDayKey(l.review))), now),
     tones: weekDecks(logs, now).map((ids) => decks.filter((d) => ids.has(d.id)).map(toneOf)),
-    today: { learned, of: learned + open.length, open: open.length === 1 ? open[0]!.name : undefined },
+    learnedToday: learned.map((d) => ({ id: d.id, name: d.name, tone: toneOf(d) })),
+    today: { learned: learned.length, of: learned.length + open.length, open: open.length === 1 ? open[0]!.name : undefined },
   };
 }
 
@@ -503,6 +506,7 @@ export interface DashboardPlan {
   withChecked: Set<string>;
   /** Wenn-dann-Plan (core/habit). */
   studyCue?: string;
+  studyCueElse?: string;
 }
 
 export async function loadDashboard(now = new Date()): Promise<DashboardPlan> {
@@ -550,6 +554,7 @@ export async function loadDashboard(now = new Date()): Promise<DashboardPlan> {
     finalSprint: ctx.decks.some((d) => inFinalSprint(d, now) && options.some((o) => o.deck.id === d.id)),
     withChecked: new Set(ctx.decks.filter((d) => checkedFirst(ctx, d, 1).length > 0).map((d) => d.id)),
     studyCue: ctx.settings.studyCue,
+    studyCueElse: ctx.settings.studyCueElse,
   };
 }
 

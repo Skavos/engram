@@ -93,6 +93,12 @@ Verworfene Ideen stehen in [`ENTSCHEIDUNGEN.md`](ENTSCHEIDUNGEN.md) unter „Gep
   & Dunn 2016). Ein Erinnerungs-Dauerfeuer macht Lernen zur Pflicht, die man wegwischt.
 - **Gamification** wirkt im Mittel klein bis mittel und stark kontextabhängig (Hamari et al. 2014;
   Sailer & Homner 2020) – am ehesten, wenn sie *Kompetenz* sichtbar macht, nicht bloß Punkte verteilt.
+- **Neuheit nutzt sich ab** (Rodrigues et al. 2022, 756 Studierende, 14 Wochen): Der Effekt spielerischer
+  Elemente sank nach vier Wochen für zwei bis sechs Wochen und erholte sich danach zum Teil. Schöne
+  Bewegungen sind also ein Anschub, tragen muss das Lernen selbst.
+- **Erinnerungen, nur aus Suchauszügen:** Duolingo gewann mit besser ausgewählten Mitteilungen 0,5 % mehr
+  tägliche Nutzer (Yancey & Settles 2020, eigene Leute). Lernplaner und wöchentliche Nachrichten brachten
+  über 9000 Studierenden etwas mehr Lernzeit, aber keine besseren Noten (Oreopoulos et al. 2018).
 
 ## 5. Lernpsychologie (der Kern für Recall)
 
@@ -135,10 +141,10 @@ Mythen. Growth-Mindset-Interventionen wirken im Mittel nur sehr schwach (Sisk et
 | Worked Examples, Fading | Lösungsweg-Karten, die mit wachsendem Erfolg mehr Schritte verdecken |
 | Generation, Selbsterklärung | Eigener Satz beim Prüfen als Erklärung |
 | Fogg: Fähigkeit vor Motivation | < 1,5 s bis Karte 1; eine Hauptaktion; Tagesziel in Minuten |
-| Fogg: Auslöser, Wenn-dann-Pläne | Nach der ersten Runde einmal gefragt, wann man lernt; danach steht der Moment ruhig auf der Startseite, änderbar unter „Wann du lernst“ |
+| Fogg: Auslöser, Wenn-dann-Pläne | Nach der ersten Runde einmal gefragt, wann man lernt; danach steht der Moment ruhig auf der Startseite, änderbar unter „Wann du lernst“, dort auch ein zweiter für Tage ohne den ersten |
 | Hick, Entscheidungen sparen | Standard nur „Noch nicht“ und „Gewusst“ |
 | Fitts, Daumenzone | Häufige Aktionen unten, ≥ 48 px; Seltenes im ⋯-Menü |
-| Peak-End | Eine Runde endet nie auf einem Fehler; Abschluss mit echtem Fortschritt und Ausblick |
+| Peak-End | Eine Runde endet nie auf einem Fehler; Abschluss mit echtem Fortschritt und Ausblick; ist der Tag geschafft, schließt „Fertig für heute“ den Karteikasten |
 | Notfall-Reserven statt Streak | Wochenrhythmus 5 von 7, verpasste Tage nicht rot |
 | Fresh Start, Zielgradient | Kalenderwoche ab Montag statt der letzten 7 Tage: jeden Montag frisch, innerhalb der Woche steigt die Zahl auf 5 zu |
 | Rückkehr belohnen | Start nach einer Pause ohne Rückstandszahl, sichere Karten zuerst, am Ende „Schön, dass du wieder da bist.“ |
@@ -267,6 +273,7 @@ Mindestens 3 Personen, die Recall nicht kennen, die Kernaufgaben 1–4 machen la
 ## Quellen (Auswahl)
 
 Butler, Godbole & Marsh 2013 · Ghibellini & Meier 2025 · Hausman & Kornell 2014 · Kao et al. 2024 · Kim et al. 2019 ·
+Oreopoulos et al. 2018 · Rodrigues et al. 2022 · Yancey & Settles 2020 ·
 Wood, Tam & Guerrero Witt 2005 · Rawson et al. 2018 · Smith & Handy 2014 ·
 Albulescu et al. 2022 · Kirk-Johnson et al. 2019 · Latimier et al. 2021 · Mawson & Kang 2025 ·
 Murray, Horner & Göbel 2025 ·

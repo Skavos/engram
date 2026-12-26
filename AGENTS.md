@@ -96,7 +96,7 @@ src/ui/         # Screens + Komponenten, Farben in tokens.css
 - **Wege unter „Erstellen“:** Aus Skript oder Folien, Selbst schreiben (Frage, Lückentext, Bild), Fehlende Karten finden, Karten verbessern. Anki-Import im ⋯-Menü.
 - **Mit KI:** fertigen Prompt kopieren, im Chat Material anhängen, Antwort einfügen. Mit eigenem Gemini-Key geht derselbe Prompt direkt raus. Der Key bleibt lokal: nie im Code, im Repo, in URLs oder in der Sicherung.
 - **`IMPORT_PROMPT`** (`src/db/importSchema.ts`) bleibt unverändert, Zusätze werden angehängt (`core/material.ts`).
-- **Kein Direktimport (6.4):** Jeder Vorschlag, auch eine Verbesserung, wird einzeln in „Prüfen“ angesehen, 10 je Block: übernehmen als Normal / Wichtig / Sehr wichtig oder verwerfen, auf Wunsch mit eigenem Satz als Erklärung. Kein „Alle übernehmen“. Ausnahme: eigene Karten aus Anki.
+- **Kein Direktimport (6.4):** Jeder Vorschlag, auch eine Verbesserung, wird einzeln in „Prüfen“ angesehen, 10 je Block: übernehmen als Normal / Wichtig / Sehr wichtig oder verwerfen, auf Wunsch mit eigenem Satz als Erklärung. Kein „Alle übernehmen“. Übernommenes geht nach oben weg, Verworfenes nach unten (`leaving`). Ausnahme: eigene Karten aus Anki.
 - **Nichts geht verloren:** Vorhandene Karten werden nie ungesehen überschrieben. Umformuliert behält Lernstand und Verlauf; aufgeteilt startet neu, die alte Karte wird ausgesetzt, nicht gelöscht.
 - **Nichts doppelt:** Was es im Fach schon gibt, fällt beim Einfügen weg (`core/duplicates.ts`).
 - **Themen** sind Überthemen, keine Einzelbegriffe; andere Schreibweisen werden angeglichen (`core/topics.ts`).
@@ -108,14 +108,14 @@ src/ui/         # Screens + Komponenten, Farben in tokens.css
 - „Antwort zeigen“ wird erst nach ~1,5 s voll aktiv (vorher liegt der Knopf gedrückt und gedimmt da). Ein zu früher Tipp zählt und öffnet dann von selbst. In den ersten 0,4 s nach dem Aufdecken bewertet ein Tipp nicht.
 - Im Sprint liegt eine Karteikarte mit dem Reiter des Fachs auf der Seite: keine Navigation, kein Timer, nur eine Fortschrittslinie, die sich nur mit einer Antwort bewegt. „Gewusst“ geht nach oben weg, „Noch nicht“ nach unten zurück, sonst bewegt sich nichts. Bildschirm bleibt an.
 - **Vorzeitig beendet** heißt „Runde beendet.“, nicht „geschafft“. „Weiter (N Min.)“ holt genau den Rest dieser Runde, offene „Noch nicht“-Karten eingeschlossen.
-- **Abschluss:** echte Werte (Abruf am Klausurtag, vorher und nachher), Wochenrhythmus, Ausblick auf morgen. „Fertig für heute“ gefüllt, „Extra-Runde starten“ umrandet.
+- **Abschluss:** echte Werte (Abruf am Klausurtag, vorher und nachher), Wochenrhythmus, Ausblick auf morgen. „Fertig für heute“ gefüllt, „Extra-Runde starten“ umrandet. Nacheinander steigen die Kurven, wächst der Tagesbalken um diese Runde (in der Farbe des Fachs) und füllt sich das Kärtchen für heute. Mit „Fertig für heute“ gehen einmal am Tag die Fächer von heute in den Kasten, der Deckel schließt (`CloseBox`), ein Tipp überspringt es.
 
 **Startseite und Aufbau**
 - **Die Überschrift sagt, was heute ansteht:** „Heute 15 Min.“, „Noch 10 Min.“, „Heute geschafft.“. Auf den Reitern stehen die Minuten je Fach (`byDeck`), nach einer Pause keine Zahl.
 - **Genau eine Hauptaktion**, immer im Bild: „Runde starten (N Min.)“, nach dem Tagesziel „Heute geschafft.“ und „Extra-Runde starten (N Min.)“ in derselben Optik.
 - **Wochenrhythmus 5 von 7**, Kalenderwoche ab Montag, statt Tages-Streak. Kommende Tage blass, kein Tag gilt als „verpasst“.
 - Alle Abruf-Werte meinen denselben Tag: die Klausur oder in 30 Tagen (`deckHorizon`).
-- Klausurdatum (pro Fach) und Wenn-dann-Plan werden je einmal erfragt, danach nie wieder von selbst.
+- Klausurdatum (pro Fach) und Wenn-dann-Plan werden je einmal erfragt, danach nie wieder von selbst. Ein zweiter Moment für Tage ohne den ersten („sonst nach dem Frühstück“) steht nur in den Einstellungen.
 - **Daumenzone:** Häufiges unten, Touch-Targets ≥ 48 px. Seltenes oben rechts (⋯, Zahnrad auf „Heute“).
 
 **Optik „Karteikasten“**

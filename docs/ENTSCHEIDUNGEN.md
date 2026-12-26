@@ -164,6 +164,11 @@ Inhalt: Lernplan und Bewertung, Karten erstellen und prüfen, Oberfläche, Texte
 - Vorzeitig beendet (5, auf Wunsch, 25. Dezember 2026, `doneTitle`, `restOfRound`): Dann steht „Runde beendet.“ da, denn „geschafft“ stimmte nicht. „Weiter (N Min.)“ holt den Rest derselben Runde zurück, mit Fortschritt, Zeit und offenen „Noch nicht“-Karten. Vorher begann eine neue Runde. Der Rest gilt für den Lerntag und nur, solange die App offen ist; danach plant Recall neu. Fortschritt beim Abbrechen zu löschen ist verworfen (Tabelle unten).
 - Tippen in der Runde (5, 25. Dezember 2026): Wer „Antwort zeigen“ vor den 1,5 s tippt, musste noch einmal tippen. Jetzt wird der Tipp gemerkt, die Zeit zum Nachdenken bleibt. Dafür bewerten Tipps in den ersten 0,4 s nach dem Aufdecken nicht, weil die Antworten dort liegen, wo eben noch „Antwort zeigen“ war. Eine lange Antwort rückt so weit ins Bild wie nötig.
 - Abschluss (5, auf Wunsch): Die Fachkarte gleitet herein, die Kurven steigen in 0,9 s von vorher auf nachher, der Prozentwert zählt mit und steht groß da, wenn er nicht gesunken ist. Länger als 250 ms, weil es einmal am Ende der Session den eigenen Fortschritt zeigt; keine Deko (6.6). Seitenwechsel blenden in 160 ms über. `prefers-reduced-motion` schaltet alles ab.
+- Mehr Bewegung, wo etwas geschafft ist (5, auf Wunsch, 26. Dezember 2026): Kartenwechsel und steigende Kurven machen Spaß und motivieren, sagt der Nutzer. Deshalb dieselbe Sprache an drei weiteren Stellen, jede zeigt etwas Wahres und keine kommt, solange man über einer Frage sitzt (6.6):
+  - Tag füllt sich (`DayGoal`, `WeekDots`): Nach den Kurven wächst der Tagesbalken um das, was seit dem letzten Blick dazukam, in der Farbe des Fachs, danach das Kärtchen für heute. Der alte Stand liegt nur im Arbeitsspeicher (`shownDay.ts`), nach einem Neustart wächst nichts.
+  - Kasten schließt (`CloseBox`): bei „Fertig für heute“, wenn das Tagesziel erreicht ist, einmal je Lerntag (`engram.closed` im `localStorage`), etwa 1,5 s, ein Tipp überspringt es. Erst nach dem Tippen und nicht von selbst, sonst liefen auf dem Abschluss drei Dinge hintereinander. Die Überschrift ist die der Startseite und bleibt stehen. Ein schwarzer Deckel sah wie ein leerer Knopf aus, zusammengeschobene Reiter verdeckten ihre Namen.
+  - Prüfen: Übernommen nach oben, verworfen nach unten (`leaving`, dieselbe Funktion wie im Sprint). In den ersten 0,24 s einer Karte entscheidet ein Tipp nicht, sonst träfe ein Doppeltipp die nächste ungesehen.
+  - Nicht mehr davon: Zu viel verstärkte Rückmeldung schadet dem Gefühl, etwas zu können (Kao et al. 2024), und Neues verliert nach etwa vier Wochen an Wirkung (Rodrigues et al. 2022).
 - Quelle (5): Beim Lernen ausgeblendet (nur „Erklärung ›“, falls vorhanden); in Prüfen und im Editor bleibt sie sichtbar.
 - Tastatur (5): Solange ein Textfeld aktiv ist, verschwindet die Navigation und die Aktionsleiste rutscht ans Inhaltsende – nichts verdeckt, was man tippt.
 - Kartenwechsel (5, 25. Dezember 2026, `leaving`): Die beantwortete Karte geht in 0,24 s vom Stapel, „Gewusst“ nach oben weg, „Noch nicht“ nach unten zurück, weil sie wiederkommt. Die nächste liegt schon darunter und lässt sich sofort lesen. Das ist die einzige Bewegung im Sprint und sagt, was mit der Karte geschieht, also keine Deko (6.6). Sie läuft erst, wenn die Antwort gespeichert ist.
@@ -174,6 +179,7 @@ Inhalt: Lernplan und Bewertung, Karten erstellen und prüfen, Oberfläche, Texte
 
 - Aus dem UX-Leitfaden umgesetzt (Dez. 2026, auf Wunsch):
   - Wenn-dann-Plan: `Settings.studyCue?`, `studyCueAsked?`; einmalige Frage nach der ersten Session, danach eine ruhige Zeile „In der Bahn: eine Runde“ auf der Startseite; änderbar in den Einstellungen.
+  - Zweiter Moment (`studyCueElse?`, auf Wunsch, 26. Dezember 2026): Der Plan hing an der Bahn und fiel in den Ferien aus. Jetzt steht da „In der Bahn, sonst nach dem Frühstück“. „Sonst“ statt „an freien Tagen“, denn Recall weiß nicht, welcher Tag frei ist, und müsste sonst fragen.
   - Wochenrhythmus (5) zählt die Kalenderwoche Mo–So (Lerntage ab 4:00) statt der letzten 7 Tage – jeder Montag ist ein Neustart (Fresh Start), innerhalb der Woche Zielgradient. Kommende Tage blass, nie „verpasst“.
   - Lernbilanz unter Einstellungen → Erweitert: Trefferquote gegenüber der mittleren FSRS-Erwartung für dieselben Abrufe (ab 30 Wiederholungen an späteren Lerntagen, Wechsel um 4 Uhr), Lerntage/Woche, Minuten/Lerntag, Anteil hakender Karten. Keine Punkte, kein Ranking.
   - Rückkehr: Abschluss nach Re-Entry „Schön, dass du wieder da bist.“
@@ -230,7 +236,7 @@ Mit der echten Planungslogik simuliert oder an Studien geprüft. Nicht wieder vo
 | Stichwort-Feld vor dem Aufdecken | ungenutzt und mühsam, innerlich festlegen wirkt genauso gut |
 | Vorab raten | das Material kommt erst nach der Vorlesung in die App |
 | Pause nach überraschenden Fehlern | „Noch nicht“ fällt erst, wenn die Antwort schon gelesen ist, der Halt kostete nur einen Tipp |
-| Tägliche Erinnerung | eine PWA ohne Server kann sie nicht zu einer festen Zeit auslösen; der Wenn-dann-Plan ersetzt sie |
+| Tägliche Erinnerung | eine PWA ohne Server kann sie nicht zu einer festen Zeit auslösen; der Wenn-dann-Plan ersetzt sie. Am 26. Dezember 2026 noch einmal gefragt: Der Nutzer wollte lieber einen zweiten Moment |
 | Hinweis auf dem Abschluss zu umformulierten Karten | verwirrte nur |
 | Kurven ab heute, jede an ihrem eigenen Tag oder mit Punkten an den Enden | wirkte abgeschnitten, als Gewirr oder unschön |
 | Fachwechsel beim Prompt | „Kopiert“ stand noch da, in der Zwischenablage lag aber der Prompt des alten Fachs |

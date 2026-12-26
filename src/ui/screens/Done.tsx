@@ -7,10 +7,12 @@ import { extraQueue, loadDayContext, nextCheckedRound, nextGoalBlock, roundLeft,
 import { checkedLabel, doneTitle, roundLabel, tomorrowLabel } from '../labels';
 import { getEnding, setEnding, takeBack } from '../lastStep';
 import { pauseRound, restOfRound, setRest } from '../paused';
-import { navigate } from '../router';
+import { blend, navigate } from '../router';
+import { closedToday, noteClosed } from '../closedDay';
 import { getLastSummary } from '../sessionStore';
 import { CurveAxis, Curves, RISE_MS } from '../components/Curves';
 import { DayGoal } from '../components/DayGoal';
+import { CloseBox } from '../components/CloseBox';
 import { WeekLine } from '../components/WeekDots';
 import { Disclosure, Link, PrimaryButton, QuietButton, SecondaryButton, Slab, UndoButton } from '../components/ui';
 import { CuePicker } from '../components/CuePicker';
@@ -55,6 +57,7 @@ export function Done() {
   /** Cards still open if a round through the whole deck was interrupted. */
   const [left, setLeft] = useState<RoundInfo | null>(null);
   const [checked, setChecked] = useState<CheckedRound | null>(null);
+  const [closing, setClosing] = useState(false);
   const draftsLeft = useLiveQuery(() => db.drafts.count()) ?? 0;
 
   useEffect(() => {
@@ -100,6 +103,16 @@ export function Done() {
     pauseRound(r);
     navigate(r.route, { replace: true });
   };
+
+  const home = () => navigate({ name: 'home' }, { replace: true });
+  /** The day's plan is done: the box closes over what was learned today, then the start page. */
+  const finishDay = () => {
+    if (!goal?.reached || !week?.learnedToday.length || closedToday() || matchMedia('(prefers-reduced-motion: reduce)').matches) return home();
+    noteClosed();
+    blend(() => setClosing(true));
+  };
+  // One after the other: the lines rise, then the day fills by this round, then the week.
+  const fills = summary.curvesAfter.length > 0 ? RISE_MS : 200;
 
   const moreCards = async () => {
     const ctx = await loadDayContext();
@@ -152,10 +165,10 @@ export function Done() {
         </Slab>
 
         {/* Where to stop: how much of today's recommendation is left. Keeps its place while it loads. */}
-        <div className="mt-6 min-h-20">{goal && <DayGoal className="fade-in" goal={goal} />}</div>
+        <div className="mt-6 min-h-20">{goal && <DayGoal className="fade-in" goal={goal} added={{ tone: summary.tone, delay: fills }} />}</div>
 
         {/* The deck still open stands on the button below. */}
-        <div className="mt-4 min-h-10">{week && <WeekLine className="fade-in" week={week} today={{ ...week.today, open: undefined }} />}</div>
+        <div className="mt-4 min-h-10">{week && <WeekLine className="fade-in" week={week} delay={fills + 500} today={{ ...week.today, open: undefined }} />}</div>
         {tomorrow && !nextBlock && !rest && (
           <p className="mt-6 text-sm text-muted">
             {tomorrowLabel(tomorrow)}
@@ -229,19 +242,20 @@ export function Done() {
               </QuietButton>
             </>
           ) : (
-            <FinalButtons nothingLeft={nothingLeft} onMore={() => void moreCards()} />
+            <FinalButtons nothingLeft={nothingLeft} onDone={finishDay} onMore={() => void moreCards()} />
           )
         )}
       </footer>
+      {closing && <CloseBox decks={week?.learnedToday ?? []} onClosed={home} />}
     </div>
   );
 }
 
-function FinalButtons({ nothingLeft, onMore }: { nothingLeft: boolean; onMore: () => void }) {
+function FinalButtons({ nothingLeft, onDone, onMore }: { nothingLeft: boolean; onDone: () => void; onMore: () => void }) {
   return (
     <>
         {nothingLeft && <p className="mb-3 text-center text-sm text-muted">{NOTHING_LEFT_TEXT}</p>}
-        <PrimaryButton big className="w-full" onClick={() => navigate({ name: 'home' }, { replace: true })}>
+        <PrimaryButton big className="w-full" onClick={onDone}>
           Fertig für heute
         </PrimaryButton>
         {nothingLeft ? (

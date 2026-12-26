@@ -4,10 +4,20 @@ import { Chip, inputClass, SecondaryButton } from './ui';
 
 /**
  * Picks the moment of the day for the Wenn-dann-Plan: one tap on a preset, or an own phrase.
- * Tapping the active chip again clears the plan.
+ * Tapping the active chip again clears the plan. `not`: the moment already chosen above.
  */
-export function CuePicker({ value, onPick }: { value?: string; onPick: (cue: string | undefined) => void }) {
-  const presets: readonly string[] = CUE_PRESETS;
+export function CuePicker({
+  value,
+  onPick,
+  label = 'Wann du lernst',
+  not,
+}: {
+  value?: string;
+  onPick: (cue: string | undefined) => void;
+  label?: string;
+  not?: string;
+}) {
+  const presets: readonly string[] = CUE_PRESETS.filter((p) => p !== not);
   const custom = value && !presets.includes(value) ? value : undefined;
   const [typing, setTyping] = useState(false);
   const [text, setText] = useState(custom ?? '');
@@ -20,7 +30,7 @@ export function CuePicker({ value, onPick }: { value?: string; onPick: (cue: str
 
   return (
     <div>
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Wann du lernst">
+      <div className="flex flex-wrap gap-2" role="group" aria-label={label}>
         {presets.map((p) => (
           <Chip key={p} active={value === p} onClick={() => onPick(value === p ? undefined : p)}>
             {p}

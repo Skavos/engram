@@ -486,6 +486,78 @@ button {
   }
 }
 
+/*
+ * The end of the day (CloseBox): the decks learned today, the box they go into, its label and its lid.
+ * In the end each card is down behind the front of the box; until then it stands out of it.
+ * In px: a picture of a box, it keeps its proportions with a large system font.
+ */
+.box {
+  --step: 48px;
+  position: absolute;
+  inset: auto 0 0;
+  margin: 0 auto;
+  max-width: var(--measure);
+  height: min(272px, 42dvh);
+}
+.box-card {
+  position: absolute;
+  inset: calc(var(--up) * -1 * var(--step) - 8px) 20px auto;
+  transform: translateY(calc(var(--up) * var(--step) + 16px));
+}
+.box-card .divider-tab {
+  min-height: 44px;
+  font-size: 18px;
+}
+.box-sheet {
+  display: block;
+  height: 224px;
+  border-top: var(--edge, 0) solid var(--tone-swatch);
+  border-radius: 10px 10px 0 0;
+  background: var(--tone);
+}
+.box-front,
+.box-lid {
+  position: absolute;
+  background: var(--accent-soft);
+}
+.box-front {
+  display: flex;
+  inset: 0 12px;
+  align-items: center;
+  justify-content: center;
+  padding-top: 40px;
+}
+.box-lid {
+  inset: -8px 6px auto;
+  height: 56px;
+  border-bottom: 2px solid var(--accent-edge);
+  border-radius: 10px 10px 0 0;
+  box-shadow: 0 0 0 var(--accent-edge);
+}
+.box-label {
+  overflow: hidden;
+  min-width: 176px;
+  border-radius: 6px;
+  background: var(--surface);
+  text-align: center;
+  font-family: var(--font-title);
+  font-size: 20px;
+  font-weight: 700;
+}
+.box-label > span:last-child {
+  display: block;
+  padding: 12px 16px;
+}
+.box-colours {
+  display: flex;
+  height: 12px;
+}
+.box-colours > span {
+  flex: 1;
+  transform-origin: bottom;
+  background: var(--tone-swatch);
+}
+
 /* End of a session: the finished card slides into place, then its lines rise (Curves). */
 .card-in {
   animation: card-in 350ms cubic-bezier(0.2, 0.7, 0.2, 1) both;

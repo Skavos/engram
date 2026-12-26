@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type DraftCard } from '../../db/db';
 import { acceptDraft, acceptRevision, discardDraft, discardSuggestions, dropDoubleDrafts, openSuggestions, undoDecision, setDraftTopic, updateDraft, type Decision } from '../../db/repo';
@@ -17,6 +17,7 @@ import { toneOf, type Tone } from '../../core/tones';
 import { navigate, type Route } from '../router';
 import { addChecked, removeChecked } from '../checked';
 import { nextCheckedRound } from '../plan';
+import { LEAVE_MS, leaving } from '../leaving';
 import type { Card } from '../../core/types';
 
 export function Review({ route, deckId }: { route: Route; deckId?: string }) {
@@ -221,19 +222,32 @@ function DraftView({
   const found = useLiveQuery(async () => (draft.revises ? ((await db.cards.get(draft.revises)) ?? null) : null), [draft.revises]);
   const old = draft.revises ? found : null;
 
-  const decide = async (w: Weight | 'discard') => {
-    if (w === 'discard') {
-      await discardDraft(draft.id);
-      return onDecided();
-    }
-    const card = await acceptDraft(draft, w, note.trim() || undefined);
-    if (card) onDecided(card);
-  };
+  const sheet = useRef<HTMLDivElement>(null);
+  const buttons = useRef<HTMLDivElement>(null);
+  const [opened] = useState(() => performance.now());
+  const busy = useRef(false);
+  // A long card before this one may have been scrolled down.
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, []);
 
-  const takeRevision = async () => {
-    const card = await acceptRevision(draft);
-    if (card) onDecided(card, old ?? undefined);
+  /** Taken goes up, anything else down. A second tap while the last card still leaves would decide unseen. */
+  const settle = async (to: 'up' | 'down', save: () => Promise<Card | undefined | null | void>) => {
+    if (busy.current || performance.now() - opened < LEAVE_MS) return;
+    busy.current = true;
+    const leave = leaving(sheet.current!, buttons.current!);
+    try {
+      const card = await save();
+      if (to === 'up' && !card) return;
+      leave(to);
+      onDecided(card ?? undefined, card ? (old ?? undefined) : undefined);
+    } finally {
+      busy.current = false;
+    }
   };
+  const decide = (w: Weight | 'discard') =>
+    w === 'discard' ? settle('down', () => discardDraft(draft.id)) : settle('up', () => acceptDraft(draft, w, note.trim() || undefined));
+  const takeRevision = () => settle('up', () => acceptRevision(draft));
 
   return (
     <Page
@@ -246,7 +260,7 @@ function DraftView({
             Fertig
           </PrimaryButton>
         ) : old === undefined ? null : old ? (
-          <div>
+          <div ref={buttons}>
             <PrimaryButton big className="w-full" onClick={() => void takeRevision()}>
               {draft.keeps ? 'Nur diese behalten' : 'Übernehmen'}
             </PrimaryButton>
@@ -255,7 +269,7 @@ function DraftView({
             </QuietButton>
           </div>
         ) : (
-          <div>
+          <div ref={buttons}>
             {draft.weight && draft.why && <p className="text-center text-sm">{`${WEIGHT_LABEL[draft.weight]}: ${draft.why}`}</p>}
             <p className="text-center text-sm text-muted">Übernehmen als</p>
             <div className="mt-2 grid min-h-14 grid-cols-3 gap-2">
@@ -305,7 +319,7 @@ function DraftView({
         }
       />
 
-      <IndexCard className="fade-in mt-4" tabs={<NameTab>{deckName}</NameTab>}>
+      <IndexCard sheet={sheet} className="mt-4" tabs={<NameTab>{deckName}</NameTab>}>
         {editing ? (
           <DraftSides draft={draft} />
         ) : (

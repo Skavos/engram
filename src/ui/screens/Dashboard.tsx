@@ -34,7 +34,7 @@ export function Dashboard({ route }: { route: Route }) {
   // Re-run whenever data changes (live) – but the plan itself is computed in plan.ts.
   const version = useLiveQuery(async () => {
     const [c, l, d, s, decks] = await Promise.all([db.cards.count(), db.reviewLogs.count(), db.drafts.count(), db.settings.get('settings'), db.decks.toArray()]);
-    return `${c}:${l}:${d}:${s?.dailyMinutes}:${s?.fsrsWeights}:${s?.lastBackupAt?.getTime()}:${s?.studyCue}:${decks.map((x) => [x.name, x.tone, x.examDate, x.examStatus].join()).join(';')}`;
+    return `${c}:${l}:${d}:${s?.dailyMinutes}:${s?.fsrsWeights}:${s?.lastBackupAt?.getTime()}:${s?.studyCue}:${s?.studyCueElse}:${decks.map((x) => [x.name, x.tone, x.examDate, x.examStatus].join()).join(';')}`;
   });
   const returns = useReturns();
   const cloud = useCloud();
@@ -102,7 +102,7 @@ export function Dashboard({ route }: { route: Route }) {
         {plan.reentry ? (
           <p className="mt-3 text-muted">{REENTRY_HINT}</p>
         ) : (
-          plan.studyCue && !plan.goalReached && <p className="mt-3 text-muted">{planLine(plan.studyCue)}</p>
+          plan.studyCue && !plan.goalReached && <p className="mt-3 text-muted">{planLine(plan.studyCue, plan.studyCueElse)}</p>
         )}
         {plan.hasCards && !plan.reentry && <DayGoal className="mt-4" goal={plan.goal} titled={!plan.goal.reached} />}
         {plan.hasCards && <WeekLine week={plan.week} className="mt-4 short:hidden" />}

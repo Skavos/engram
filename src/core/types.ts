@@ -90,6 +90,8 @@ export interface Settings {
   fineGrades?: boolean;
   /** Wenn-dann-Plan: the moment of the day the sprint belongs to (core/habit). */
   studyCue?: string;
+  /** … and the moment for days without it, e.g. in the holidays. */
+  studyCueElse?: string;
   /** The plan was offered once (asked only once, see core/habit). */
   studyCueAsked?: boolean;
 }

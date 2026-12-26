@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Rating, State } from 'ts-fsrs';
-import { normalizeCue, planLine, shouldAskForCue } from '../habit';
+import { CUE_PRESETS, normalizeCue, planLine, planMoments, shouldAskForCue } from '../habit';
 import { learningBalance, MIN_RECALL_SAMPLES, recallVerdict } from '../metrics';
 import { addDays, addMs } from '../time';
 import { newCard, reviewCard, T0 } from './helpers';
@@ -10,6 +10,15 @@ describe('Wenn-dann-Plan', () => {
     expect(normalizeCue('  nach dem   Training. ')).toBe('Nach dem Training');
     expect(normalizeCue('   ')).toBeUndefined();
     expect(planLine('In der Bahn')).toBe('In der Bahn: eine Runde');
+  });
+  it('names a second moment for days without the first', () => {
+    expect(planLine('In der Bahn', 'Nach dem Frühstück')).toBe('In der Bahn, sonst nach dem Frühstück');
+    expect(planLine('In der Bahn', undefined)).toBe('In der Bahn: eine Runde');
+    expect(planLine('Abends', 'Abends')).toBe('Abends: eine Runde');
+    for (const p of CUE_PRESETS) expect(planMoments('Beim Kaffee', p)).toMatch(/, sonst [a-z]/);
+    // Nouns keep their capital, also when they only begin like one of the small words.
+    expect(planMoments('Abends', 'Mittagspause')).toBe('Abends, sonst Mittagspause');
+    expect(planMoments('Abends', 'Vormittag im Park')).toBe('Abends, sonst Vormittag im Park');
   });
   it('asks exactly once', () => {
     expect(shouldAskForCue({})).toBe(true);
