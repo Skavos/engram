@@ -149,7 +149,7 @@ Mythen. Growth-Mindset-Interventionen wirken im Mittel nur sehr schwach (Sisk et
 | Fresh Start, Zielgradient | Kalenderwoche ab Montag statt der letzten 7 Tage: jeden Montag frisch, innerhalb der Woche steigt die Zahl auf 5 zu |
 | Rückkehr belohnen | Start nach einer Pause ohne Rückstandszahl, sichere Karten zuerst, am Ende „Schön, dass du wieder da bist.“ |
 | Temporal Motivation | Abruf am Klausurtag vorher und nachher, Prognose auf der Startseite |
-| Selbstbestimmung (Kompetenz) | Lernbilanz unter Erweitert: tatsächlich gewusst gegenüber dem, was FSRS erwartet hat, Lerntage, Minuten, hakende Karten, ohne Wertung |
+| Selbstbestimmung (Kompetenz) | Lernbilanz unter Erweitert: tatsächlich gewusst gegenüber dem, was FSRS erwartet hat, Lerntage, Minuten, immer wieder vergessene Karten, ohne Wertung |
 | Pausen | Je Fach eine Runde ohne Halt, jederzeit unterbrechbar; der Fortschritt zählt, was geschafft ist, nicht Sekunden |
 | Korrumpierungseffekt, Dark Patterns | Verbote: Punkte, Abzeichen, Konfetti, Schuldtexte, Serien |
 | Minimum Information, Qualität | Kein Direktimport; Prüfen in 10er-Blöcken, drei Stufen Wichtigkeit |
@@ -165,7 +165,7 @@ Je öfter, desto näher am Daumen; je seltener, desto leiser. Die Häufigkeiten 
 | Täglich | Runde, Extra-Runde | Startseite, einzige Hauptaktion |
 | Etwa wöchentlich | Karten erstellen, prüfen | „Erstellen“ in der Navigation, „Prüfen“ als Reiter auf der Startseite, beides auch im Fach |
 | Alle paar Wochen | Sicherung speichern | Hinweis auf der Startseite, erste Zeile nach der Lernzeit in den Einstellungen |
-| Alle paar Wochen | Karten mit KI verbessern | „Erstellen“ und ⋯ im Fach, dazu ein Link neben dem Filter „Hakt immer wieder“ und unter „Woran hakt es?“ |
+| Alle paar Wochen | Karten mit KI verbessern | „Erstellen“ und ⋯ im Fach, dazu ein Link neben dem Filter „Immer wieder vergessen“ und unter „Woran hakt es?“ |
 | Alle paar Wochen, nach schlechten Runden | Woran hakt es? | Zugeklappte Zeile auf dem Abschluss, ⋯ im Fach |
 | Einmal pro Semester und Fach | Klausurdatum | Einmal gefragt, danach eine Zeile im Fach (selten, aber folgenreich) |
 | Ein- bis zweimal überhaupt | Aus Anki übernehmen, Sicherung laden, Gemini-Key | ⋯ unter „Erstellen“ (sichtbar, solange die App leer ist) bzw. weiter unten in den Einstellungen |
@@ -264,7 +264,7 @@ zufriedenstellend. Für eine Lern-App zusätzlich: **lernt man wirklich mehr** u
 | **Log-Loss / Kalibrierung** des FSRS-Modells | sinkt nach dem Nachjustieren | Sagt das eigene Vergessen voraus |
 | **Lerntage pro Woche** | ≥ 5 von 7 über Wochen stabil | Gewohnheit statt Kraftakt |
 | **Minuten pro Tag vs. Ziel** | nahe am Ziel, selten weit drüber | Überziehen → Ermüdung, später Abbruch |
-| **Anteil hakender Karten** (`slippingCards`) | klein und sinkend | Viele davon = schlecht formulierte Karten |
+| **Anteil immer wieder vergessener Karten** (`slippingCards`) | klein und sinkend | Viele davon = schlecht formulierte Karten |
 | **Rückkehr nach Pausen** | kommt zurück, die erste Runde wird beendet | Wichtigster Abbruch-Moment |
 | **Klausurergebnis** vs. Prognose | Prognose eher vorsichtig | Ehrliche Prognosen erhalten Vertrauen |
 

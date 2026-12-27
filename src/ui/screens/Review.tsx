@@ -272,13 +272,13 @@ function DraftView({
           <div ref={buttons}>
             {draft.weight && draft.why && <p className="text-center text-sm">{`${WEIGHT_LABEL[draft.weight]}: ${draft.why}`}</p>}
             <p className="text-center text-sm text-muted">Übernehmen als</p>
-            <div className="mt-2 grid min-h-14 grid-cols-3 gap-2">
+            <div className="mt-2 flex min-h-14 flex-wrap gap-2">
               {([1, 2, 3] as Weight[]).map((w) => {
                 // What the material speaks for is filled; every choice stays one tap.
                 const Button = w === draft.weight ? PrimaryButton : SecondaryButton;
                 return (
                   // One size, so that the row keeps its height with and without a suggestion.
-                  <Button key={w} className="!min-h-[51px] !px-2 !text-base leading-tight" onClick={() => void decide(w)}>
+                  <Button key={w} className="min-w-fit flex-1 !min-h-[51px] !px-2 !text-base leading-tight" onClick={() => void decide(w)}>
                     {WEIGHT_LABEL[w]}
                   </Button>
                 );

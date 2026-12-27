@@ -38,7 +38,7 @@ function headline(w: Reasons, day: string): string {
 function advice(w: Reasons): string {
   const texts: Record<Verdict, string> = {
     few: 'Nach etwa 30 Wiederholungen lässt sich etwas dazu sagen.',
-    fine: `So viel zu vergessen ist eingeplant: etwa ${Math.round((1 - w.expected) * 100)} von 100 Karten.`,
+    fine: `Etwa ${Math.round((1 - w.expected) * 100)} von 100 Karten zu vergessen ist eingeplant.`,
     better: 'Du weißt mehr, als Recall erwartet hat.',
     day: 'An den anderen Tagen lief es besser. Was fehlte, kommt am nächsten Lerntag wieder.',
     cards: 'Umformulieren hilft bei ihnen meist mehr als wiederholen.',
@@ -62,7 +62,7 @@ export function Why({ route, deckId }: { route: Route; deckId: string }) {
   }, [deckId]);
   const [more, setMore] = useState<{ text: string | null; enough: boolean } | null>(null);
 
-  const minutes = data?.settings.dailyMinutes;
+  const minutes = data?.settings.maxMinutes;
   useEffect(() => {
     if (minutes === undefined) return;
     const stop = new AbortController();
@@ -93,18 +93,18 @@ export function Why({ route, deckId }: { route: Route; deckId: string }) {
     {
       label: day,
       value: `${why.last!.known} von ${why.last!.n} gewusst`,
-      note: `An anderen Tagen wären es etwa ${usual} gewesen.`,
+      note: `Üblich wären etwa ${usual} gewesen.`,
     },
     {
       label: 'Einzelne Karten',
-      value: cards.length ? `${cards.length} ${cards.length === 1 ? 'hakt' : 'haken'}` : 'keine auffällig',
+      value: cards.length ? `${cards.length} immer wieder vergessen` : 'keine auffällig',
       note: cards.length ? `Auf sie fallen ${pct(why.toughShare)} aller Fehler.` : 'Die Fehler verteilen sich auf viele Karten.',
     },
     ...(why.topic ? [{ label: 'Thema', value: why.topic, note: 'Hier fehlt deutlich mehr als bei den anderen Themen.' }] : []),
     { label: 'Ganzes Fach', value: `${pct(why.known)} gewusst`, note: `In den letzten 4 Wochen. Erwartet waren ${pct(why.expected)}.` },
     {
       label: 'Lernzeit',
-      value: why.verdict === 'time' ? 'oft zu spät dran' : 'meist rechtzeitig dran',
+      value: why.verdict === 'time' ? 'oft zu spät' : 'meist pünktlich',
       note: [why.verdict === 'time' && `Im Schnitt ${Math.round(why.late.days)} Tage später als geplant.`, more?.enough && why.verdict === 'deck' ? null : more?.text].filter(Boolean).join(' '),
     },
   ];

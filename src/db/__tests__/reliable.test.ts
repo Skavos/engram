@@ -57,8 +57,8 @@ it('a clock that was ahead does not block a card', () => {
 });
 
 it('two settings changed at the same time are both kept', async () => {
-  await Promise.all([updateSettings({ fsrsWeights: [1] }), updateSettings({ dailyMinutes: 30 }), updateSettings({ studyCue: 'x' })]);
-  expect(await getSettings()).toMatchObject({ fsrsWeights: [1], dailyMinutes: 30, studyCue: 'x' });
+  await Promise.all([updateSettings({ fsrsWeights: [1] }), updateSettings({ maxMinutes: 30 }), updateSettings({ studyCue: 'x' })]);
+  expect(await getSettings()).toMatchObject({ fsrsWeights: [1], maxMinutes: 30, studyCue: 'x' });
 });
 
 it('a card moved to another deck keeps its history when the old deck goes', async () => {
@@ -94,7 +94,7 @@ describe('backup', () => {
     await recordReview('c', Rating.Good, 's', 1000, at(5, 9));
     await db.drafts.add({ id: 'd', deckId: deck.id, front: 'n', back: 'm', source: { doc: 'd' }, topic: 't', cardType: 'method', steps: undefined, revises: 'c', split: true, keeps: 'c', weight: 2, why: 'w', importedAt: at(5, 9) });
     await db.media.add({ name: 'x.png', type: 'image/png', bytes: new Uint8Array([0, 200, 255]) });
-    await updateSettings({ dailyMinutes: 25, fineGrades: true, studyCue: 'Bahn', studyCueAsked: true, geminiApiKey: 'secret' });
+    await updateSettings({ maxMinutes: 25, fineGrades: true, studyCue: 'Bahn', studyCueAsked: true, geminiApiKey: 'secret' });
     const all = async () => {
       const [decks, cards, logs, drafts, media] = await Promise.all([db.decks.toArray(), db.cards.toArray(), db.reviewLogs.toArray(), db.drafts.toArray(), db.media.toArray()]);
       const { lastBackupAt: _, geminiApiKey: _key, geminiModel: _model, ...settings } = await getSettings();
@@ -107,6 +107,20 @@ describe('backup', () => {
     expect(await restoreBackup(json)).toEqual({ ok: true, cards: 1, decks: 1 });
     expect(await all()).toEqual(before);
     expect(eligibleCards(await db.cards.toArray(), at(30, 9))).toHaveLength(1); // dates are dates again
+  });
+
+  it('the old goal of a day does not become the limit, neither on the phone nor from an older backup', async () => {
+    await createDeck('Bio', 'theorie');
+    await db.settings.put({ key: 'settings', dailyMinutes: 20 } as never);
+    expect((await getSettings()).maxMinutes).toBe(45);
+    const json = JSON.parse(await exportBackup()) as { settings: Record<string, unknown> };
+    expect(json.settings).toMatchObject({ dailyMinutes: 20 });
+    delete json.settings.maxMinutes;
+    expect((await restoreBackup(JSON.stringify(json))).ok).toBe(true);
+    expect((await getSettings()).maxMinutes).toBe(45);
+    await updateSettings({ maxMinutes: 30 });
+    await restoreBackup(await exportBackup());
+    expect((await getSettings()).maxMinutes).toBe(30);
   });
 
   it('is not handed out if it could not be read back', async () => {
@@ -161,6 +175,7 @@ describe('several decks share the minutes', () => {
   };
 
   it('with the same exam date both get their turn on the same day, not one deck all the time', async () => {
+    await updateSettings({ maxMinutes: 15 });
     const [a, b] = [await fill('A', 200, 3, days(40), 20), await fill('B', 150, 3, days(40), 20)];
     const turns: string[] = [];
     for (let block = 0; block < 3; block++) {
@@ -191,7 +206,7 @@ describe('several decks share the minutes', () => {
     const deck = await fill('A', 1, 6);
     await createCard({ deckId: deck.id, front: 'n', back: 'b', weight: 1 }, at(1, 9));
     const before = deckMetric(deck, await db.cards.toArray(), at(5, 9));
-    expect(before.label).toBe('In 30 Tagen abrufbar');
+    expect(before.label).toBe('Das weißt du in 30 Tagen noch, ohne weiter zu lernen');
     const fresh = (await db.cards.toArray()).find((c) => c.front === 'n')!;
     await recordReview(fresh.id, Rating.Good, 's', 1000, at(5, 9));
     expect(deckMetric(deck, await db.cards.toArray(), at(5, 9)).value!).toBeGreaterThan(before.value!);

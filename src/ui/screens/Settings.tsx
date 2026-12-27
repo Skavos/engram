@@ -4,10 +4,8 @@ import { db } from '../../db/db';
 import { getSettings, updateSettings } from '../../db/repo';
 import { restoreBackup } from '../../db/backup';
 import { saveBackup } from '../backupFile';
-import { dailyGoal, DAILY_MINUTES_MAX, DAILY_MINUTES_MIN } from '../../core/goal';
-import { followAdvice } from '../../core/advice';
-import { comingMinutes, noteMinutes, setsItself } from '../amount';
-import { Chip, Disclosure, Header, Page, QuietButton, Row, SecondaryButton, Segmented, Slab } from '../components/ui';
+import { DAILY_MINUTES_MAX, DAILY_MINUTES_MIN } from '../../core/goal';
+import { Disclosure, Header, Page, QuietButton, Row, SecondaryButton, Segmented, Slab } from '../components/ui';
 import { calendarDaysBetween } from '../../core/time';
 import { cloudText, cloudWhen } from '../../core/cloud';
 import { useCloud } from '../cloudSync';
@@ -19,7 +17,7 @@ import { Balance } from '../components/Balance';
 import { planMoments } from '../../core/habit';
 import { CuePicker } from '../components/CuePicker';
 import type { Route } from '../router';
-import { advisedLabel } from '../labels';
+import { enoughLabel } from '../labels';
 import { useReturns } from '../returns';
 import { examForecasts, loadDayContext, timeAdvice, type ExamForecast, type DayContext, type TimeAdvice } from '../plan';
 
@@ -81,7 +79,7 @@ export function Settings({ route }: { route: Route }) {
     };
   }, [base, minutes]);
   useEffect(() => {
-    if (settings && minutes === null) setMinutes(settings.dailyMinutes);
+    if (settings && minutes === null) setMinutes(settings.maxMinutes);
   }, [settings, minutes]);
 
   if (!settings || minutes === null || !base) return <Page route={route}>{null}</Page>;
@@ -105,10 +103,7 @@ export function Settings({ route }: { route: Route }) {
     setMessage(r.ok ? `Sicherung geladen: ${r.decks} ${r.decks === 1 ? 'Fach' : 'Fächer'}, ${r.cards} ${r.cards === 1 ? 'Karte' : 'Karten'}.` : r.error);
   };
 
-  const itself = setsItself(settings) && minutes === settings.dailyMinutes;
-  const coming = comingMinutes(settings);
-  /** Chosen by hand: from now on the minutes stay as they are. */
-  const keep = () => minutes !== settings.dailyMinutes && void updateSettings({ dailyMinutes: minutes, autoMinutes: false });
+  const keep = () => minutes !== settings.maxMinutes && void updateSettings({ maxMinutes: minutes });
 
   const row = (id: string) => ({ open: open === id, onToggle: () => setOpen((o) => (o === id ? null : id)) });
 
@@ -117,7 +112,7 @@ export function Settings({ route }: { route: Route }) {
       <Slab className="pb-6">
         <Header title="Einstellungen" back={{ name: 'home' }} />
         <label htmlFor="minutes" className="mt-4 block">
-          <span className="text-sm text-muted">Lernzeit pro Tag</span>
+          <span className="text-sm text-muted">Höchstens am Tag</span>
           <span className="headline block">{minutes} Minuten</span>
         </label>
         <input
@@ -134,43 +129,22 @@ export function Settings({ route }: { route: Route }) {
           onBlur={keep}
           className="slider mt-3"
         />
-        <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <p className="text-sm text-muted">
-            Etwa {dailyGoal(minutes, base.cpm)} Antworten{coming !== settings.dailyMinutes && `, ab morgen ${coming} Min.`}
-          </p>
-          <Chip
-            className={itself ? '' : '!border-line-strong'}
-            active={itself}
-            onClick={() => {
-              if (itself) return;
-              const needed = followAdvice(minutes, advice?.minutes ?? null);
-              setMinutes(needed);
-              noteMinutes({ ...settings, dailyMinutes: needed }, null);
-              void updateSettings({ dailyMinutes: needed, autoMinutes: true });
-            }}
-          >
-            So viel wie nötig
-          </Chip>
-        </div>
+        <p className="mt-2 min-h-5 text-sm text-muted">{advice && enoughLabel(minutes, advice)}</p>
         {forecasts && forecasts.length > 0 && (
           <div className="mt-6" aria-live="polite">
-            <p className="text-sm text-muted">Zum Klausurtermin geschätzt bei 5 Lerntagen pro Woche</p>
-            {forecasts.map((f) => {
-              const more = advisedLabel(minutes, f.withPlan, advice ? { minutes: advice.minutes, recall: advice.byDeck[f.deck.id] ?? 0 } : undefined);
-              return (
-                <div key={f.deck.id} className="mt-3 flex flex-wrap items-start justify-between gap-x-4">
-                  <span className="min-w-0">
-                    <span className="value block break-words">{f.deck.name}</span>
-                    <span className="block text-sm text-muted">{f.days === 0 ? 'heute' : f.days === 1 ? 'morgen' : `in ${f.days} Tagen`}</span>
-                  </span>
-                  <span className="ml-auto text-right">
-                    <span className="value block">{Math.round(f.withPlan * 100)} %</span>
-                    <span className="block text-sm text-muted">ohne Lernen {Math.round(f.withoutReview * 100)} %</span>
-                  </span>
-                  {more && <span className="w-full text-sm text-muted">{more}</span>}
-                </div>
-              );
-            })}
+            <p className="text-sm text-muted">In der Klausur, bei 5 Lerntagen pro Woche</p>
+            {forecasts.map((f) => (
+              <div key={f.deck.id} className="mt-3 flex flex-wrap items-start justify-between gap-x-4">
+                <span className="min-w-0">
+                  <span className="value block break-words">{f.deck.name}</span>
+                  <span className="block text-sm text-muted">{f.days === 0 ? 'heute' : f.days === 1 ? 'morgen' : `in ${f.days} Tagen`}</span>
+                </span>
+                <span className="ml-auto text-right">
+                  <span className="value block">etwa {Math.round(f.withPlan * 100)} %</span>
+                  <span className="block text-sm text-muted">ohne Lernen {Math.round(f.withoutReview * 100)} %</span>
+                </span>
+              </div>
+            ))}
           </div>
         )}
       </Slab>
@@ -270,7 +244,7 @@ export function Settings({ route }: { route: Route }) {
             <p className="mt-2 text-sm text-muted">Mit Abstufung kommen „Mühsam gewusst“ und „Sofort gewusst“ dazu.</p>
           </Row>
           <Row name="Lernbilanz" value="letzte 4 Wochen" {...row('balance')}>
-            <Balance dailyMinutes={settings.dailyMinutes} />
+            <Balance maxMinutes={settings.maxMinutes} />
           </Row>
           <Row name="Gedächtnis" value={memoryStatus(settings)} {...row('memory')}>
             <MemoryParams settings={settings} />

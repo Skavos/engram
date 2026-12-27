@@ -51,7 +51,7 @@ export function Check({ route, deckId }: { route: Route; deckId: string }) {
     place: `check/${deckId}`,
     prompt: prompt + OWN_WORDS,
     parse: parseCheck,
-    hint: 'Die KI vergleicht dein Material mit deinen Karten und schlägt vor, was fehlt. Füg den Prompt in Claude oder Gemini ein, deine Karten stehen schon drin.',
+    hint: 'Füg den Prompt in Claude oder Gemini ein und häng Folien, Mitschrift oder Skript an. Deine Karten stehen schon drin.',
     attach: 'Kopiert. Im Chat einfügen und Folien, Mitschrift und Skript anhängen, am besten ein Kapitel nach dem anderen. Dann die Antwort hier einfügen.',
     onLeave: () => navigate({ name: 'deck', id: deckId }),
     onCards: take,

@@ -1,7 +1,6 @@
-import { inFinalSprint, loadDayContext, timeAdvice, type DayContext } from './plan';
-import { getSettings, whyOf } from '../db/repo';
+import { inFinalSprint, loadDayContext, type DayContext } from './plan';
+import { whyOf } from '../db/repo';
 import { learningDayKey, learningDaysBetween } from '../core/time';
-import { noteMinutes, setsItself, workedOutToday } from './amount';
 
 /**
  * One recommendation for the start page: cards worth rewording, because they do not stick. It is worked
@@ -53,20 +52,8 @@ export function answerTip(now = new Date()): void {
   write({ answered: now.toISOString() });
 }
 
-let working: Promise<void> | null = null;
-
-/** Once a learning day: the minutes for the next one. Whoever announces tomorrow waits for this first. */
-export function lookAtTomorrow(now = new Date()): Promise<void> {
-  return (working ??= (async () => {
-    if (workedOutToday(now) || !setsItself(await getSettings())) return;
-    const ctx = await loadDayContext(now);
-    noteMinutes(ctx.settings, (await timeAdvice(ctx))?.minutes ?? null, now);
-  })().finally(() => (working = null)));
-}
-
-/** Once a learning day, in the background: the minutes for the next day, and whether cards do not stick. */
+/** Once a learning day, in the background: whether cards do not stick. */
 export async function lookAhead(now = new Date()): Promise<void> {
-  await lookAtTomorrow(now);
   const s = read();
   if (quiet(s, now) || (s.at && learningDayKey(new Date(s.at)) === learningDayKey(now))) return;
   const ctx = await loadDayContext(now);

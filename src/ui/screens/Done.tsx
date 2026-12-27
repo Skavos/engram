@@ -9,7 +9,6 @@ import { pauseRound, restOfRound, setRest } from '../paused';
 import { blend, navigate } from '../router';
 import { closedToday, noteClosed } from '../closedDay';
 import { getLastSummary } from '../sessionStore';
-import { lookAtTomorrow } from '../tip';
 import { CurveAxis, Curves } from '../components/Curves';
 import { DayGoal } from '../components/DayGoal';
 import { CloseBox } from '../components/CloseBox';
@@ -40,11 +39,7 @@ export function Done() {
   const draftsLeft = useLiveQuery(() => db.drafts.count()) ?? 0;
 
   useEffect(() => {
-    // Whoever started right away has not had the minutes for tomorrow worked out yet.
-    void lookAtTomorrow()
-      .catch((e: unknown) => console.error(e))
-      .then(() => tomorrowPreview())
-      .then(setTomorrow);
+    void tomorrowPreview().then(setTomorrow);
     void weekNow().then(setWeek);
     void todaysGoal().then(setGoal);
     if (summary?.kind === 'fresh')
@@ -130,9 +125,7 @@ export function Done() {
             <dl className="mt-5 flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
               <dt className="min-w-[min(100%,8rem)] flex-1 text-sm text-muted">
                 {day.after.label}
-                {[day.after.note, before !== null && pct(before) !== pct(after) && `vor heute ${pct(before)}`]
-                  .filter(Boolean)
-                  .map((x) => `, ${x}`)}
+                {before !== null && pct(before) !== pct(after) && `. Vor heute ${pct(before)}`}
               </dt>
               <dd className="hero">{pct(after)}</dd>
             </dl>
@@ -152,8 +145,7 @@ export function Done() {
           <>
             {/* The deck still open stands on the button below. */}
             <div className="mt-4 min-h-10">{week && <WeekLine className="fade-in" week={week} delay={700} today={{ ...week.today, open: undefined }} />}</div>
-            {/* Its place is kept while it is worked out, so nothing below moves. */}
-            {nextBlock === null && <p className="mt-6 min-h-[2lh] text-sm text-muted">{tomorrow && <span className="fade-in">{tomorrowLabel(tomorrow)}</span>}</p>}
+            {tomorrow && !nextBlock && <p className="mt-6 text-sm text-muted">{tomorrowLabel(tomorrow)}</p>}
             <AskCue />
             <Forgotten ids={day.forgottenIds} of={day.repeated} deckId={summary.deckId} />
           </>
@@ -269,7 +261,7 @@ function Forgotten({ ids, of, deckId }: { ids: string[]; of: number; deckId: str
   return (
     <div className="mt-8">
       <Disclosure open={open} onToggle={() => setOpen((o) => !o)}>
-        {ids.length} von {of} nicht gewusst{often > 0 && (often === 1 ? ', 1 hakt immer wieder' : `, ${often} haken immer wieder`)}
+        {ids.length} von {of} nicht gewusst{often > 0 && `, ${often} immer wieder`}
       </Disclosure>
       {open && (
         <div className="fade-in">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardsPerMinute, clampDailyMinutes, dailyGoal, DEFAULT_CARDS_PER_MINUTE, estimateMinutes } from '../goal';
+import { cardsPerMinute, clampDailyMinutes, dailyGoal, DEFAULT_CARDS_PER_MINUTE, estimateMinutes, newCardsPerDay } from '../goal';
 import { weekDecks, weekRhythm } from '../stats';
 import { addDays, dayKey } from '../time';
 import { T0 } from './helpers';
@@ -12,7 +12,12 @@ describe('Tagesziel (§3.4)', () => {
     expect(cardsPerMinute([...Array(40).fill(10_000), 3_600_000])).toBeCloseTo(6, 5);
   });
 
-  it('derives the goal from dailyMinutes (10–60)', () => {
+  it('without an exam as many new cards a day as in Anki, fewer on short days', () => {
+    expect(newCardsPerDay(dailyGoal(45, 8))).toBe(20);
+    expect(newCardsPerDay(dailyGoal(10, 4))).toBe(8);
+    expect(newCardsPerDay(10)).toBe(5);
+  });
+  it('derives the goal from maxMinutes (10–60)', () => {
     expect(clampDailyMinutes(5)).toBe(10);
     expect(clampDailyMinutes(90)).toBe(60);
     expect(dailyGoal(10, 8)).toBe(80);

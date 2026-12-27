@@ -98,7 +98,7 @@ it('the minutes on the tabs add up to the plan of the day', async () => {
   await deckWith(60, 30);
   await deckWith(20, 50);
   await deckWith(9);
-  await updateSettings({ dailyMinutes: 15, lastActiveAt: addDays(START, -1) });
+  await updateSettings({ maxMinutes: 15, lastActiveAt: addDays(START, -1) });
   const { goal } = await loadDashboard(START);
   expect(goal.leftMinutes).toBeGreaterThan(5);
   expect(Object.values(goal.byDeck).reduce((a, b) => a + b, 0)).toBe(goal.leftMinutes);
@@ -139,7 +139,7 @@ describe('a round of the daily goal runs through, planned afresh every five minu
 
   it('takes the minutes on the button, ends with nothing left for the deck and no missed card open', async () => {
     const deck = await deckWith(300, 30);
-    await updateSettings({ dailyMinutes: 30, lastActiveAt: addDays(START, -1) });
+    await updateSettings({ maxMinutes: 30, lastActiveAt: addDays(START, -1) });
     const { s, at, plans, announced, minutes } = await goThrough(deck.id, START, missSome(3, 0.3));
     expect(announced).toBe(30);
     expect(plans).toBeGreaterThanOrEqual(5);
@@ -155,7 +155,7 @@ describe('a round of the daily goal runs through, planned afresh every five minu
 
   it('ends early if the deck holds no more for today', async () => {
     const deck = await deckWith(20, 30);
-    await updateSettings({ dailyMinutes: 30, lastActiveAt: addDays(START, -1) });
+    await updateSettings({ maxMinutes: 30, lastActiveAt: addDays(START, -1) });
     const { s, at, announced, minutes } = await goThrough(deck.id, START, missSome(5, 0.2));
     expect(new Set(s.session.answers.map((a) => a.cardId)).size).toBe(20);
     expect(Math.abs(minutes - announced)).toBeLessThan(2);
@@ -164,7 +164,7 @@ describe('a round of the daily goal runs through, planned afresh every five minu
 
   it('leaves the other deck its share and hands over to it', async () => {
     const [a, b] = [await deckWith(120, 25), await deckWith(80, 40)];
-    await updateSettings({ dailyMinutes: 20, lastActiveAt: addDays(START, -1) });
+    await updateSettings({ maxMinutes: 20, lastActiveAt: addDays(START, -1) });
     const { goal, options } = await loadDashboard(START);
     expect(Object.keys(goal.byDeck).sort()).toEqual([a.id, b.id].sort());
     const first = options[0]!;
@@ -184,7 +184,7 @@ describe('a round of the daily goal runs through, planned afresh every five minu
 
   it('few cards and enough time: every deck is finished in one go', async () => {
     const decks = [await deckWith(18, 25), await deckWith(12, 40), await deckWith(7, 60)];
-    await updateSettings({ dailyMinutes: 25, lastActiveAt: addDays(START, -1) });
+    await updateSettings({ maxMinutes: 25, lastActiveAt: addDays(START, -1) });
     let at = START;
     const order: string[] = [];
     for (let next = await nextGoalBlock(at); next; next = await nextGoalBlock(at)) {
@@ -197,7 +197,7 @@ describe('a round of the daily goal runs through, planned afresh every five minu
 
   it('starts gently after a pause: the first round stays short', async () => {
     const deck = await deckWith(200, 30);
-    await updateSettings({ dailyMinutes: 30, lastActiveAt: addDays(START, -10) });
+    await updateSettings({ maxMinutes: 30, lastActiveAt: addDays(START, -10) });
     const { announced, minutes, at } = await goThrough(deck.id, START, missSome(3, 0.1));
     expect(announced).toBe(5);
     expect(minutes).toBeLessThan(8);
@@ -208,7 +208,7 @@ describe('a round of the daily goal runs through, planned afresh every five minu
 it('three weeks of learning with broken-off rounds: nothing is lost, nothing comes too early', { timeout: 60_000 }, async () => {
   await deckWith(60, 21);
   await deckWith(30);
-  await updateSettings({ dailyMinutes: 10, lastActiveAt: addDays(START, -1) });
+  await updateSettings({ maxMinutes: 10, lastActiveAt: addDays(START, -1) });
   const rng = createRng(7);
   const firstDay = new Map<string, number>();
   for (let day = 0; day < 20; day++) {

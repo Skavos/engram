@@ -23,7 +23,7 @@ interface CardListProps {
 }
 
 export function CardList({ cards, slipping, topics, split }: CardListProps) {
-  const stateOf = (c: Card) => (split ? split.has(c.id) && 'aufgeteilt' : c.suspended ? 'ausgesetzt' : slipping.has(c.id) && 'hakt');
+  const stateOf = (c: Card) => (split ? split.has(c.id) && 'aufgeteilt' : c.suspended ? 'ausgesetzt' : slipping.has(c.id) && 'oft vergessen');
   return (
     <ul className="mt-2 divide-y divide-line">
       {cards.map((c) => (

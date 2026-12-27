@@ -35,7 +35,7 @@ export function Dashboard({ route }: { route: Route }) {
   // Re-run whenever data changes (live) – but the plan itself is computed in plan.ts.
   const version = useLiveQuery(async () => {
     const [c, l, d, s, decks] = await Promise.all([db.cards.count(), db.reviewLogs.count(), db.drafts.count(), db.settings.get('settings'), db.decks.toArray()]);
-    return `${c}:${l}:${d}:${s?.dailyMinutes}:${s?.fsrsWeights}:${s?.lastBackupAt?.getTime()}:${s?.studyCue}:${s?.studyCueElse}:${decks.map((x) => [x.name, x.tone, x.examDate, x.examStatus].join()).join(';')}`;
+    return `${c}:${l}:${d}:${s?.maxMinutes}:${s?.fsrsWeights}:${s?.lastBackupAt?.getTime()}:${s?.studyCue}:${s?.studyCueElse}:${decks.map((x) => [x.name, x.tone, x.examDate, x.examStatus].join()).join(';')}`;
   });
   const returns = useReturns();
   const cloud = useCloud();

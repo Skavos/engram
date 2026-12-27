@@ -97,7 +97,7 @@ Grenze: Die Simulation nimmt an, dass FSRS das Vergessen richtig beschreibt. FSR
 
 Ein Thema wurde ohne Grund in höchstens 11 % der Fälle genannt. Erst ab 4 Karten gilt etwas als Thema. Zu wenig Minuten am Tag erkennt die Seite nicht am Vergessen, sondern nur an der Prognose.
 
-**Empfohlene Lernzeit** (`core/advice.ts`): zwei Fächer, 14 Tage mit 15 Min., dann bis zur Klausur mit 10 bis 60 Min. weitergelernt, 6 Durchläufe, 22 s je Antwort. „Nötig“ ist die kürzeste Zeit, die wirklich höchstens 3 Punkte unter der besten blieb, ohne die Grenze von 10 Min. über dem Üblichen.
+**Empfohlene Lernzeit** (`core/advice.ts`): zwei Fächer, 14 Tage mit 15 Min., dann bis zur Klausur mit 10 bis 60 Min. weitergelernt, 6 Durchläufe, 22 s je Antwort, noch mit 3 Punkten Spielraum. „Nötig“ ist die kürzeste Zeit, die wirklich höchstens 3 Punkte unter der besten blieb.
 
 | Lage | Vorhersage empfiehlt | Nötig |
 |---|---|---|
@@ -108,11 +108,22 @@ Ein Thema wurde ohne Grund in höchstens 11 % der Fälle genannt. Erst ab 4 Kart
 | 600 Karten | 40 bis 50 | 50 |
 | 380 Karten, 10 Tage | 50 | 60 |
 
-Wer schneller vergisst als erwartet, bekommt also eher zu wenig empfohlen. Deshalb sagt „Woran hakt es?“ in diesem Fall nie, die Zeit reiche, und deshalb rechnet „So viel wie nötig“ inzwischen mit 1 statt 3 Punkten Spielraum und bis 45 Min. Beides ist mit FSRS simuliert und nicht an echtem Vergessen geprüft.
+Wer schneller vergisst als erwartet, bekommt also eher zu wenig empfohlen. Deshalb sagt „Woran hakt es?“ in diesem Fall nie, die Zeit reiche, und deshalb rechnet die Empfehlung inzwischen mit 1 statt 3 Punkten Spielraum. Das ist mit FSRS simuliert und nicht an echtem Vergessen geprüft.
+
+**Genauso viel wie in Anki?** (`maxMinutes`): zwei Fächer, 20 s je Antwort, jeder siebte Tag fällt aus, 4 Durchläufe. „Anki“ heißt: alles Fällige und 20 neue Karten je Fach und Tag, ohne Grenze. Gewusst am Klausurtag in Prozent, dahinter Minuten je Lerntag im Schnitt und am längsten Tag:
+
+| | Anki | Recall bis 20 Min. | bis 30 | bis 45 | bis 60 |
+|---|---|---|---|---|---|
+| 300 Karten, 6 Wochen | 95, 25, 75 | 96, 19 | 96, 21 | **98, 23, 47** | 98, 22, 61 |
+| Dasselbe, vergisst doppelt so schnell | 91, 28, 67 | 89 | 92, 25 | **95, 27, 46** | 95, 27 |
+| 300 Karten, 3 Wochen | 96, 40, 77 | 86 | 96, 30 | **97, 34, 47** | 96, 36 |
+| 600 Karten, 6 Wochen | 95, 47, 113 | 82 | 93, 30 | **96, 39, 47** | 96, 44 |
+
+Mit 45 Min. ist es also dieselbe Arbeit wie in Anki oder etwas weniger, ohne die sehr langen Tage, und am Klausurtag sitzt 1 bis 4 Punkte mehr. Unterschiede unter 2 Punkten können Zufall sein. Die Rechnung nimmt für beide dasselbe Vergessen nach FSRS an; ein Vergleich mit echten Menschen ist das nicht.
 
 **In einem Zug statt alle 5 Min. eine Pause** (`goalOn`): simuliert mit zwei Fächern über 42 Tage, je 16 Durchläufe, Unterschied im Abruf am Klausurtag in Punkten: −0,3 ± 0,3, +0,1 ± 0,5, −0,2 ± 0,6, +0,6 ± 0,6, +0,3 ± 0,7, +1,2 ± 1,0. Es kostet also nichts und bringt für sich genommen auch nichts; es ist nur einfacher.
 
-**Ganzer Lerntag im Browser** (27. Dezember 2026, beschleunigte Uhr, erfundene Karten): Chromium bei 412 × 892 hell, 360 × 640 dunkel und 200 % Schrift, Firefox 162 am Rechner (500 px breit, schmaler geht es dort nicht). Jedes Fach lief in einem Zug bis „Für heute geschafft.“, dazu abbrechen und weitermachen, neunmal zurücknehmen über eine neue Planung hinweg, Karte in der Runde bearbeiten, Extra-Runde, Kasten schließen. Keine Fehler, nichts läuft seitlich über, die Linie geht nur beim Zurücknehmen zurück. Der Kartenwechsel dauert in Firefox 0,28 s, die nächste Frage liegt nach 35 ms da. **Nicht geprüft:** das echte Handy und Firefox für Android.
+**Ganzer Lerntag im Browser** (27. Dezember 2026, beschleunigte Uhr, erfundene Karten): Chromium bei 412 × 892 hell, 360 × 640 dunkel und 200 % Schrift, Firefox 162 am Rechner (500 px breit, schmaler geht es dort nicht). Jedes Fach lief in einem Zug bis „Für heute geschafft.“, dazu abbrechen und weitermachen, neunmal zurücknehmen über eine neue Planung hinweg, Karte in der Runde bearbeiten, Extra-Runde, Kasten schließen. Nach der Umstellung auf „höchstens 45 Min.“ alle 14 Seiten und ganze Lerntage noch einmal in Chromium, auch mit den Einstellungen einer alten Fassung. Keine Fehler, nichts läuft seitlich über, die Linie geht nur beim Zurücknehmen zurück. Der Kartenwechsel dauert in Firefox 0,28 s, die nächste Frage liegt nach 35 ms da. **Nicht geprüft:** das echte Handy und Firefox für Android.
 
 ### Welche Reihenfolge, und wie ehrlich muss man bewerten? (27. Dezember 2026)
 

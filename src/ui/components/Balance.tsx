@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { cardsPerMinute } from '../../core/goal';
 import { BALANCE_DAYS, learningBalance, type LearningBalance } from '../../core/metrics';
 import { addDays, learningDayStart } from '../../core/time';
-import { WEEK_TARGET_DAYS } from '../../core/stats';
 import { db } from '../../db/db';
 import { logsSince, recentDurations, slippingOf } from '../../db/repo';
 
@@ -13,7 +12,7 @@ const one = (v: number) => v.toLocaleString('de-DE', { maximumFractionDigits: 1 
  * „Lernbilanz“ (UX-Leitfaden §7): honest numbers from the own reviews, second level only.
  * Plain values with one quiet line each – no score, no ranking.
  */
-export function Balance({ dailyMinutes }: { dailyMinutes: number }) {
+export function Balance({ maxMinutes }: { maxMinutes: number }) {
   const [b, setB] = useState<LearningBalance | null>(null);
   useEffect(() => {
     const now = new Date();
@@ -36,16 +35,15 @@ export function Balance({ dailyMinutes }: { dailyMinutes: number }) {
     rows.push({
       label: 'Lerntage pro Woche',
       value: `${one(b.daysPerWeek)} von 7`,
-      note: b.daysPerWeek >= WEEK_TARGET_DAYS ? 'Im Rhythmus.' : undefined,
     });
   }
   if (b.minutesPerDay !== null) {
-    rows.push({ label: 'Pro Lerntag', value: `etwa ${Math.max(1, Math.round(b.minutesPerDay))} Min.`, note: `Ziel ${dailyMinutes} Min.` });
+    rows.push({ label: 'Pro Lerntag', value: `etwa ${Math.max(1, Math.round(b.minutesPerDay))} Min.`, note: `Eingestellt sind höchstens ${maxMinutes} Min.` });
   }
   if (b.leechShare !== null && b.leechShare > 0) {
     rows.push({
-      label: 'Karten, die haken',
-      value: b.leechShare < 0.01 ? 'unter 1 %' : pct(b.leechShare),
+      label: 'Immer wieder vergessen',
+      value: `${b.leechShare < 0.01 ? 'unter 1 %' : pct(b.leechShare)} der Karten`,
       note: b.leechShare > 0.05 ? 'Umformulieren hilft meist mehr als wiederholen.' : undefined,
     });
   }

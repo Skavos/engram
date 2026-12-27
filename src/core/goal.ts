@@ -3,10 +3,13 @@ export const DEFAULT_CARDS_PER_MINUTE = 8;
 export const MIN_SAMPLES_FOR_REAL_PACE = 30;
 export const DAILY_MINUTES_MIN = 10;
 export const DAILY_MINUTES_MAX = 60;
-export const DEFAULT_DAILY_MINUTES = 15;
+/** Longer days would add next to nothing, the due cards of a few hundred fit (docs/UX-PRUEFUNG.md). */
+export const DEFAULT_MAX_MINUTES = 45;
 /** Share of the daily goal that may be new cards (decks without exam date). */
 export const NEW_SHARE_OF_GOAL = 0.2;
 export const MIN_NEW_PER_DAY = 5;
+/** As in Anki: whoever takes on more has twice the reviews weeks later. */
+export const MAX_NEW_PER_DAY = 20;
 
 export function clampDailyMinutes(m: number): number {
   return Math.min(DAILY_MINUTES_MAX, Math.max(DAILY_MINUTES_MIN, Math.round(m)));
@@ -45,7 +48,7 @@ export function dailyGoal(dailyMinutes: number, cpm: number): number {
 }
 
 export function newCardsPerDay(goal: number): number {
-  return Math.max(MIN_NEW_PER_DAY, Math.round(goal * NEW_SHARE_OF_GOAL));
+  return Math.min(MAX_NEW_PER_DAY, Math.max(MIN_NEW_PER_DAY, Math.round(goal * NEW_SHARE_OF_GOAL)));
 }
 
 /** A sprint is a block of about 5 minutes; the daily goal is served block by block. */

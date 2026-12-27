@@ -72,9 +72,10 @@ export interface ReviewLogEntry extends FsrsReviewLog {
 }
 
 export interface Settings {
+  /** Everything due comes every day, for at most this long. */
+  maxMinutes: number;
+  /** Until December 2026 the goal of a day. Kept for older backups, no longer read. */
   dailyMinutes: number;
-  /** False once the slider was moved: then the minutes stay as chosen, else Recall sets them (ui/amount). */
-  autoMinutes?: boolean;
   geminiApiKey?: string;
   lastActiveAt?: Date;
   lastBackupAt?: Date;

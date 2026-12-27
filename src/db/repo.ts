@@ -1,7 +1,7 @@
 import { nextTone } from '../core/tones';
 import { newFsrsCard, rate, Rating, type Grade } from '../core/scheduler';
 import { addDays, learningDayStart } from '../core/time';
-import { DEFAULT_DAILY_MINUTES } from '../core/goal';
+import { DEFAULT_MAX_MINUTES } from '../core/goal';
 import { sameKey, surplusCards } from '../core/duplicates';
 import { toSuggestions, type AnswerCard, type Suggestion } from '../core/improve';
 import { knownTopics, sameTopic } from '../core/topics';
@@ -15,7 +15,7 @@ export const uid = (): string => crypto.randomUUID();
 
 /* ---------- Settings ---------- */
 
-export const DEFAULT_SETTINGS: Settings = { dailyMinutes: DEFAULT_DAILY_MINUTES };
+export const DEFAULT_SETTINGS: Settings = { maxMinutes: DEFAULT_MAX_MINUTES, dailyMinutes: 15 };
 
 export async function getSettings(): Promise<Settings> {
   const row = await db.settings.get('settings');

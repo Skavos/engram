@@ -53,17 +53,6 @@ function durationsByDay(logs: readonly BalanceLog[]): Map<string, Array<number |
 const meanMinutes = (byDay: Map<string, Array<number | undefined>>, cpm: number) =>
   byDay.size > 0 ? [...byDay.values()].reduce((t, d) => t + activeTime(d, cpm), 0) / byDay.size / 60_000 : null;
 
-/** Days looked back at for how much is learned at the moment. */
-export const USUAL_DAYS = 14;
-const MIN_USUAL_DAYS = 3;
-
-/** Mean minutes per learning day lately, without today, which is not over yet. Null: too few days. */
-export function usualMinutes(logs: readonly BalanceLog[], now: Date, cpm: number): number | null {
-  const [from, to] = [learningDayStart(addDays(now, -USUAL_DAYS)), learningDayStart(now)];
-  const byDay = durationsByDay(logs.filter((l) => l.review >= from && l.review < to && (l.rating !== Rating.Manual || !!l.durationMs)));
-  return byDay.size >= MIN_USUAL_DAYS ? meanMinutes(byDay, cpm) : null;
-}
-
 export function learningBalance(
   logs: readonly BalanceLog[],
   cards: readonly BalanceCard[],

@@ -227,7 +227,7 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
         <div className="mt-4 flex flex-wrap items-center gap-2">
           {(slipping > 0 || view === 'slipping') && (
             <Chip active={view === 'slipping'} onClick={() => toggle('slipping')}>
-              Hakt immer wieder ({slipping})
+              Immer wieder vergessen ({slipping})
             </Chip>
           )}
           {(paused > 0 || view === 'suspended') && (
@@ -244,7 +244,7 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
       )}
 
       {byTopic ? (
-        <TopicList slipping={slips} deckId={id} groups={groups} caption={`${metric.label}, ${metric.note}`} />
+        <TopicList slipping={slips} deckId={id} groups={groups} caption={metric.label} />
       ) : (
         <>
           {!searching && (cards?.length ?? 0) > FEW && (

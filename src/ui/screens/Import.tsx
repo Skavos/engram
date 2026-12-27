@@ -4,7 +4,6 @@ import { db } from '../../db/db';
 import { addDrafts, getSettings } from '../../db/repo';
 import { importPrompt, parseImport, type ImportCard } from '../../db/importSchema';
 import { OWN_WORDS } from '../../core/material';
-import { knownTopics } from '../../core/topics';
 import { toneOf } from '../../core/tones';
 import { navigate, type Route } from '../router';
 import { Problems, useChat } from '../components/ChatExchange';
@@ -39,15 +38,13 @@ export function Import({ route, deckId }: { route: Route; deckId: string }) {
   const leave = () => (history.length > 1 ? history.back() : navigate({ name: 'create' }));
   const deck = data?.deck;
   const have = data?.have ?? [];
-  const topics = knownTopics(have).length;
   const prompt = importPrompt(deck?.kind, have, deck?.name);
-  const inside = topics > 1 ? `Deine Karten und ${topics} Themen` : 'Deine Karten';
   const parse = (raw: string) => parseImport(raw, { allowEmpty: have.length > 0 });
   const chat = useChat({
     place: `import/${deckId}`,
     prompt: prompt + OWN_WORDS,
     parse,
-    hint: `Füg den Prompt in Claude oder Gemini ein und häng Folien, Mitschrift oder Skript an.${have.length > 0 ? ` ${inside} stehen schon drin, damit nichts doppelt kommt.` : ''}`,
+    hint: `Füg den Prompt in Claude oder Gemini ein und häng Folien, Mitschrift oder Skript an.${have.length > 0 ? ' Deine Karten stehen schon drin, damit nichts doppelt kommt.' : ''}`,
     attach: 'Kopiert. Im Chat einfügen, Dateien anhängen und dazuschreiben oder sprechen, was neu oder wichtig ist. Dann die Antwort hier einfügen.',
     onCards: toDrafts,
     onProblem: setErrors,

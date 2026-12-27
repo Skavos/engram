@@ -201,7 +201,7 @@ export function CardEditor({ route, id, deckId }: { route: Route; id?: string; d
 
       {id && slips && (
         <div className="flex items-center justify-between gap-2 border-b border-line text-sm text-muted">
-          <span className="py-3">Hakt immer wieder. Kürzer fragen oder aufteilen hilft oft.</span>
+          <span className="py-3">Immer wieder vergessen. Kürzer fragen oder aufteilen hilft oft.</span>
           <QuietButton className="-mr-3 shrink-0 !px-3 !text-sm" onClick={() => void keepCard(id)}>
             Passt so
           </QuietButton>

@@ -114,7 +114,7 @@ export function Improve({ route, deckId, slipping: only }: { route: Route; deckI
           </Chip>
           {slipping.length > 0 && (
             <Chip disabled={gemini.busy || chat.unfinished} active={shown === 'slipping'} onClick={() => choose('slipping')}>
-              Hakt immer wieder ({slipping.length})
+              Immer wieder vergessen ({slipping.length})
             </Chip>
           )}
           {all.length > usable.length && (

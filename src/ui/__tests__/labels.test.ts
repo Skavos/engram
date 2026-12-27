@@ -1,10 +1,10 @@
 import { expect, it } from 'vitest';
-import { advisedLabel, timeLabel, toughLabel, weekLabel, decksToday, doneTitle, forecastLabel, goalDetail, goalTitle, mixLabel, todayTitle } from '../labels';
+import { enoughLabel, timeLabel, toughLabel, weekLabel, decksToday, doneTitle, forecastLabel, goalDetail, goalTitle, mixLabel, todayTitle } from '../labels';
 
 it('names what learning adds, but not if it is next to nothing', () => {
-  expect(forecastLabel({ withPlan: 0.951, withoutReview: 0.78 })).toBe('Am Klausurtag abrufbar: mit Lernen etwa 95\u00a0%, ohne\u00a078\u00a0%');
-  expect(forecastLabel({ withPlan: 0.9, withoutReview: 0.85 })).toContain('ohne\u00a085\u00a0%');
-  for (const withoutReview of [0.86, 0.9, 0.91]) expect(forecastLabel({ withPlan: 0.9, withoutReview })).toBe('Am Klausurtag etwa 90\u00a0% abrufbar');
+  expect(forecastLabel({ withPlan: 0.951, withoutReview: 0.78 })).toBe('In der Klausur weißt du etwa 95\u00a0%, ohne\u00a0Lernen 78\u00a0%');
+  expect(forecastLabel({ withPlan: 0.9, withoutReview: 0.85 })).toContain('ohne\u00a0Lernen 85\u00a0%');
+  for (const withoutReview of [0.86, 0.9, 0.91]) expect(forecastLabel({ withPlan: 0.9, withoutReview })).toBe('In der Klausur weißt du etwa 90\u00a0%');
 });
 
 it('says what is recommended, when it is done and what is extra', () => {
@@ -48,21 +48,18 @@ it('names the decks of today only when there is something to tell', () => {
   expect(decksToday({ learned: 1, of: 1 })).toBeNull();
 });
 
-it('shows only a meaningful comparison and never exceeds the weekly denominator', () => {
-  expect(advisedLabel(15, 0.7, { minutes: 25, recall: 0.75 })).toBe('Mit 25 Min. pro Lerntag etwa 75\u00a0%');
-  expect(advisedLabel(15, 0.8, { minutes: 25, recall: 0.84 })).toBeNull();
-  expect(advisedLabel(30, 0.8, { minutes: 25, recall: 0.9 })).toBeNull();
-  expect(advisedLabel(60, 0.8)).toBeNull();
+it('the week never exceeds its denominator', () => {
   expect(weekLabel(4)).toBe('4 von 5 Tagen');
   expect(weekLabel(7)).toBe('7 Tage');
 });
 
-it('says what the recommended minutes would add, and also when more is next to nothing', () => {
-  const a = { minutes: 30, enough: true, recall: 0.862, now: 0.8 };
-  expect(timeLabel(20, a)).toBe('Mit 30\u00a0Min. am Tag wüsstest du in der Klausur etwa 6 von 100 Karten mehr.');
-  expect(timeLabel(20, { ...a, minutes: 15, recall: 0.78 })).toBe('20\u00a0Min. am Tag reichen, mehr brächte kaum etwas.');
+it('says what longer days would add, and also when more is next to nothing', () => {
+  const a = { minutes: 30, recall: 0.862, now: 0.8 };
+  expect(timeLabel(20, a)).toBe('Mit bis zu 30\u00a0Min. am Tag wüsstest du in der Klausur etwa 6 von 100 Karten mehr.');
+  expect(timeLabel(20, { ...a, minutes: 15, recall: 0.78 })).toBe('Bis zu 20\u00a0Min. am Tag reichen, mehr brächte kaum etwas.');
   expect(timeLabel(20, { ...a, recall: 0.81 })).toContain('reichen');
-  expect(timeLabel(20, { ...a, minutes: 20, enough: false, recall: 0.8 })).toBeNull();
-  expect(toughLabel(1, 'Biologie')).toBe('1 Karte in Biologie hakt immer wieder.');
-  expect(toughLabel(6, 'Biologie')).toBe('6 Karten in Biologie haken immer wieder.');
+  expect(enoughLabel(20, a)).toBe('Empfohlen sind 30\u00a0Min., dann weißt du etwa 86\u00a0%.');
+  expect(enoughLabel(30, a)).toBe('Das reicht, mehr brächte kaum etwas.');
+  expect(toughLabel(1, 'Biologie')).toBe('1 Karte in Biologie wird immer wieder vergessen.');
+  expect(toughLabel(6, 'Biologie')).toBe('6 Karten in Biologie werden immer wieder vergessen.');
 });
