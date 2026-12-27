@@ -1,14 +1,16 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Rating, type Grade } from 'ts-fsrs';
-import { createSession, currentCardId, isFinished, recordAnswer, wrapUp } from '../../core/session';
+import { createSession, currentCardId, isFinished, MAX_SEEN, recordAnswer, wrapUp } from '../../core/session';
+import type { Card } from '../../core/types';
 import { isDue, isNew, newFsrsCard, rate, retrievability } from '../../core/scheduler';
 import { createRng } from '../../core/rng';
 import { addDays, dayKey, learningDayKey } from '../../core/time';
 import { db } from '../../db/db';
 import { createCard, createDeck, recordReview, updateDeck, updateSettings } from '../../db/repo';
 import { pauseRound, restOfRound, setRest } from '../paused';
-import { goalQueue, loadDashboard, loadDayContext, nextGoalBlock, sessionQueue } from '../plan';
+import { goalOn, withProgress, type RoundTime } from '../goalRound';
+import { deckDay, goalBudget, goalQueue, loadDashboard, loadDayContext, nextGoalBlock, roundTime, sessionQueue } from '../plan';
 
 /** Can the plan be relied on? The whole way as the app goes it: plan, round, answers in the database, next plan. */
 const START = new Date(2027, 0, 4, 17);
@@ -100,6 +102,107 @@ it('the minutes on the tabs add up to the plan of the day', async () => {
   const { goal } = await loadDashboard(START);
   expect(goal.leftMinutes).toBeGreaterThan(5);
   expect(Object.values(goal.byDeck).reduce((a, b) => a + b, 0)).toBe(goal.leftMinutes);
+});
+
+describe('a round of the daily goal runs through, planned afresh every five minutes', () => {
+  /** One whole round the way Sprint goes it. */
+  async function goThrough(deckId: string, start: Date, known: (card: Card) => boolean, sec = 8) {
+    const ctx = await loadDayContext(start);
+    const deck = ctx.decks.find((d) => d.id === deckId)!;
+    const { cards, mode, whole = true } = sessionQueue(ctx, deck, 'goal');
+    const announced = (await loadDashboard(start)).options.find((o) => o.deck.id === deckId)!.minutes;
+    let s: RoundTime = {
+      deck, cards: new Map(ctx.cards.filter((c) => c.deckId === deckId).map((c) => [c.id, c])), cpm: ctx.cpm,
+      session: createSession(`${start.getTime()}`, deckId, 'goal', cards.map((c) => c.id)),
+      budgetMs: roundTime(ctx, deck), activeMs: 0, replanMs: goalBudget(ctx), whole, earlier: 0, progress: 0, reentry: mode === 'reentry',
+    };
+    let at = start;
+    let plans = 0;
+    while (!isFinished(s.session)) {
+      const card = s.cards.get(currentCardId(s.session)!)!;
+      const grade = known(card) ? Rating.Good : Rating.Again;
+      s.cards.set(card.id, await recordReview(card.id, grade, s.session.id, sec * 1000, at));
+      at = new Date(at.getTime() + sec * 1000);
+      const next = withProgress(await goalOn({ ...s, session: recordAnswer(s.session, card.id, grade), activeMs: s.activeMs + sec * 1000 }, at));
+      expect(next.progress).toBeGreaterThanOrEqual(s.progress);
+      if (next.replanMs !== s.replanMs) plans++;
+      s = next;
+      expect(s.session.position).toBeLessThan(1000);
+    }
+    expect(s.progress).toBe(1);
+    return { s, at, plans, announced, minutes: s.activeMs / 60_000 };
+  }
+  const missSome = (seed: number, share: number) => {
+    const rng = createRng(seed);
+    return () => rng() >= share;
+  };
+
+  it('takes the minutes on the button, ends with nothing left for the deck and no missed card open', async () => {
+    const deck = await deckWith(300, 30);
+    await updateSettings({ dailyMinutes: 30, lastActiveAt: addDays(START, -1) });
+    const { s, at, plans, announced, minutes } = await goThrough(deck.id, START, missSome(3, 0.3));
+    expect(announced).toBe(30);
+    expect(plans).toBeGreaterThanOrEqual(5);
+    expect(minutes).toBeGreaterThanOrEqual(30);
+    expect(minutes).toBeLessThan(34); // the last missed cards still come back
+    const last = new Map(s.session.answers.map((a) => [a.cardId, a.grade]));
+    const seen = (id: string) => s.session.answers.filter((a) => a.cardId === id).length;
+    for (const [id, grade] of last) expect(grade === Rating.Good || seen(id) >= MAX_SEEN).toBe(true);
+    // Known today is done for today.
+    for (const id of last.keys()) expect(s.session.answers.filter((a) => a.cardId === id && a.grade === Rating.Good)).toHaveLength(1);
+    expect((await deckDay(deck, at)).open).toBe(false);
+  });
+
+  it('ends early if the deck holds no more for today', async () => {
+    const deck = await deckWith(20, 30);
+    await updateSettings({ dailyMinutes: 30, lastActiveAt: addDays(START, -1) });
+    const { s, at, announced, minutes } = await goThrough(deck.id, START, missSome(5, 0.2));
+    expect(new Set(s.session.answers.map((a) => a.cardId)).size).toBe(20);
+    expect(Math.abs(minutes - announced)).toBeLessThan(2);
+    expect(await nextGoalBlock(at)).toBeNull();
+  });
+
+  it('leaves the other deck its share and hands over to it', async () => {
+    const [a, b] = [await deckWith(120, 25), await deckWith(80, 40)];
+    await updateSettings({ dailyMinutes: 20, lastActiveAt: addDays(START, -1) });
+    const { goal, options } = await loadDashboard(START);
+    expect(Object.keys(goal.byDeck).sort()).toEqual([a.id, b.id].sort());
+    const first = options[0]!;
+    expect(first.minutes).toBe(goal.byDeck[first.deck.id]);
+    const one = await goThrough(first.deck.id, START, missSome(9, 0.25));
+    expect(one.minutes).toBeGreaterThan(first.minutes - 1);
+    expect((await deckDay(first.deck, one.at)).open).toBe(false);
+    // The other one gets what its tab said, not a smaller piece.
+    const next = (await nextGoalBlock(one.at))!;
+    expect(next.deck.id).not.toBe(first.deck.id);
+    expect(Math.abs(next.minutes - goal.byDeck[next.deck.id]!)).toBeLessThanOrEqual(1);
+    const two = await goThrough(next.deck.id, one.at, missSome(11, 0.25));
+    expect(one.minutes + two.minutes).toBeGreaterThanOrEqual(19.5);
+    expect(one.minutes + two.minutes).toBeLessThan(25);
+    expect(await nextGoalBlock(two.at)).toBeNull();
+  });
+
+  it('few cards and enough time: every deck is finished in one go', async () => {
+    const decks = [await deckWith(18, 25), await deckWith(12, 40), await deckWith(7, 60)];
+    await updateSettings({ dailyMinutes: 25, lastActiveAt: addDays(START, -1) });
+    let at = START;
+    const order: string[] = [];
+    for (let next = await nextGoalBlock(at); next; next = await nextGoalBlock(at)) {
+      order.push(next.deck.id);
+      // Slower than estimated, and every third answer missed.
+      ({ at } = await goThrough(next.deck.id, at, missSome(order.length, 0.33), 12));
+    }
+    expect([...order].sort()).toEqual(decks.map((d) => d.id).sort());
+  });
+
+  it('starts gently after a pause: the first round stays short', async () => {
+    const deck = await deckWith(200, 30);
+    await updateSettings({ dailyMinutes: 30, lastActiveAt: addDays(START, -10) });
+    const { announced, minutes, at } = await goThrough(deck.id, START, missSome(3, 0.1));
+    expect(announced).toBe(5);
+    expect(minutes).toBeLessThan(8);
+    expect((await nextGoalBlock(at))!.minutes).toBeGreaterThan(20);
+  });
 });
 
 it('three weeks of learning with broken-off rounds: nothing is lost, nothing comes too early', { timeout: 60_000 }, async () => {

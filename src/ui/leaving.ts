@@ -3,8 +3,8 @@ export const LEAVE_MS = 240;
 
 /**
  * The card just decided on is taken off the pile, the next one already lies under it. In a round
- * „Gewusst“ goes up and away, „Noch nicht“ down and back in, where it will come from again; in „Prüfen“
- * what was taken goes up, what was not goes down. Copied before the decision is saved, played only once it is.
+ * it always goes up, whatever was answered: the way it moves must not make one answer nicer than the other.
+ * In „Prüfen“ what was taken goes up, what was not goes down. Copied before the decision is saved, played only once it is.
  */
 export function leaving(card: HTMLElement, footer: HTMLElement): (to: 'up' | 'down') => void {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return () => undefined;

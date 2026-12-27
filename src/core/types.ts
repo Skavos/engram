@@ -73,6 +73,8 @@ export interface ReviewLogEntry extends FsrsReviewLog {
 
 export interface Settings {
   dailyMinutes: number;
+  /** False once the slider was moved: then the minutes stay as chosen, else Recall sets them (ui/amount). */
+  autoMinutes?: boolean;
   geminiApiKey?: string;
   lastActiveAt?: Date;
   lastBackupAt?: Date;

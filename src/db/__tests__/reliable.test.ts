@@ -256,10 +256,9 @@ describe('what a day did for a deck', () => {
     expect(day.before.value).toBeCloseTo(deckMetric(deck, morning, at(6, 12, 1)).value!, 10);
     expect(day.before.value).toBeCloseTo(before, 10);
     expect(day.after.value!).toBeGreaterThan(before);
-    // A new card is not forgotten, and has no line from before; neither has the one that was gone.
+    // A new card is not forgotten.
     expect(day).toMatchObject({ answered: 3, repeated: 2, forgottenIds: [ids[1]], minutes: 4 });
-    expect(day.curves.after).toHaveLength(3);
-    expect(day.curves.before.filter((c) => c)).toHaveLength(1);
+    expect(day.outlook.curves).toHaveLength(3);
   });
 
   it('is through with it when the plan holds nothing more, also with minutes left', async () => {

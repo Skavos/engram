@@ -5,8 +5,8 @@ Persönliche Lern-App fürs Handy: Karteikarten mit FSRS-Wiederholung, ausgerich
 
 ## Was die App kann
 
-- **Heute:** 15 Minuten für alle Fächer zusammen, in den Einstellungen auf 10 bis 60 Minuten anpassbar. Nach etwa 5 Minuten kannst du direkt weitermachen oder später zurückkommen. Offene Fehler können die Runde verlängern. Nach dem Tagesziel sind weitere Runden freiwillig.
-- **Zeit bis zur Klausur:** In den Einstellungen siehst du je Fach, wie viel voraussichtlich abrufbar ist. Dazu empfiehlt Recall eine Lernzeit pro Tag, die du mit einem Tipp übernimmst. Das ist eine Modellrechnung für deine Karten, keine Vorhersage der Note.
+- **Heute:** 15 Minuten für alle Fächer zusammen, in den Einstellungen auf 10 bis 60 Minuten anpassbar. Jedes Fach geht in einem Zug durch. Aufhören kannst du jederzeit, der Rest wartet. Offene Fehler können die Runde verlängern. Nach dem Tagesziel sind weitere Runden freiwillig.
+- **Zeit bis zur Klausur:** In den Einstellungen siehst du je Fach, wie viel voraussichtlich abrufbar ist. Mit „So viel wie nötig“ stellt Recall die Lernzeit selbst, höchstens 45 Minuten und immer erst ab dem nächsten Tag. Bewegst du den Regler, gilt deine Zeit. Das ist eine Modellrechnung für deine Karten, keine Vorhersage der Note.
 - **Klausur:** Mit Datum lernt man zuerst, was am Klausurtag am meisten bringt. Die Startseite zeigt, wie viel dann etwa abrufbar ist.
 - **Karten erstellen:** aus Skript oder Folien mit einem fertigen Prompt für ein Sprachmodell, oder selbst als Frage, Lückentext oder verdecktes Bild. Jeder Vorschlag wird einzeln geprüft.
 - **Karten verbessern** und **fehlende Karten finden**, ebenfalls mit Prüfen.

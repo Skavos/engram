@@ -108,7 +108,7 @@ export function weekLabel(count: number): string {
 }
 
 /** „Mit 30 Min. am Tag wüsstest du in der Klausur etwa 6 von 100 Karten mehr.“ */
-export function moreCardsLabel(minutes: number, more: number): string {
+function moreCardsLabel(minutes: number, more: number): string {
   return `Mit ${minutes}\u00a0Min. am Tag wüsstest du in der Klausur etwa ${more} von 100 Karten mehr.`;
 }
 

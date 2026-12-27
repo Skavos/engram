@@ -110,6 +110,7 @@ const backupSchema = z.object({
     .optional(),
   settings: z.object({
     dailyMinutes: z.number(),
+    autoMinutes: z.boolean().optional(),
     lastActiveAt: optDate,
     lastBackupAt: optDate,
     fsrsWeights: z.array(z.number()).optional(),
@@ -150,6 +151,7 @@ export async function exportBackup(now = new Date()): Promise<string> {
     media: media.map((m) => ({ name: m.name, type: m.type, data: toBase64(m.bytes) })),
     settings: {
       dailyMinutes: settingsRow?.dailyMinutes ?? 15,
+      autoMinutes: settingsRow?.autoMinutes,
       lastActiveAt: settingsRow?.lastActiveAt,
       lastBackupAt: now,
       fsrsWeights: settingsRow?.fsrsWeights,

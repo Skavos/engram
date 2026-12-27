@@ -2,7 +2,7 @@
  * Glue between Dexie and src/core: what is today's plan, what goes into a sprint.
  * No React in here.
  */
-import { CURVE_DAYS, forgettingCurves, roundCurves, type Curve } from '../core/curves';
+import { CURVE_DAYS, forgettingCurves, type Curve } from '../core/curves';
 import { Rating, State } from '../core/scheduler';
 import { addDays, calendarDaysBetween, learningDayKey, learningDayStart } from '../core/time';
 import { examGain, examTarget, isFinalSprint } from '../core/priority';
@@ -46,6 +46,7 @@ import { topicKey } from '../core/topics';
 import { db, type DraftCard } from '../db/db';
 import { getSettings, logsSince, recentDurations, todayLogs } from '../db/repo';
 import { CHECKED_ROUND, openChecked, restingIds, type CheckedCard } from '../core/checking';
+import { comingMinutes, settleMinutes } from './amount';
 import { checkedToday } from './checked';
 import type { ForecastJob } from './forecast.worker';
 import { roundStart } from './round';
@@ -161,7 +162,8 @@ function checkedFirst(ctx: DayContext, deck: Deck, max: number): Card[] {
 
 const without = (cards: Card[], taken: Card[]) => (taken.length ? cards.filter((c) => !taken.includes(c)) : cards);
 
-export function goalQueue(ctx: DayContext, deck: Deck, max?: number): { cards: Card[]; mode: QueueMode } {
+/** `whole`: nothing was cut off, these are all cards the deck has for today. */
+export function goalQueue(ctx: DayContext, deck: Deck, max?: number): { cards: Card[]; mode: QueueMode; whole: boolean } {
   // The goal is served in blocks of real minutes; the block ends by time (Sprint),
   // so keep more cards at hand than the minutes are likely to need.
   const limit = ctx.timeLeftMs === 0 ? 0 : (max ?? cardsForBudget(goalBudget(ctx), ctx.cpm));
@@ -179,7 +181,7 @@ export function goalQueue(ctx: DayContext, deck: Deck, max?: number): { cards: C
     newAllowed: Math.max(0, ctx.newAllowed - first.filter((c) => isNew(c.fsrs)).length),
     dailyTarget: ctx.goal,
   });
-  return { cards: first.length ? layoutSession([...first, ...cards], ctx.now, { warmup: true }) : cards, mode };
+  return { cards: first.length ? layoutSession([...first, ...cards], ctx.now, { warmup: true }) : cards, mode, whole: first.length + cards.length < limit };
 }
 
 /** Today's recommendation: what is done, what is left of it, and what came on top. */
@@ -199,22 +201,59 @@ export interface DayGoal {
   byDeck: Record<string, number>;
 }
 
-/** Round after round, the way they are offered, until the time is used up. */
+/** The first answer to each card of the day. */
+function firstAnswers(logs: readonly ReviewLogEntry[]): Map<string, ReviewLogEntry> {
+  const first = new Map<string, ReviewLogEntry>();
+  for (const l of [...logs].sort((a, b) => a.review.getTime() - b.review.getTime())) if (l.rating !== Rating.Manual && !first.has(l.cardId)) first.set(l.cardId, l);
+  return first;
+}
+
+/**
+ * Minutes each deck still has of its share of the day, as it stood before the first answer (null then).
+ * Shared out anew after every round, the decks would take turns in ever smaller pieces.
+ */
+function sharesLeft(ctx: DayContext): Record<string, number> | null {
+  if (ctx.logsToday.length === 0 || ctx.decks.length < 2) return null;
+  const first = firstAnswers(ctx.logsToday);
+  const { byDeck } = dayGoal({
+    ...ctx,
+    cards: ctx.cards.map((c) => (first.has(c.id) ? { ...c, fsrs: { ...memoryBefore(c.fsrs, first.get(c.id)!), due: ctx.now } } : c)),
+    logsToday: [],
+    activeMsToday: 0,
+    timeLeftMs: goalTimeLeft(ctx.settings.dailyMinutes, 0),
+    newAllowed: newCardsPerDay(ctx.goal),
+    reentry: false,
+    goodToday: new Set(),
+  });
+  const done = (id: string) => activeTime(ctx.logsToday.filter((l) => l.deckId === id).map((l) => l.durationMs), ctx.cpm) / 60_000;
+  return Object.fromEntries(Object.entries(byDeck).map(([id, minutes]) => [id, Math.max(0, minutes - done(id))]));
+}
+
+/** About as many cards as fit into what is left of today's time. */
+const cardsInTime = (ctx: DayContext) => (ctx.timeLeftMs === 0 ? 0 : Math.max(1, Math.round((ctx.timeLeftMs / 60_000) * ctx.cpm)));
+
+/** Five minutes after five minutes, for the deck where they bring most, until the time is used up. */
 function dayGoal(ctx: DayContext): DayGoal {
-  const full = ctx.timeLeftMs === 0 ? 0 : Math.max(1, Math.round((ctx.timeLeftMs / 60_000) * ctx.cpm));
+  const full = cardsInTime(ctx);
   const size = sprintSize(ctx.cpm, goalBudget(ctx));
   let { newAllowed } = ctx;
   let cards = 0;
   let fresh = 0;
+  let shares = full ? sharesLeft(ctx) : null;
   const open = full ? ctx.decks.map((deck) => ({ deck, cards: goalQueue(ctx, deck, full).cards, taken: 0 })) : [];
   while (cards < full) {
-    const remaining = Math.min(size, full - cards);
+    const room = (o: (typeof open)[number]) => Math.min(size, full - cards, shares ? Math.round((shares[o.deck.id] ?? 0) * ctx.cpm) - o.taken : full);
     const next = open
-      .map((o) => ({ ...o, from: o, cards: o.cards.slice(0, remaining) }))
+      .map((o) => ({ ...o, from: o, cards: o.cards.slice(0, Math.max(0, room(o))) }))
       .filter((o) => o.cards.length > 0)
       .sort(byBenefit(ctx))[0];
-    if (!next) break;
-    next.from.cards = next.from.cards.slice(remaining);
+    if (!next) {
+      if (!shares) break;
+      // A deck held less than its share: the time goes to the others.
+      shares = null;
+      continue;
+    }
+    next.from.cards = next.from.cards.slice(next.cards.length);
     const exam = deckExam(next.deck, ctx.now);
     for (const c of next.cards) {
       if (cards >= full) break;
@@ -229,7 +268,7 @@ function dayGoal(ctx: DayContext): DayGoal {
     }
   }
   const leftMinutes = cards === 0 ? 0 : cards >= full ? shownMinutes(ctx.timeLeftMs) : estimateMinutes(cards, ctx.cpm);
-  const shares = shareMinutes(leftMinutes, open.map((o) => o.taken));
+  const minutes = shareMinutes(leftMinutes, open.map((o) => o.taken));
   const extraMs = ctx.activeMsToday - clampDailyMinutes(ctx.settings.dailyMinutes) * 60_000;
   return {
     reached: cards === 0,
@@ -239,7 +278,7 @@ function dayGoal(ctx: DayContext): DayGoal {
     fresh,
     // A round that ran over by a missed card or two is no extra learning.
     extraMinutes: extraMs >= 3 * 60_000 ? shownMinutes(extraMs) : 0,
-    byDeck: Object.fromEntries(open.map((o, i) => [o.deck.id, shares[i]!])),
+    byDeck: Object.fromEntries(open.map((o, i) => [o.deck.id, minutes[i]!])),
   };
 }
 
@@ -289,7 +328,7 @@ export function sessionQueue(
   deck: Deck,
   kind: SessionKind,
   topic?: string,
-): { cards: Card[]; mode: QueueMode } {
+): { cards: Card[]; mode: QueueMode; whole?: boolean } {
   if (kind === 'goal') return goalQueue(ctx, deck);
   if (kind === 'all') return { cards: fullRound(ctx, deck, topic).cards, mode: 'normal' };
   if (kind === 'fresh') return { cards: checkedQueue(ctx, deck), mode: 'normal' };
@@ -372,7 +411,7 @@ export async function deckRound(deckId: string, now = new Date(), topic?: string
   const active = (cards: Card[]) => cards.filter((c) => !c.suspended).length;
   const all = active(inTopic(availableCards(ctx, deck), topic));
   return {
-    next: goalOption(ctx, deck) ?? extraOption(ctx, deck),
+    next: goalOption(ctx, deck, dayGoal(ctx).byDeck) ?? extraOption(ctx, deck),
     round: open ?? (all ? { count: all, minutes: estimateMinutes(all, ctx.cpm), started: false } : null),
     resting: active(inTopic(cardsOf(ctx, deckId), topic)) - all,
   };
@@ -398,9 +437,34 @@ export interface PlanOption {
   cards: Card[];
 }
 
-function goalOption(ctx: DayContext, deck: Deck): PlanOption | null {
+function goalOption(ctx: DayContext, deck: Deck, byDeck: DayGoal['byDeck']): PlanOption | null {
   const { cards } = goalQueue(ctx, deck);
-  return cards.length ? { deck, kind: 'goal', cards, count: cards.length, minutes: goalBlockMinutes(ctx, cards.length) } : null;
+  return cards.length ? { deck, kind: 'goal', cards, count: cards.length, minutes: roundMinutes(ctx, deck, cards.length, byDeck) } : null;
+}
+
+/**
+ * How long a round of the daily goal lasts: all that today's plan holds for the deck, in one go. Only the
+ * first one after a pause, and a deck that is not planned today, take a block of five minutes.
+ */
+function roundMinutes(ctx: DayContext, deck: Deck, cards: number, byDeck: DayGoal['byDeck']): number {
+  return (!ctx.reentry && byDeck[deck.id]) || goalBlockMinutes(ctx, cards);
+}
+
+/** The time of a goal round in ms; 0 if the plan holds nothing for this deck. */
+export function roundTime(ctx: DayContext, deck: Deck): number {
+  const { cards } = goalQueue(ctx, deck);
+  if (cards.length === 0) return 0;
+  const { byDeck, leftMinutes } = dayGoal(ctx);
+  // Alone it takes exactly the time that is left, not the rounded minutes.
+  return !ctx.reentry && byDeck[deck.id] === leftMinutes ? Math.max(ctx.timeLeftMs, 60_000) : roundMinutes(ctx, deck, cards.length, byDeck) * 60_000;
+}
+
+/**
+ * Time is up for this deck, estimated with one answer per card: more if everything planned for today
+ * still fits, so that a deck is finished in one go, or if no other deck comes first.
+ */
+export function moreRoundTime(ctx: DayContext, deck: Deck): number {
+  return dayGoal(ctx).cards < cardsInTime(ctx) || nextOf(ctx)?.deck.id === deck.id ? roundTime(ctx, deck) : 0;
 }
 
 function extraOption(ctx: DayContext, deck: Deck): PlanOption | null {
@@ -434,6 +498,13 @@ function byBenefit(ctx: DayContext): (a: { deck: Deck; cards: Card[] }, b: { dec
   return (a, b) => turn(a.deck) - turn(b.deck) || gain(b) - gain(a);
 }
 
+/** First the decks today's plan is made of. */
+function byPlan(ctx: DayContext, byDeck: DayGoal['byDeck']): ReturnType<typeof byBenefit> {
+  const planned = (deck: Deck) => Number((byDeck[deck.id] ?? 0) > 0);
+  const benefit = byBenefit(ctx);
+  return (a, b) => planned(b.deck) - planned(a.deck) || benefit(a, b);
+}
+
 /** What the front card of the box shows about its deck. */
 export interface DeckOutlook {
   curves: Curve[];
@@ -452,12 +523,6 @@ export function deckOutlook(deck: Deck, cards: Card[], now: Date): DeckOutlook {
     hasExam: !!exam,
     secured: securedCount(cards, now),
   };
-}
-
-/** The curves of the cards of one round, before and after it. */
-export function roundOutlook(deck: Deck, before: ReadonlyMap<string, Card>, after: Card[], forgotten: ReadonlySet<string>, now: Date) {
-  const exam = deckExam(deck, now);
-  return { ...roundCurves(before, after, forgotten, now, exam && exam > now ? exam : undefined), end: deckOutlook(deck, [], now).end };
 }
 
 export interface DecksToday {
@@ -518,15 +583,16 @@ export interface DashboardPlan {
   studyCue?: string;
   studyCueElse?: string;
   decks: Deck[];
-  dailyMinutes: number;
 }
 
 export async function loadDashboard(now = new Date()): Promise<DashboardPlan> {
+  await settleMinutes(now);
   const ctx = await loadDayContext(now);
   const [week, drafts] = await Promise.all([weekOf(ctx), db.drafts.toArray()]);
   const pileDecks = [...new Set(drafts.map((d) => d.deckId))].flatMap((id) => ctx.decks.find((d) => d.id === id)?.name ?? []);
 
-  const goalOptions = ctx.decks.flatMap((deck) => goalOption(ctx, deck) ?? []);
+  const goal = dayGoal(ctx);
+  const goalOptions = ctx.decks.flatMap((deck) => goalOption(ctx, deck, goal.byDeck) ?? []);
   const goalReached = ctx.timeLeftMs === 0 || goalOptions.length === 0;
   const useful = goalReached ? ctx.decks.flatMap((deck) => extraOption(ctx, deck) ?? []) : goalOptions;
   // Right before the exam the deck stays here even if every card should be safe: the learner decides.
@@ -541,7 +607,7 @@ export async function loadDashboard(now = new Date()): Promise<DashboardPlan> {
       return o.kind === 'all' ? { ...o, count: round?.count ?? 0, minutes: round?.minutes ?? 0, round } : { ...o, round };
     })
     .filter((o) => o.count > 0)
-    .sort(byBenefit(ctx));
+    .sort(byPlan(ctx, goal.byDeck));
 
   const oldestCard = ctx.cards.reduce<Date | undefined>(
     (min, c) => (!min || c.createdAt < min ? c.createdAt : min),
@@ -553,7 +619,7 @@ export async function loadDashboard(now = new Date()): Promise<DashboardPlan> {
 
   return {
     hasCards: ctx.cards.length > 0,
-    goal: dayGoal(ctx),
+    goal,
     // Nothing on offer only because cards wait to be checked is not „geschafft“.
     goalReached: goalReached && (ctx.timeLeftMs === 0 || ctx.resting.size === 0 || options.length > 0),
     reentry: ctx.reentry && !goalReached,
@@ -568,7 +634,6 @@ export async function loadDashboard(now = new Date()): Promise<DashboardPlan> {
     studyCue: ctx.settings.studyCue,
     studyCueElse: ctx.settings.studyCueElse,
     decks: ctx.decks,
-    dailyMinutes: ctx.settings.dailyMinutes,
   };
 }
 
@@ -590,7 +655,7 @@ export function deckMetric(deck: Deck, cards: Card[], now: Date): RetentionMetri
   };
 }
 
-/** What a whole day did for one deck: its value and curves from before the first answer to now. */
+/** What a whole day did for one deck: its value from before the first answer to now. */
 export interface DeckDay {
   /** Today's plan still holds something for this deck. */
   open: boolean;
@@ -598,7 +663,8 @@ export interface DeckDay {
   minutes: number;
   before: RetentionMetric;
   after: RetentionMetric;
-  curves: ReturnType<typeof roundOutlook>;
+  /** Of the cards learned today. */
+  outlook: DeckOutlook;
   /** Cards that were not new, and which of them were not known at some point today. */
   repeated: number;
   forgottenIds: string[];
@@ -610,11 +676,8 @@ export interface DeckDay {
  */
 export async function deckDay(deck: Deck, now = new Date()): Promise<DeckDay> {
   const ctx = await loadDayContext(now);
-  const logs = ctx.logsToday
-    .filter((l) => l.deckId === deck.id && l.rating !== Rating.Manual)
-    .sort((a, b) => a.review.getTime() - b.review.getTime());
-  const first = new Map<string, ReviewLogEntry>();
-  for (const l of logs) if (!first.has(l.cardId)) first.set(l.cardId, l);
+  const logs = ctx.logsToday.filter((l) => l.deckId === deck.id && l.rating !== Rating.Manual);
+  const first = firstAnswers(logs);
   const missed = new Set(logs.filter((l) => l.rating === Rating.Again).map((l) => l.cardId));
   const repeated = [...first.values()].filter((l) => l.state !== State.New).map((l) => l.cardId);
   const forgottenIds = repeated.filter((id) => missed.has(id));
@@ -626,7 +689,7 @@ export async function deckDay(deck: Deck, now = new Date()): Promise<DeckDay> {
     minutes: shownMinutes(activeTime(logs.map((l) => l.durationMs), ctx.cpm)),
     before: deckMetric(deck, [...start.values()], now),
     after: deckMetric(deck, cards, now),
-    curves: roundOutlook(deck, start, cards.filter((c) => first.has(c.id)), new Set(forgottenIds), now),
+    outlook: deckOutlook(deck, cards.filter((c) => first.has(c.id)), now),
     repeated: repeated.length,
     forgottenIds,
   };
@@ -635,13 +698,17 @@ export async function deckDay(deck: Deck, now = new Date()): Promise<DeckDay> {
 /** Tomorrow's recommendation, worked out the same way as today's. */
 export async function tomorrowPreview(now = new Date()): Promise<DayGoal> {
   const ctx = await loadDayContext(now);
+  const dailyMinutes = comingMinutes(ctx.settings, now);
+  const goal = dailyGoal(dailyMinutes, ctx.cpm);
   return dayGoal({
     ...ctx,
     now: addDays(learningDayStart(now), 1),
     logsToday: [],
     activeMsToday: 0,
-    timeLeftMs: goalTimeLeft(ctx.settings.dailyMinutes, 0),
-    newAllowed: newCardsPerDay(ctx.goal),
+    settings: { ...ctx.settings, dailyMinutes },
+    goal,
+    timeLeftMs: goalTimeLeft(dailyMinutes, 0),
+    newAllowed: newCardsPerDay(goal),
     reentry: false,
     goodToday: new Set(),
     checked: [],
@@ -659,7 +726,8 @@ export async function nextGoalBlock(now = new Date()): Promise<PlanOption | null
 }
 
 function nextOf(ctx: DayContext): PlanOption | null {
-  return ctx.decks.flatMap((deck) => goalOption(ctx, deck) ?? []).sort(byBenefit(ctx))[0] ?? null;
+  const { byDeck } = dayGoal(ctx);
+  return ctx.decks.flatMap((deck) => goalOption(ctx, deck, byDeck) ?? []).sort(byPlan(ctx, byDeck))[0] ?? null;
 }
 
 let forecastCache: { key: string; value: Forecast | null } | null = null;
@@ -733,7 +801,7 @@ export interface TimeAdvice extends Advice {
   usual: number | null;
 }
 
-/** The minutes a day to recommend for the coming exams (core/advice). It never changes the goal by itself. */
+/** The minutes a day that are needed for the coming exams (core/advice). */
 export async function timeAdvice(ctx: DayContext, signal?: AbortSignal): Promise<TimeAdvice | null> {
   const chosen = clampDailyMinutes(ctx.settings.dailyMinutes);
   const options = [...new Set([chosen, ...Array.from({ length: (DAILY_MINUTES_MAX - DAILY_MINUTES_MIN) / 5 + 1 }, (_, i) => DAILY_MINUTES_MIN + i * 5)])];

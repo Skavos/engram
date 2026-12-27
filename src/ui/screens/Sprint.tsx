@@ -6,18 +6,17 @@ import {
   isFinished,
   recordAnswer,
   resumeSession,
-  roundProgress,
   skipCurrent,
-  wrapUp,
   type SessionKind,
   type SessionState,
 } from '../../core/session';
 import { cardTime, shownMinutes } from '../../core/goal';
 import { learningDayKey } from '../../core/time';
-import type { Card, Deck } from '../../core/types';
+import type { Card } from '../../core/types';
 import { recordPractice, recordReview, setSuspended, uid } from '../../db/repo';
 import { toneOf, type Tone } from '../../core/tones';
-import { deckDay, fullRound, goalBudget, loadDayContext, sessionQueue } from '../plan';
+import { deckDay, fullRound, goalBudget, loadDayContext, roundTime, sessionQueue } from '../plan';
+import { goalOn, restMs, withProgress, type RoundTime } from '../goalRound';
 import { pausedRound, pauseRound, setRest } from '../paused';
 import { navigate } from '../router';
 import { beginRound } from '../round';
@@ -31,27 +30,14 @@ import { CardAnswer, CardPrompt, revealsInPlace, successesOf } from '../componen
 import { IndexCard, NameTab } from '../components/IndexCard';
 import { Disclosure, GradeButton, Menu, PrimaryButton, QuietButton, UndoButton } from '../components/ui';
 
-/** §5: „Antwort zeigen“ becomes fully active after ~1.5 s. */
-const REVEAL_DELAY_MS = 1500;
+/** §5: long enough that nobody opens a card before having seen the question, too short to wait for. */
+const REVEAL_DELAY_MS = 700;
 /** The grades stand where „Antwort zeigen“ was: a second tap of the same finger must not answer the card unread. */
 const GRADE_DELAY_MS = 400;
 
-interface Loaded {
-  deck: Deck;
-  cards: Map<string, Card>;
-  session: SessionState;
-  cpm: number;
+/** `reentry`: gentle start after a pause, the end screen welcomes the return. */
+interface Loaded extends RoundTime {
   fineGrades: boolean;
-  /** Goal blocks end by real minutes; extra rounds by their 10 cards. */
-  budgetMs: number | null;
-  /** Learning time so far (visible time per card, capped). */
-  activeMs: number;
-  /** „Alle durchgehen“: cards of the round done before a break. */
-  earlier: number;
-  /** 0–1, never steps back. */
-  progress: number;
-  /** Gentle re-entry after a pause – the end screen welcomes the return. */
-  reentry: boolean;
   /** Steps of this round that can be taken back, the last one at the end. */
   past: Step<Loaded>[];
   /** The card whose answer was just taken back: open again, so it can be answered at once. */
@@ -76,20 +62,6 @@ function useVisibleClock(startMs: number): () => number {
     return () => document.removeEventListener('visibilitychange', onChange);
   }, []);
   return useCallback(() => acc.current + (since.current !== null ? performance.now() - since.current : 0), []);
-}
-
-/** Moves only with an answer, never by itself: a running clock would push. */
-function withProgress(s: Loaded): Loaded {
-  const time = s.budgetMs === null ? 0 : s.activeMs / s.budgetMs;
-  return { ...s, progress: Math.max(s.progress, roundProgress(s.session, { earlier: s.earlier, time })) };
-}
-
-/** Minutes for what is still open in a round: its time, or less if fewer cards are left. */
-function restMinutes(s: Loaded): number {
-  const cardsMs = ((s.session.queue.length - s.session.position) * 60_000) / s.cpm;
-  const timeMs = s.budgetMs === null ? Infinity : s.budgetMs - s.activeMs;
-  // Time already up: only missed cards are left.
-  return shownMinutes(timeMs > 0 ? Math.min(timeMs, cardsMs) : cardsMs);
 }
 
 /** Moves the page so that the answer is in view above the buttons – no further than needed, its first line stays below `top`. */
@@ -137,7 +109,7 @@ export function Sprint({ deckId, kind, topic }: { deckId: string; kind: SessionK
     const next = currentCardId(session);
     setRest(
       next
-        ? { route: { name: 'sprint', deckId, kind, topic }, round: { ...s, session }, card: { id: next, revealed: false, ms: 0 }, minutes: restMinutes(s), day: learningDayKey(now) }
+        ? { route: { name: 'sprint', deckId, kind, topic }, round: { ...s, session }, card: { id: next, revealed: false, ms: 0 }, minutes: shownMinutes(restMs(s)), day: learningDayKey(now) }
         : null,
     );
     // Between two rounds nothing is weighed up; the day is, once its plan holds nothing more for this deck.
@@ -185,7 +157,7 @@ export function Sprint({ deckId, kind, topic }: { deckId: string; kind: SessionK
           ctx = { ...ctx, now: new Date() };
         } else earlier = round.done;
       }
-      const { cards, mode } = sessionQueue(ctx, deck, kind, topic);
+      const { cards, mode, whole = true } = sessionQueue(ctx, deck, kind, topic);
       if (cards.length === 0) return alive && setState('empty');
       const deckCards = ctx.cards.filter((c) => c.deckId === deck.id);
       if (!alive) return;
@@ -195,8 +167,10 @@ export function Sprint({ deckId, kind, topic }: { deckId: string; kind: SessionK
         session: createSession(uid(), deck.id, kind, cards.map((c) => c.id)),
         cpm: ctx.cpm,
         fineGrades: !!ctx.settings.fineGrades,
-        budgetMs: kind === 'goal' ? goalBudget(ctx) : null,
+        budgetMs: kind === 'goal' ? roundTime(ctx, deck) : null,
         activeMs: 0,
+        replanMs: goalBudget(ctx),
+        whole,
         earlier,
         progress: 0,
         reentry: mode === 'reentry',
@@ -247,13 +221,10 @@ export function Sprint({ deckId, kind, topic }: { deckId: string; kind: SessionK
         if (checked.length > 0) saveChecked(withAnswer(checked, card.id, grade), now);
         s.cards.set(updated.id, updated);
         const activeMs = s.activeMs + cardTime(durationMs, s.cpm);
-        let session = recordAnswer(s.session, card.id, grade);
-        // Time is up: only the missed cards still come back, until each was known once.
-        if (s.budgetMs !== null && activeMs >= s.budgetMs) session = wrapUp(session);
-        const next = withProgress({ ...s, session, activeMs, past: [...s.past, step], reopened: undefined });
-        if (isFinished(session)) await finish(next, session);
+        const next = withProgress(await goalOn({ ...s, session: recordAnswer(s.session, card.id, grade), activeMs, past: [...s.past, step], reopened: undefined }));
+        if (isFinished(next.session)) await finish(next, next.session);
         else setState(next);
-        return !isFinished(session);
+        return !isFinished(next.session);
       }}
       resumed={
         s.reopened?.id === card.id
@@ -281,9 +252,8 @@ export function Sprint({ deckId, kind, topic }: { deckId: string; kind: SessionK
         const step = await stepOf({ round: s, card, sessionId: s.session.id, ms: 0, suspended: true, checked: [] });
         await setSuspended(card.id, true);
         s.cards.set(card.id, { ...card, suspended: true });
-        const session = skipCurrent(s.session);
-        const next = withProgress({ ...s, session, past: [...s.past, step], reopened: undefined });
-        if (isFinished(session)) await finish(next, session);
+        const next = withProgress(await goalOn({ ...s, session: skipCurrent(s.session), past: [...s.past, step], reopened: undefined }));
+        if (isFinished(next.session)) await finish(next, next.session);
         else setState(next);
       }}
       onQuit={() => (s.session.answers.length > 0 ? void finish(s, s.session) : navigate({ name: 'home' }, { replace: true }))}
@@ -380,7 +350,7 @@ function CardView({
       busy.current = true;
       const leave = leaving(sheet.current!, footer.current!);
       try {
-        if (await onRate(grade, visibleMs())) leave(grade === GRADES.again ? 'down' : 'up');
+        if (await onRate(grade, visibleMs())) leave('up');
       } finally {
         busy.current = false;
       }

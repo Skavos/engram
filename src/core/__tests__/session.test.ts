@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Rating, type Grade } from 'ts-fsrs';
-import { createSession, currentCardId, isFinished, layoutSession, MAX_SEEN, MIX_GROUP, mixNearby, recordAnswer, RELEARN_GAP, resumeSession, roundProgress, skipCurrent, wrapUp, type SessionState } from '../session';
+import { carryOn, createSession, currentCardId, isFinished, layoutSession, MAX_SEEN, MIX_GROUP, mixNearby, recordAnswer, RELEARN_GAP, resumeSession, roundProgress, skipCurrent, wrapUp, type SessionState } from '../session';
 import { retrievability } from '../scheduler';
 import type { SchedCard } from '../types';
 import { newCard, reviewCard, T0 } from './helpers';
@@ -157,17 +157,31 @@ describe('roundProgress', () => {
   });
   it('goes on where the round was left', () => {
     let s = createSession('s', 'd', 'all', ids(60));
-    expect(roundProgress(s, { earlier: 40 })).toBeCloseTo(0.4);
+    expect(roundProgress(s, 40)).toBeCloseTo(0.4);
     s = recordAnswer(s, 'c0', Rating.Good);
-    expect(roundProgress(s, { earlier: 40 })).toBeCloseTo(0.41);
+    expect(roundProgress(s, 40)).toBeCloseTo(0.41);
   });
-  it('a block of minutes counts the time used, or the cards if they run out first', () => {
-    let s = createSession('s', 'd', 'goal', ids(40));
-    s = recordAnswer(s, 'c0', Rating.Again);
-    expect(roundProgress(s, { time: 0.5 })).toBe(0.5);
-    expect(roundProgress(s, { time: 0.01 })).toBeCloseTo(1 / 41);
-    // Time is up, the missed card comes back: not full yet.
-    expect(roundProgress(wrapUp(recordAnswer(s, 'c1', Rating.Good)), { time: 1.1 })).toBeCloseTo(2 / 3);
+});
+
+describe('carryOn (the rest of a round, planned afresh)', () => {
+  it('replaces what is to come, keeps the missed ones where they were and offers nothing twice', () => {
+    let s = createSession('s', 'd', 'goal', ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i']);
+    s = recordAnswer(s, 'a', Rating.Again);
+    s = recordAnswer(s, 'b', Rating.Good);
+    const wait = s.queue.indexOf('a', s.position) - s.position;
+    const next = carryOn(s, ['x', 'c', 'a', 'y', 'z', 'v', 'w']);
+    expect(next.queue.slice(0, next.position)).toEqual(s.queue.slice(0, s.position));
+    expect(next.queue.slice(next.position).filter((id) => id !== 'a')).toEqual(['x', 'c', 'y', 'z', 'v', 'w']);
+    expect(next.queue.indexOf('a', next.position) - next.position).toBe(wait);
+  });
+  it('with nothing more planned only the missed ones are left, or it is finished', () => {
+    let s = createSession('s', 'd', 'goal', ['a', 'b', 'c']);
+    s = recordAnswer(s, 'a', Rating.Again);
+    s = recordAnswer(s, 'b', Rating.Good);
+    expect(carryOn(s, []).queue.slice(s.position)).toEqual(['a']);
+    let known = createSession('s', 'd', 'goal', ['a', 'b']);
+    known = recordAnswer(known, 'a', Rating.Good);
+    expect(isFinished(carryOn(known, []))).toBe(true);
   });
 });
 

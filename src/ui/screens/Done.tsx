@@ -9,7 +9,8 @@ import { pauseRound, restOfRound, setRest } from '../paused';
 import { blend, navigate } from '../router';
 import { closedToday, noteClosed } from '../closedDay';
 import { getLastSummary } from '../sessionStore';
-import { CurveAxis, Curves, RISE_MS } from '../components/Curves';
+import { lookAtTomorrow } from '../tip';
+import { CurveAxis, Curves } from '../components/Curves';
 import { DayGoal } from '../components/DayGoal';
 import { CloseBox } from '../components/CloseBox';
 import { CardList } from '../components/TopicList';
@@ -39,7 +40,11 @@ export function Done() {
   const draftsLeft = useLiveQuery(() => db.drafts.count()) ?? 0;
 
   useEffect(() => {
-    void tomorrowPreview().then(setTomorrow);
+    // Whoever started right away has not had the minutes for tomorrow worked out yet.
+    void lookAtTomorrow()
+      .catch((e: unknown) => console.error(e))
+      .then(() => tomorrowPreview())
+      .then(setTomorrow);
     void weekNow().then(setWeek);
     void todaysGoal().then(setGoal);
     if (summary?.kind === 'fresh')
@@ -61,9 +66,7 @@ export function Done() {
   /** Once the deck is through with today's plan. Between two rounds only what is left counts. */
   const day = summary.day;
   const { answered, minutes } = day && summary.kind === 'goal' ? day : summary;
-  // What was achieved is big; a value that did not rise stands there just as well, but does not shout.
   const [before, after] = [day?.before.value ?? null, day?.after.value ?? null];
-  const rose = after !== null && (before === null || Math.round(after * 100) >= Math.round(before * 100));
 
   const reopen = async () => {
     const e = getEnding();
@@ -93,8 +96,7 @@ export function Done() {
     noteClosed();
     blend(() => setClosing(true));
   };
-  // One after the other: the lines rise, then the day fills by this round, then the week.
-  const fills = day && day.curves.after.length > 0 ? RISE_MS : 200;
+  // What fills up is the learning done, never how well it went: nothing here may reward „Gewusst“.
 
   const moreCards = async () => {
     const ctx = await loadDayContext();
@@ -132,25 +134,26 @@ export function Done() {
                   .filter(Boolean)
                   .map((x) => `, ${x}`)}
               </dt>
-              <dd className={rose ? 'hero' : 'value'}>{pct(after)}</dd>
+              <dd className="hero">{pct(after)}</dd>
             </dl>
           )}
-          {day && day.curves.after.length > 0 && (
+          {day && day.outlook.curves.length > 0 && (
             <>
-              <Curves from={day.curves.before} curves={day.curves.after} className="mt-4 h-28 short:h-20" />
-              <CurveAxis end={day.curves.end} />
+              <Curves curves={day.outlook.curves} className="mt-4 h-28 short:h-20" />
+              <CurveAxis end={day.outlook.end} />
             </>
           )}
         </Slab>
 
         {/* Where to stop: how much of today's recommendation is left. Keeps its place while it loads. */}
-        <div className="mt-6 min-h-20">{goal && <DayGoal className="fade-in" goal={goal} added={{ tone: summary.tone, delay: fills }} />}</div>
+        <div className="mt-6 min-h-20">{goal && <DayGoal className="fade-in" goal={goal} added={{ tone: summary.tone, delay: 200 }} />}</div>
 
         {day && (
           <>
             {/* The deck still open stands on the button below. */}
-            <div className="mt-4 min-h-10">{week && <WeekLine className="fade-in" week={week} delay={fills + 500} today={{ ...week.today, open: undefined }} />}</div>
-            {tomorrow && !nextBlock && <p className="mt-6 text-sm text-muted">{tomorrowLabel(tomorrow)}</p>}
+            <div className="mt-4 min-h-10">{week && <WeekLine className="fade-in" week={week} delay={700} today={{ ...week.today, open: undefined }} />}</div>
+            {/* Its place is kept while it is worked out, so nothing below moves. */}
+            {nextBlock === null && <p className="mt-6 min-h-[2lh] text-sm text-muted">{tomorrow && <span className="fade-in">{tomorrowLabel(tomorrow)}</span>}</p>}
             <AskCue />
             <Forgotten ids={day.forgottenIds} of={day.repeated} deckId={summary.deckId} />
           </>

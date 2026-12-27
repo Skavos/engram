@@ -113,7 +113,7 @@ Recall setzt genau auf die beiden mit hohem Nutzen.
 | **Testing Effect** (Roediger & Karpicke 2006; Karpicke & Blunt 2011) | Abrufen festigt mehr als Wiederlesen oder Concept-Maps | Abruf stärkt die Abrufwege selbst | Frage zuerst, Antwort erst nach Versuch; kein Multiple Choice |
 | **Spacing** (Cepeda et al. 2006, Meta-Analyse; Cepeda et al. 2008) | Verteilt schlägt massiert; optimaler Abstand ≈ 10–20 % des Behaltenszeitraums | Vergessen-und-Wiederabrufen stärkt die Spur | FSRS plant die Abstände; Klausur-Priorität richtet sie auf den Klausurtag aus |
 | **Erwünschte Schwierigkeiten** (Bjork 1994) | Was sich beim Lernen schwerer anfühlt (Abrufen, Spacing, Mischen), hält länger | Anstrengung beim Abruf = stärkeres Lernen | Nicht alles glatt machen; „Noch nicht“ ist normal, nicht Scheitern |
-| **Flüssigkeits-Illusion** (Kornell & Bjork 2008; Koriat) | Lernende halten massiertes Lernen für besser, obwohl gemischtes besser wirkt; Wiedererkennen fühlt sich wie Können an | Vertrautheit ≠ Abrufbarkeit | Antwort nicht zu früh zeigen (1,5-s-Verzögerung); vor dem Aufdecken innerlich festlegen (verdeckter Abruf wirkt wie geschriebener, Smith, Roediger & Karpicke 2013) |
+| **Flüssigkeits-Illusion** (Kornell & Bjork 2008; Koriat) | Lernende halten massiertes Lernen für besser, obwohl gemischtes besser wirkt; Wiedererkennen fühlt sich wie Können an | Vertrautheit ≠ Abrufbarkeit | Antwort nicht aus Versehen zeigen (0,7 s Verzögerung); vor dem Aufdecken innerlich festlegen (verdeckter Abruf wirkt wie geschriebener, Smith, Roediger & Karpicke 2013) |
 | **Interleaving** (Rohrer & Taylor 2007; Kornell & Bjork 2008) | Gemischte Aufgaben > Blöcke, besonders bei ähnlichen Verfahren | Man lernt *zu unterscheiden, welches* Verfahren passt | Nach dem Einführen innerhalb des Decks mischen; MINT-Kartentyp „Methode erkennen“ |
 | **Generation Effect** (Slamecka & Graf 1978) | Selbst Erzeugtes bleibt besser als Gelesenes | Tiefere Verarbeitung | Eigener Satz beim Prüfen |
 | **Selbsterklärung / elaboratives Fragen** (Chi et al. 1989; Dunlosky: mittlerer Nutzen) | „Warum stimmt das?“ verknüpft mit Vorwissen | Mehr Abrufwege | „in eigenen Worten“ / „eigenes Beispiel“ als `explanation` |
@@ -123,7 +123,7 @@ Recall setzt genau auf die beiden mit hohem Nutzen.
 | **Hyperkorrektur** (Butterfield & Metcalfe 2001) | Mit Überzeugung gemachte Fehler werden nach Feedback besonders gut korrigiert | Überraschung erhöht Aufmerksamkeit | Fehler sind wertvoll; keine Scham-Signale |
 | **Pretesting** (Richland, Kornell & Kao 2009) | Sich *vor* dem Lernen an Fragen versuchen hilft, selbst wenn man falsch liegt | Aktiviert Vorwissen, schärft Aufmerksamkeit | Für Recall ungeeignet: das Material kommt erst nach der Vorlesung |
 | **Schlaf & Konsolidierung** (Diekelmann & Born 2010) | Schlaf festigt Gelerntes | Reaktivierung im Schlaf | Abendliche Runden sind sinnvoll; Lerntag beginnt um 4:00 |
-| **Pausen** (Biwer et al. 2023, Smits et al. 2025) | Gemischte Ergebnisse zur Ermüdung, keine optimale Rundendauer belegt | Ein fester Haltepunkt erleichtert die Entscheidung | Nach etwa 5 Min. freiwillig weiterlernen |
+| **Pausen** (Biwer et al. 2023, Smits et al. 2025) | Gemischte Ergebnisse zur Ermüdung, keine optimale Rundendauer belegt | Wann eine Pause hilft, ist verschieden | Kein fester Halt, aufhören geht jederzeit und der Rest wartet |
 | **Handy in Reichweite** (Ward et al. 2017) | Nur die Anwesenheit des Handys senke Kapazität – **Replikationen gemischt** (z. B. Hartmann et al. 2020) | Unsicher | Kein Argument fürs Design; Benachrichtigungen beim Lernen trotzdem meiden |
 | **FSRS** (Ye et al. 2022; Open-Spaced-Repetition-Benchmark) | Sagt das eigene Vergessen genauer voraus als SM-2 (Anki-Standard) | Modelliert Stabilität, Schwierigkeit, Abrufwahrscheinlichkeit pro Karte | ts-fsrs, ab 1000 Bewertungen mit eigenen Parametern |
 
@@ -135,7 +135,7 @@ Mythen. Growth-Mindset-Interventionen wirken im Mittel nur sehr schwach (Sisk et
 
 | Prinzip | Umsetzung in Recall |
 |---|---|
-| Abrufübung, Flüssigkeits-Illusion | Frage bleibt stehen, „Antwort zeigen“ erst nach ≈ 1,5 s voll aktiv |
+| Abrufübung, Flüssigkeits-Illusion | Frage bleibt stehen, „Antwort zeigen“ erst nach 0,7 s voll aktiv |
 | Spacing, Klausurbezug | FSRS mit echter Zeit; Klausur-Priorität nach `gain`; Endspurt |
 | Interleaving | Neue Konzepte erst 3 am Stück, dann gemischt im Fach; „Methode erkennen“ |
 | Worked Examples, Fading | Lösungsweg-Karten, die mit wachsendem Erfolg mehr Schritte verdecken |
@@ -150,7 +150,7 @@ Mythen. Growth-Mindset-Interventionen wirken im Mittel nur sehr schwach (Sisk et
 | Rückkehr belohnen | Start nach einer Pause ohne Rückstandszahl, sichere Karten zuerst, am Ende „Schön, dass du wieder da bist.“ |
 | Temporal Motivation | Abruf am Klausurtag vorher und nachher, Prognose auf der Startseite |
 | Selbstbestimmung (Kompetenz) | Lernbilanz unter Erweitert: tatsächlich gewusst gegenüber dem, was FSRS erwartet hat, Lerntage, Minuten, hakende Karten, ohne Wertung |
-| Pausen | Runden von 5 Min.; der Fortschritt zählt, was geschafft ist, nicht Sekunden |
+| Pausen | Je Fach eine Runde ohne Halt, jederzeit unterbrechbar; der Fortschritt zählt, was geschafft ist, nicht Sekunden |
 | Korrumpierungseffekt, Dark Patterns | Verbote: Punkte, Abzeichen, Konfetti, Schuldtexte, Serien |
 | Minimum Information, Qualität | Kein Direktimport; Prüfen in 10er-Blöcken, drei Stufen Wichtigkeit |
 | Kontrolle und Freiheit | Extra-Runden jederzeit, jede Antwort und jede Prüfung lässt sich zurücknehmen |

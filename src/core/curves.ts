@@ -24,28 +24,6 @@ export function forgettingCurves(cards: readonly CurveCard[], now: Date, end: Da
   return sample(cards, end).map((c) => curveOf(c, end));
 }
 
-/**
- * The curves of the cards of a round, before and after, card by card in the same order. No line before
- * for a card that was new – or that turned out to be forgotten: whatever had been expected of it, it was
- * gone. The round brought it back, so its line comes up from the bottom instead of falling.
- */
-export function roundCurves<C extends CurveCard & Pick<Card, 'id'>>(
-  before: ReadonlyMap<string, CurveCard>,
-  after: readonly C[],
-  forgotten: ReadonlySet<string>,
-  now: Date,
-  end: Date = addDays(now, CURVE_DAYS),
-): { before: Array<Curve | null>; after: Curve[] } {
-  const shown = sample(after, end);
-  return {
-    before: shown.map((c) => {
-      const was = before.get(c.id);
-      return !was || forgotten.has(c.id) || isNew(was.fsrs) || !was.fsrs.last_review ? null : curveOf(was, end);
-    }),
-    after: shown.map((c) => curveOf(c, end)),
-  };
-}
-
 function sample<C extends CurveCard>(cards: readonly C[], end: Date): C[] {
   const learned = cards
     .filter((c) => !c.suspended && !isNew(c.fsrs) && c.fsrs.last_review)

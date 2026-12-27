@@ -5,6 +5,8 @@ import { getSettings, updateSettings } from '../../db/repo';
 import { restoreBackup } from '../../db/backup';
 import { saveBackup } from '../backupFile';
 import { dailyGoal, DAILY_MINUTES_MAX, DAILY_MINUTES_MIN } from '../../core/goal';
+import { followAdvice } from '../../core/advice';
+import { comingMinutes, noteMinutes, setsItself } from '../amount';
 import { Chip, Disclosure, Header, Page, QuietButton, Row, SecondaryButton, Segmented, Slab } from '../components/ui';
 import { calendarDaysBetween } from '../../core/time';
 import { cloudText, cloudWhen } from '../../core/cloud';
@@ -103,6 +105,11 @@ export function Settings({ route }: { route: Route }) {
     setMessage(r.ok ? `Sicherung geladen: ${r.decks} ${r.decks === 1 ? 'Fach' : 'Fächer'}, ${r.cards} ${r.cards === 1 ? 'Karte' : 'Karten'}.` : r.error);
   };
 
+  const itself = setsItself(settings) && minutes === settings.dailyMinutes;
+  const coming = comingMinutes(settings);
+  /** Chosen by hand: from now on the minutes stay as they are. */
+  const keep = () => minutes !== settings.dailyMinutes && void updateSettings({ dailyMinutes: minutes, autoMinutes: false });
+
   const row = (id: string) => ({ open: open === id, onToggle: () => setOpen((o) => (o === id ? null : id)) });
 
   return (
@@ -122,25 +129,28 @@ export function Settings({ route }: { route: Route }) {
           value={minutes}
           aria-valuetext={`${minutes} Minuten`}
           onChange={(e) => setMinutes(Number(e.target.value))}
-          onPointerUp={() => void updateSettings({ dailyMinutes: minutes })}
-          onKeyUp={() => void updateSettings({ dailyMinutes: minutes })}
-          onBlur={() => void updateSettings({ dailyMinutes: minutes })}
+          onPointerUp={keep}
+          onKeyUp={keep}
+          onBlur={keep}
           className="slider mt-3"
         />
         <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <p className="text-sm text-muted">Etwa {dailyGoal(minutes, base.cpm)} Antworten insgesamt</p>
-          {advice && (
-            <Chip
-              className={`fade-in ${minutes === advice.minutes ? '' : '!border-line-strong'}`}
-              active={minutes === advice.minutes}
-              onClick={() => {
-                setMinutes(advice.minutes);
-                void updateSettings({ dailyMinutes: advice.minutes });
-              }}
-            >
-              {advice.minutes} Min. empfohlen
-            </Chip>
-          )}
+          <p className="text-sm text-muted">
+            Etwa {dailyGoal(minutes, base.cpm)} Antworten{coming !== settings.dailyMinutes && `, ab morgen ${coming} Min.`}
+          </p>
+          <Chip
+            className={itself ? '' : '!border-line-strong'}
+            active={itself}
+            onClick={() => {
+              if (itself) return;
+              const needed = followAdvice(minutes, advice?.minutes ?? null);
+              setMinutes(needed);
+              noteMinutes({ ...settings, dailyMinutes: needed }, null);
+              void updateSettings({ dailyMinutes: needed, autoMinutes: true });
+            }}
+          >
+            So viel wie nötig
+          </Chip>
         </div>
         {forecasts && forecasts.length > 0 && (
           <div className="mt-6" aria-live="polite">

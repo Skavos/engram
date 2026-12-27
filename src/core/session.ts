@@ -201,12 +201,10 @@ function withFinalRepeat(s: SessionState): SessionState {
 /**
  * How much of the round is behind, 0–1. Nothing is estimated or dressed up: cards shown out of all that
  * are to come, a missed card's return included – it adds one step, so the line still never stands still
- * or goes back. A block of real minutes may end before its cards do; then the time used counts.
+ * or goes back. `earlier`: cards of this round from before a break.
  */
-export function roundProgress(s: SessionState, { earlier = 0, time = 0 }: { /** Cards of this round from before a break. */ earlier?: number; time?: number } = {}): number {
-  const cards = (earlier + s.position) / Math.max(1, earlier + s.queue.length);
-  // Time is up, but missed cards still come back.
-  return time < 1 ? Math.max(cards, time) : cards;
+export function roundProgress(s: SessionState, earlier = 0): number {
+  return (earlier + s.position) / Math.max(1, earlier + s.queue.length);
 }
 
 /** Skip the current card without rating it (e.g. it was just suspended). */
@@ -243,6 +241,17 @@ export function recordAnswer(s: SessionState, cardId: string, grade: Grade): Ses
     queue = [...s.queue.slice(0, at), cardId, ...s.queue.slice(at)];
   }
   return withFinalRepeat({ ...s, answers, failed, queue, position });
+}
+
+/**
+ * The next minutes of a longer round, planned afresh: what comes next follows from the answers so far.
+ * Missed cards that are still open keep their distance, so they come back as if nothing had happened.
+ */
+export function carryOn(s: SessionState, planned: readonly string[]): SessionState {
+  const open = s.queue.slice(s.position).flatMap((id, i) => (lastGrade(s.answers, id) === Rating.Again ? [{ id, i }] : []));
+  const queue = planned.filter((id) => !open.some((o) => o.id === id));
+  for (const { id, i } of open) queue.splice(Math.min(i, queue.length), 0, id);
+  return { ...s, queue: [...s.queue.slice(0, s.position), ...queue] };
 }
 
 /**

@@ -15,7 +15,7 @@ Was geprüft ist, wie und mit welchem Ergebnis. Grundlage ist [`UX-LEITFADEN.md`
 | Vergrößerte Textabstände bei 320 × 640 (WCAG 1.4.12) | bestanden | |
 | Tippflächen | überall mindestens 44 px | 48 px |
 
-Der eine Treffer von axe ist eine Zeile in einer Kartenliste, die gerade halb unter der Navigation steckt. Beim Scrollen ist sie voll erreichbar: beobachten, nicht umbauen. Der in den ersten 1,5 s gedimmte Knopf „Antwort zeigen“ ist Absicht, sein Text bleibt lesbar (mindestens 4,5:1, Test).
+Der eine Treffer von axe ist eine Zeile in einer Kartenliste, die gerade halb unter der Navigation steckt. Beim Scrollen ist sie voll erreichbar: beobachten, nicht umbauen. Der in den ersten 0,7 s gedimmte Knopf „Antwort zeigen“ ist Absicht, sein Text bleibt lesbar (mindestens 4,5:1, Test).
 
 Gemessen bis zum 23. Dezember 2026. Die Zahlen zum Tempo stammen von vor der Nextcloud-Sicherung.
 
@@ -108,7 +108,11 @@ Ein Thema wurde ohne Grund in höchstens 11 % der Fälle genannt. Erst ab 4 Kart
 | 600 Karten | 40 bis 50 | 50 |
 | 380 Karten, 10 Tage | 50 | 60 |
 
-Wer schneller vergisst als erwartet, bekommt also eher zu wenig empfohlen. Deshalb sagt „Woran hakt es?“ in diesem Fall nie, die Zeit reiche. Beides ist mit FSRS simuliert und nicht an echtem Vergessen geprüft.
+Wer schneller vergisst als erwartet, bekommt also eher zu wenig empfohlen. Deshalb sagt „Woran hakt es?“ in diesem Fall nie, die Zeit reiche, und deshalb rechnet „So viel wie nötig“ inzwischen mit 1 statt 3 Punkten Spielraum und bis 45 Min. Beides ist mit FSRS simuliert und nicht an echtem Vergessen geprüft.
+
+**In einem Zug statt alle 5 Min. eine Pause** (`goalOn`): simuliert mit zwei Fächern über 42 Tage, je 16 Durchläufe, Unterschied im Abruf am Klausurtag in Punkten: −0,3 ± 0,3, +0,1 ± 0,5, −0,2 ± 0,6, +0,6 ± 0,6, +0,3 ± 0,7, +1,2 ± 1,0. Es kostet also nichts und bringt für sich genommen auch nichts; es ist nur einfacher.
+
+**Ganzer Lerntag im Browser** (27. Dezember 2026, beschleunigte Uhr, erfundene Karten): Chromium bei 412 × 892 hell, 360 × 640 dunkel und 200 % Schrift, Firefox 162 am Rechner (500 px breit, schmaler geht es dort nicht). Jedes Fach lief in einem Zug bis „Für heute geschafft.“, dazu abbrechen und weitermachen, neunmal zurücknehmen über eine neue Planung hinweg, Karte in der Runde bearbeiten, Extra-Runde, Kasten schließen. Keine Fehler, nichts läuft seitlich über, die Linie geht nur beim Zurücknehmen zurück. Der Kartenwechsel dauert in Firefox 0,28 s, die nächste Frage liegt nach 35 ms da. **Nicht geprüft:** das echte Handy und Firefox für Android.
 
 ### Welche Reihenfolge, und wie ehrlich muss man bewerten? (27. Dezember 2026)
 
