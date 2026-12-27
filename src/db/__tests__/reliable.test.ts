@@ -7,6 +7,7 @@ import type { Card } from '../../core/types';
 import { deckDay, forecastInput, loadDayContext, deckMetric, nextGoalBlock, loadDashboard, todaysGoal, tomorrowPreview } from '../../ui/plan';
 import { addDays, dayKey } from '../../core/time';
 import { exportBackup, restoreBackup } from '../backup';
+import type { ReviewLogEntry } from '../../core/types';
 import { db } from '../db';
 import { createCard, createDeck, deleteDeck, getSettings, recordReview, updateCard, updateSettings } from '../repo';
 
@@ -57,8 +58,8 @@ it('a clock that was ahead does not block a card', () => {
 });
 
 it('two settings changed at the same time are both kept', async () => {
-  await Promise.all([updateSettings({ fsrsWeights: [1] }), updateSettings({ maxMinutes: 30 }), updateSettings({ studyCue: 'x' })]);
-  expect(await getSettings()).toMatchObject({ fsrsWeights: [1], maxMinutes: 30, studyCue: 'x' });
+  await Promise.all([updateSettings({ fsrsWeights: [1] }), updateSettings({ maxCards: 120 }), updateSettings({ studyCue: 'x' })]);
+  expect(await getSettings()).toMatchObject({ fsrsWeights: [1], maxCards: 120, studyCue: 'x' });
 });
 
 it('a card moved to another deck keeps its history when the old deck goes', async () => {
@@ -94,7 +95,7 @@ describe('backup', () => {
     await recordReview('c', Rating.Good, 's', 1000, at(5, 9));
     await db.drafts.add({ id: 'd', deckId: deck.id, front: 'n', back: 'm', source: { doc: 'd' }, topic: 't', cardType: 'method', steps: undefined, revises: 'c', split: true, keeps: 'c', weight: 2, why: 'w', importedAt: at(5, 9) });
     await db.media.add({ name: 'x.png', type: 'image/png', bytes: new Uint8Array([0, 200, 255]) });
-    await updateSettings({ maxMinutes: 25, fineGrades: true, studyCue: 'Bahn', studyCueAsked: true, geminiApiKey: 'secret' });
+    await updateSettings({ maxCards: 90, maxMinutes: 25, fineGrades: true, studyCue: 'Bahn', studyCueAsked: true, geminiApiKey: 'secret' });
     const all = async () => {
       const [decks, cards, logs, drafts, media] = await Promise.all([db.decks.toArray(), db.cards.toArray(), db.reviewLogs.toArray(), db.drafts.toArray(), db.media.toArray()]);
       const { lastBackupAt: _, geminiApiKey: _key, geminiModel: _model, ...settings } = await getSettings();
@@ -112,15 +113,25 @@ describe('backup', () => {
   it('the old goal of a day does not become the limit, neither on the phone nor from an older backup', async () => {
     await createDeck('Bio', 'theorie');
     await db.settings.put({ key: 'settings', dailyMinutes: 20 } as never);
-    expect((await getSettings()).maxMinutes).toBe(45);
+    expect((await getSettings()).maxCards).toBe(200);
     const json = JSON.parse(await exportBackup()) as { settings: Record<string, unknown> };
     expect(json.settings).toMatchObject({ dailyMinutes: 20 });
-    delete json.settings.maxMinutes;
+    delete json.settings.maxCards;
     expect((await restoreBackup(JSON.stringify(json))).ok).toBe(true);
-    expect((await getSettings()).maxMinutes).toBe(45);
-    await updateSettings({ maxMinutes: 30 });
+    expect((await getSettings()).maxCards).toBe(200);
+    await updateSettings({ maxCards: 80 });
     await restoreBackup(await exportBackup());
-    expect((await getSettings()).maxMinutes).toBe(30);
+    expect((await getSettings()).maxCards).toBe(80);
+  });
+
+  it('a limit once set in minutes counts on as cards, on the phone and from an older backup', async () => {
+    await createDeck('Bio', 'theorie');
+    await db.settings.put({ key: 'settings', dailyMinutes: 20, maxMinutes: 30 } as never);
+    expect((await getSettings()).maxCards).toBe(130);
+    const json = JSON.parse(await exportBackup()) as { settings: Record<string, unknown> };
+    delete json.settings.maxCards;
+    expect((await restoreBackup(JSON.stringify(json))).ok).toBe(true);
+    expect(await getSettings()).toMatchObject({ maxCards: 130, maxMinutes: 30 });
   });
 
   it('is not handed out if it could not be read back', async () => {
@@ -175,7 +186,7 @@ describe('several decks share the minutes', () => {
   };
 
   it('with the same exam date both get their turn on the same day, not one deck all the time', async () => {
-    await updateSettings({ maxMinutes: 15 });
+    await updateSettings({ maxCards: 45 });
     const [a, b] = [await fill('A', 200, 3, days(40), 20), await fill('B', 150, 3, days(40), 20)];
     const turns: string[] = [];
     for (let block = 0; block < 3; block++) {
@@ -213,19 +224,20 @@ describe('several decks share the minutes', () => {
   });
 });
 
-describe('the shared time budget', () => {
-  it('previews the slider value today too, subtracting time spent before sharing what is left', async () => {
+describe('the shared limit of a day', () => {
+  it('previews the slider value today too, subtracting the cards done before sharing what is left', async () => {
     const a = await createDeck('A', 'theorie', '2027-01-05');
     const b = await createDeck('B', 'theorie', '2027-01-08');
     for (const deck of [a, b]) await createCard({ deckId: deck.id, front: 'f', back: 'b', weight: 1 });
-    const ctx = { ...await loadDayContext(at(4, 17)), cpm: 3, activeMsToday: 12 * 60_000 };
-    expect(forecastInput(ctx, a, 10)?.todayRemaining).toBe(0);
-    expect(forecastInput(ctx, a, 20)).toMatchObject({ todayRemaining: 12, msPerAnswer: 20_000 });
-    expect(forecastInput(ctx, b, 20)?.todayRemaining).toBe(12);
-    expect(forecastInput(ctx, a, 30)?.todayRemaining).toBe(27);
+    const done = Array.from({ length: 36 }, (_, i) => ({ cardId: `${i}`, sessionId: 's', rating: Rating.Good }) as unknown as ReviewLogEntry);
+    const ctx = { ...await loadDayContext(at(4, 17)), cpm: 3, logsToday: [...done, ...done] };
+    expect(forecastInput(ctx, a, 30)?.todayRemaining).toBe(0);
+    expect(forecastInput(ctx, a, 60)).toMatchObject({ todayRemaining: 12, msPerAnswer: 20_000 });
+    expect(forecastInput(ctx, b, 60)?.todayRemaining).toBe(12);
+    expect(forecastInput(ctx, a, 90)?.todayRemaining).toBe(27);
   });
 
-  it('compares one round, excluding spare cards from the larger deck', async () => {
+  it('compares pieces of the same size, not the larger deck with the smaller', async () => {
     for (const [name, n, weight] of [['large', 60, 1], ['important', 30, 2]] as const) {
       const d = await createDeck(name, 'theorie', '2027-01-18');
       const card = await createCard({ deckId: d.id, front: 'f', back: 'b', weight }, at(4, 7));
@@ -240,9 +252,9 @@ describe('the shared time budget', () => {
     const d = await createDeck('A', 'theorie');
     const card = await createCard({ deckId: d.id, front: 'f', back: 'b', weight: 1 }, at(4, 7));
     const updated = await recordReview(card.id, Rating.Good, 's', 6000, at(5, 9));
-    expect((await loadDayContext(at(4, 9))).activeMsToday).toBe(0);
+    expect((await loadDayContext(at(4, 9))).logsToday).toHaveLength(0);
     expect((await loadDashboard(at(4, 9))).week.count).toBe(0);
-    expect((await loadDayContext(at(5, 9))).activeMsToday).toBe(6000);
+    expect((await todaysGoal(at(5, 9))).doneCards).toBe(1);
     expect(Number.isFinite(examGain(updated, at(4, 9), at(8, 9)))).toBe(true);
   });
 });
@@ -264,7 +276,7 @@ describe('what a day did for a deck', () => {
     await recordReview(ids[1]!, Rating.Again, 'a', 60_000, at(6, 9, 1));
     await recordReview(ids[1]!, Rating.Good, 'a', 60_000, at(6, 9, 5));
     const mid = await deckDay(deck, at(6, 9, 6));
-    expect(mid).toMatchObject({ open: true, answered: 2, repeated: 2, forgottenIds: [ids[1]] });
+    expect(mid).toMatchObject({ open: true, repeated: 2, forgottenIds: [ids[1]] });
 
     await recordReview(ids[4]!, Rating.Again, 'b', 60_000, at(6, 12));
     const day = await deckDay(deck, at(6, 12, 1));
@@ -272,11 +284,11 @@ describe('what a day did for a deck', () => {
     expect(day.before.value).toBeCloseTo(before, 10);
     expect(day.after.value!).toBeGreaterThan(before);
     // A new card is not forgotten.
-    expect(day).toMatchObject({ answered: 3, repeated: 2, forgottenIds: [ids[1]], minutes: 4 });
+    expect(day).toMatchObject({ repeated: 2, forgottenIds: [ids[1]] });
     expect(day.outlook.curves).toHaveLength(3);
   });
 
-  it('is through with it when the plan holds nothing more, also with minutes left', async () => {
+  it('is through with it when the plan holds nothing more, long before the limit', async () => {
     const deck = await createDeck('Bio', 'theorie', '2027-01-20');
     const card = await createCard({ deckId: deck.id, front: 'f', back: 'b', weight: 1 }, at(1, 9));
     expect((await deckDay(deck, at(6, 9))).open).toBe(true);

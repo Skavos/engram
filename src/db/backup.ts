@@ -1,4 +1,4 @@
-import { DEFAULT_MAX_MINUTES } from '../core/goal';
+import { dailyLimit } from '../core/goal';
 import { TONES } from '../core/tones';
 import { withTones } from './repo';
 import { z } from 'zod';
@@ -112,6 +112,7 @@ const backupSchema = z.object({
   settings: z.object({
     dailyMinutes: z.number(),
     maxMinutes: z.number().optional(),
+    maxCards: z.number().optional(),
     lastActiveAt: optDate,
     lastBackupAt: optDate,
     fsrsWeights: z.array(z.number()).optional(),
@@ -153,6 +154,7 @@ export async function exportBackup(now = new Date()): Promise<string> {
     settings: {
       dailyMinutes: settingsRow?.dailyMinutes ?? 15,
       maxMinutes: settingsRow?.maxMinutes,
+      maxCards: settingsRow?.maxCards,
       lastActiveAt: settingsRow?.lastActiveAt,
       lastBackupAt: now,
       fsrsWeights: settingsRow?.fsrsWeights,
@@ -208,7 +210,7 @@ export async function restoreBackup(json: string): Promise<RestoreResult> {
     await db.cards.bulkAdd(b.cards);
     await db.reviewLogs.bulkAdd(b.reviewLogs);
     await db.drafts.bulkAdd(b.drafts);
-    await db.settings.put({ key: 'settings', ...b.settings, maxMinutes: b.settings.maxMinutes ?? DEFAULT_MAX_MINUTES, geminiApiKey: keepKey, geminiModel: keepModel });
+    await db.settings.put({ key: 'settings', ...b.settings, maxCards: dailyLimit(b.settings), geminiApiKey: keepKey, geminiModel: keepModel });
   });
   configureScheduler(b.settings.fsrsWeights);
   return { ok: true, cards: b.cards.length, decks: b.decks.length };

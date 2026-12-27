@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { enoughLabel, timeLabel, toughLabel, weekLabel, decksToday, doneTitle, forecastLabel, goalDetail, goalTitle, mixLabel, todayTitle } from '../labels';
+import { amountLabel, enoughLabel, goOnLabel, startLabel, tomorrowLabel, toughLabel, weekLabel, decksToday, doneTitle, forecastLabel, goalDetail, goalTitle, mixLabel, todayTitle } from '../labels';
 
 it('names what learning adds, but not if it is next to nothing', () => {
   expect(forecastLabel({ withPlan: 0.951, withoutReview: 0.78 })).toBe('In der Klausur weißt du etwa 95\u00a0%, ohne\u00a0Lernen 78\u00a0%');
@@ -8,21 +8,23 @@ it('names what learning adds, but not if it is next to nothing', () => {
 });
 
 it('says what is recommended, when it is done and what is extra', () => {
-  const g = { reached: false, doneMinutes: 0, leftMinutes: 15, cards: 60, fresh: 8, byDeck: {} };
-  expect([goalTitle(g), goalDetail(g)]).toEqual(['Heute 15 Min.', 'Etwa 60 Karten, davon 8 neu']);
-  expect(goalTitle({ ...g, doneMinutes: 5, leftMinutes: 10 })).toBe('Heute noch 10 Min.');
-  expect(goalDetail({ ...g, cards: 1, fresh: 0 })).toBe('Etwa 1 Karte');
-  const done = { ...g, reached: true, doneMinutes: 15, leftMinutes: 0, cards: 0, fresh: 0 };
-  expect([goalTitle(done), goalDetail(done)]).toEqual(['15 Min. gelernt', null]);
-  expect(goalTitle({ ...done, doneMinutes: 0 })).toBe('Heute ist nichts eingeplant.');
+  const g = { reached: false, doneCards: 0, doneMinutes: 0, cards: 60, fresh: 8, minutes: 15, byDeck: {} };
+  expect([goalTitle(g), goalDetail(g)]).toEqual(['Heute 60\u00a0Karten', 'Etwa 15 Min., 8 neue Karten']);
+  expect(goalTitle({ ...g, doneCards: 5, cards: 55 })).toBe('Heute noch 55\u00a0Karten');
+  expect(goalDetail({ ...g, fresh: 60 })).toBe('Etwa 15 Min., alles neu');
+  expect([goalTitle({ ...g, cards: 1 }), goalDetail({ ...g, cards: 1, minutes: 1, fresh: 0 })]).toEqual(['Heute 1\u00a0Karte', 'Etwa 1 Min.']);
+  const done = { ...g, reached: true, doneCards: 60, doneMinutes: 15, minutes: 0, cards: 0, fresh: 0 };
+  expect([goalTitle(done), goalDetail(done)]).toEqual(['60\u00a0Karten in etwa 15 Min.', null]);
+  expect(goalTitle({ ...done, doneCards: 0, doneMinutes: 0 })).toBe('Heute ist nichts eingeplant.');
+  expect([tomorrowLabel(g), tomorrowLabel(done)]).toEqual(['Morgen etwa 60\u00a0Karten, 8 davon neu', 'Morgen ist nichts dran.']);
   expect(mixLabel({ due: 6, fresh: 0, early: 4 })).toBe('6 fällig, 4 vorgezogen');
 });
 
 it('the start page says in its headline what today asks for', () => {
-  const goal = { reached: false, doneMinutes: 0, leftMinutes: 15, cards: 60, fresh: 8, byDeck: {} };
+  const goal = { reached: false, doneCards: 0, doneMinutes: 0, cards: 60, fresh: 8, minutes: 15, byDeck: {} };
   const p = { hasCards: true, goalReached: false, reentry: false, goal };
-  expect(todayTitle(p)).toBe('Heute 15\u00a0Min.');
-  expect(todayTitle({ ...p, goal: { ...goal, doneMinutes: 5, leftMinutes: 10 } })).toBe('Noch 10\u00a0Min.');
+  expect(todayTitle(p)).toBe('Heute 60\u00a0Karten');
+  expect(todayTitle({ ...p, goal: { ...goal, doneCards: 48, cards: 12 } })).toBe('Noch 12\u00a0Karten');
   expect(todayTitle({ ...p, goalReached: true, goal: { ...goal, reached: true } })).toBe('Heute geschafft.');
   // No number after a pause (§3.5), none if there is nothing to learn.
   expect(todayTitle({ ...p, reentry: true })).toBe('Heute');
@@ -52,13 +54,19 @@ it('the week never exceeds its denominator', () => {
   expect(weekLabel(7)).toBe('7 Tage');
 });
 
-it('says what longer days would add, and also when more is next to nothing', () => {
-  const a = { minutes: 30, recall: 0.862, now: 0.8 };
-  expect(timeLabel(20, a)).toBe('Mit bis zu 30\u00a0Min. am Tag wüsstest du in der Klausur etwa 6 von 100 Karten mehr.');
-  expect(timeLabel(20, { ...a, minutes: 15, recall: 0.78 })).toBe('Bis zu 20\u00a0Min. am Tag reichen, mehr brächte kaum etwas.');
-  expect(timeLabel(20, { ...a, recall: 0.81 })).toContain('reichen');
-  expect(enoughLabel(20, a)).toBe('Empfohlen sind 30\u00a0Min., dann weißt du etwa 86\u00a0%.');
-  expect(enoughLabel(30, a)).toBe('Das reicht, mehr brächte kaum etwas.');
+it('every button that starts or goes on says how many cards follow', () => {
+  expect(startLabel({ kind: 'goal', count: 96 })).toBe('Runde starten (96\u00a0Karten)');
+  expect(startLabel({ kind: 'extra', count: 1 })).toBe('Extra-Runde starten (1\u00a0Karte)');
+  expect([goOnLabel(12), goOnLabel(12, 'Bio')]).toEqual(['Weiter (12\u00a0Karten)', 'Weiter mit Bio (12\u00a0Karten)']);
+});
+
+it('says what more cards a day would add, and also when more is next to nothing', () => {
+  const a = { cards: 200, recall: 0.862, now: 0.8 };
+  expect(amountLabel(100, a)).toBe('Mit bis zu 200\u00a0Karten am Tag wüsstest du in der Klausur etwa 6 von 100 mehr.');
+  expect(amountLabel(100, { ...a, cards: 80, recall: 0.78 })).toBe('Bis zu 100\u00a0Karten am Tag reichen, mehr brächte kaum etwas.');
+  expect(amountLabel(100, { ...a, recall: 0.81 })).toContain('reichen');
+  expect(enoughLabel(100, a)).toBe('Empfohlen sind 200, dann weißt du etwa 86\u00a0%.');
+  expect(enoughLabel(200, a)).toBe('Das reicht, mehr brächte kaum etwas.');
   expect(toughLabel(1, 'Biologie')).toBe('1 Karte in Biologie wird immer wieder vergessen.');
   expect(toughLabel(6, 'Biologie')).toBe('6 Karten in Biologie werden immer wieder vergessen.');
 });

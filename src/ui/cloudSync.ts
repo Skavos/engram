@@ -49,4 +49,5 @@ const subscribe = (f: () => void) => {
   listeners.add(f);
   return () => void listeners.delete(f);
 };
+export const getCloud = (): CloudState => state;
 export const useCloud = (): CloudState => useSyncExternalStore(subscribe, () => state);

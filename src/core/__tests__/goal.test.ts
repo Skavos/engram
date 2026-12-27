@@ -1,28 +1,54 @@
 import { describe, expect, it } from 'vitest';
-import { cardsPerMinute, clampDailyMinutes, dailyGoal, DEFAULT_CARDS_PER_MINUTE, estimateMinutes, newCardsPerDay } from '../goal';
+import { activeTime, BREAK_MS, CARD_TIME_CAP_MS, cardsDone, cardsPerMinute, clampDailyCards, dailyLimit, DEFAULT_CARDS_PER_MINUTE, DEFAULT_MAX_CARDS, estimateMinutes, newCardsPerDay } from '../goal';
 import { weekDecks, weekRhythm } from '../stats';
 import { addDays, dayKey } from '../time';
 import { T0 } from './helpers';
 
-describe('Tagesziel (§3.4)', () => {
-  it('starts with ≈ 8 cards per minute and learns from real answer times', () => {
-    expect(cardsPerMinute([])).toBe(DEFAULT_CARDS_PER_MINUTE);
-    expect(cardsPerMinute(Array(40).fill(12_000))).toBeCloseTo(5, 5);
-    // breaks (> 5 min) do not count
-    expect(cardsPerMinute([...Array(40).fill(10_000), 3_600_000])).toBeCloseTo(6, 5);
+describe('Tagesgrenze in Karten (§3.4)', () => {
+  const answer = (cardId: string, sessionId = 's', durationMs?: number) => ({ cardId, sessionId, durationMs, review: T0 });
+
+  it('counts a card once per round, however often it came back or how long it lay open', () => {
+    expect(cardsDone([answer('a'), answer('b'), answer('a'), answer('a', 's', 3_600_000)])).toBe(2);
+    // Right before an exam cards come again on the same day: that is another card of the day.
+    expect(cardsDone([answer('a', '1'), answer('a', '2')])).toBe(2);
   });
 
   it('without an exam as many new cards a day as in Anki, fewer on short days', () => {
-    expect(newCardsPerDay(dailyGoal(45, 8))).toBe(20);
-    expect(newCardsPerDay(dailyGoal(10, 4))).toBe(8);
-    expect(newCardsPerDay(10)).toBe(5);
+    expect(newCardsPerDay(DEFAULT_MAX_CARDS)).toBe(20);
+    expect(newCardsPerDay(50)).toBe(10);
+    expect(newCardsPerDay(20)).toBe(5);
   });
-  it('derives the goal from maxMinutes (10–60)', () => {
-    expect(clampDailyMinutes(5)).toBe(10);
-    expect(clampDailyMinutes(90)).toBe(60);
-    expect(dailyGoal(10, 8)).toBe(80);
+
+  it('a limit set in minutes before is carried over in proportion', () => {
+    expect(dailyLimit({})).toBe(DEFAULT_MAX_CARDS);
+    expect(dailyLimit({ maxMinutes: 45 })).toBe(DEFAULT_MAX_CARDS);
+    expect(dailyLimit({ maxMinutes: 30 })).toBe(130);
+    expect(dailyLimit({ maxMinutes: 10 })).toBe(40);
+    expect(dailyLimit({ maxMinutes: 30, maxCards: 240 })).toBe(240);
+    expect(clampDailyCards(5)).toBe(20);
+    expect(clampDailyCards(900)).toBe(300);
+  });
+});
+
+describe('Lernzeit, nur für die Auswertung', () => {
+  const pace = (ms: number, n = 40, times = 1) => Array.from({ length: n * times }, (_, i) => ({ cardId: `${i % n}`, sessionId: 's', durationMs: ms, review: T0 }));
+
+  it('learns the pace from real answer times, repeats in the round included', () => {
+    expect(cardsPerMinute([])).toBe(DEFAULT_CARDS_PER_MINUTE);
+    expect(cardsPerMinute(pace(12_000))).toBeCloseTo(5, 5);
+    expect(cardsPerMinute(pace(12_000, 40, 2))).toBeCloseTo(2.5, 5);
+    // All answers from Anki share one session: the same card on another day is another card.
+    expect(cardsPerMinute([...pace(12_000), ...pace(12_000).map((l) => ({ ...l, review: addDays(T0, 1) }))])).toBeCloseTo(5, 5);
+    // Real breaks say nothing about the pace.
+    expect(cardsPerMinute([...pace(10_000), { cardId: 'x', sessionId: 's', durationMs: BREAK_MS + 1, review: T0 }])).toBeCloseTo(6, 5);
     expect(estimateMinutes(80, 8)).toBe(10);
     expect(estimateMinutes(1, 8)).toBe(1);
+  });
+  it('counts visible answer time, capped per card', () => {
+    expect(activeTime([10_000, 20_000], 8)).toBe(30_000);
+    expect(activeTime([10 * 60_000], 8)).toBe(CARD_TIME_CAP_MS);
+    // missing durations (old logs) are estimated from the pace
+    expect(activeTime([undefined], 6)).toBe(10_000);
   });
 });
 
@@ -72,36 +98,5 @@ describe('Tagwechsel um 4 Uhr', () => {
     const r = weekRhythm(new Set([learningDayKey(lateNight)]), new Date(2027, 0, 5, 2, 0));
     expect(r.days[0]).toBe(true);
     expect(r.future[1]).toBe(true);
-  });
-});
-
-import { activeTime, blockBudget, cardsForBudget, CARD_TIME_CAP_MS, goalTimeLeft, shareMinutes, SPRINT_MINUTES } from '../goal';
-
-describe('Lernzeit (echte Minuten)', () => {
-  it('counts visible answer time, capped per card', () => {
-    expect(activeTime([10_000, 20_000], 8)).toBe(30_000);
-    expect(activeTime([10 * 60_000], 8)).toBe(CARD_TIME_CAP_MS);
-    // missing durations (old logs) are estimated from the pace
-    expect(activeTime([undefined], 6)).toBe(10_000);
-  });
-  it('reaches the goal by time, with a little slack', () => {
-    expect(goalTimeLeft(15, 14 * 60_000)).toBe(60_000);
-    expect(goalTimeLeft(15, 15 * 60_000 - 10_000)).toBe(0);
-  });
-  it('serves the goal in ≈ 5-minute blocks; the last one is what is left', () => {
-    expect(blockBudget(12 * 60_000)).toBe(SPRINT_MINUTES * 60_000);
-    expect(blockBudget(2 * 60_000)).toBe(2 * 60_000);
-    expect(blockBudget(40_000)).toBe(60_000);
-  });
-  it('splits the minutes of a day over its decks, and they add up', () => {
-    expect(shareMinutes(8, [30, 10, 9])).toEqual([5, 2, 1]);
-    expect(shareMinutes(5, [1, 1, 1])).toEqual([2, 2, 1]);
-    expect(shareMinutes(0, [0, 0])).toEqual([0, 0]);
-    for (const [m, counts] of [[15, [7, 7, 7, 7]], [1, [3, 9]], [17, [1, 100, 5]]] as const)
-      expect(shareMinutes(m, counts).reduce((a, b) => a + b, 0)).toBe(m);
-  });
-  it('keeps enough cards at hand to fill the time', () => {
-    expect(cardsForBudget(5 * 60_000, 8)).toBe(60);
-    expect(cardsForBudget(60_000, 2)).toBe(10);
   });
 });

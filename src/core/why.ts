@@ -51,9 +51,12 @@ export interface Why {
   late: { days: number; cost: number };
 }
 
-interface Answer {
+export interface Answer {
   cardId: string;
   day: string;
+  at: Date;
+  /** Days since the review before. */
+  gap: number;
   known: boolean;
   /** Recall FSRS expected at that moment … */
   expected: number;
@@ -63,7 +66,7 @@ interface Answer {
 }
 
 /** The first answer to each card on each learning day; later ones that day only show the short-term memory. */
-function firstAnswers(logs: readonly Log[], cards: readonly WhyCard[], now: Date): Answer[] {
+export function judgedAnswers(logs: readonly Log[], cards: readonly WhyCard[], now: Date): Answer[] {
   const from = learningDayStart(addDays(now, -(WHY_DAYS - 1)));
   const since = new Map(cards.filter((c) => !c.suspended).map((c) => [c.id, c.freshSince && c.freshSince > from ? c.freshSince : from]));
   const seen = new Set<string>();
@@ -84,6 +87,8 @@ function firstAnswers(logs: readonly Log[], cards: readonly WhyCard[], now: Date
     out.push({
       cardId: l.cardId,
       day,
+      at: l.review,
+      gap,
       known: l.rating !== Rating.Again,
       expected: scheduler.forgetting_curve(gap, l.stability),
       onTime: scheduler.forgetting_curve(Math.min(gap, plan), l.stability),
@@ -136,7 +141,7 @@ function weakTopic(answers: readonly Answer[], cards: readonly WhyCard[], usual:
 }
 
 export function whyForgotten(logs: readonly Log[], cards: readonly WhyCard[], now: Date): Why {
-  const all = firstAnswers(logs, cards, now);
+  const all = judgedAnswers(logs, cards, now);
   const day = all.at(-1)?.day;
   const last = all.filter((a) => a.day === day);
   // The last day is compared with the ones before, so it must not count among them.

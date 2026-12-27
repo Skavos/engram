@@ -5,9 +5,10 @@ Persönliche Lern-App fürs Handy: Karteikarten mit FSRS-Wiederholung, ausgerich
 
 ## Was die App kann
 
-- **Heute:** alles, was heute dran ist, für alle Fächer zusammen höchstens 45 Minuten, in den Einstellungen auf 10 bis 60 Minuten anpassbar. Ist weniger dran, bist du früher fertig. Jedes Fach geht in einem Zug durch. Aufhören kannst du jederzeit, der Rest wartet. Offene Fehler können die Runde verlängern. Nach dem Tagesziel sind weitere Runden freiwillig.
-- **Zeit bis zur Klausur:** In den Einstellungen siehst du je Fach, wie viel du dann etwa weißt, und unter dem Regler, ob die Zeit reicht oder welche empfohlen ist. Das ist eine Modellrechnung für deine Karten, keine Vorhersage der Note.
+- **Heute:** alles, was heute dran ist, für alle Fächer zusammen höchstens 200 Karten wie in Anki, in den Einstellungen auf 20 bis 300 anpassbar. Wie lange du für eine Karte brauchst, ändert daran nichts. Ist weniger dran, bist du früher fertig. Jedes Fach geht in einem Zug durch. Aufhören kannst du jederzeit, der Rest wartet. Was du nicht weißt, kommt in der Runde wieder, bis du es einmal gewusst hast. Nach dem Tagesziel sind weitere Runden freiwillig.
+- **Lernmenge bis zur Klausur:** In den Einstellungen siehst du je Fach, wie viel du dann etwa weißt, und unter dem Regler, ob die Karten am Tag reichen oder wie viele empfohlen sind. Das ist eine Modellrechnung für deine Karten, keine Vorhersage der Note.
 - **Klausur:** Mit Datum lernt man zuerst, was am Klausurtag am meisten bringt. Die Startseite zeigt, wie viel du dann etwa weißt.
+- **Auswertung** (Einstellungen): wie das Lernen läuft, was du von Recall benutzt und was schiefging. „Bericht kopieren“ macht daraus einen Text zum Weitergeben, ohne Karten und ohne Key. Gezählt wird nur auf dem Handy.
 - **Karten erstellen:** aus Skript oder Folien mit einem fertigen Prompt für ein Sprachmodell, oder selbst als Frage, Lückentext oder verdecktes Bild. Jeder Vorschlag wird einzeln geprüft.
 - **Karten verbessern** und **fehlende Karten finden**, ebenfalls mit Prüfen.
 - **Mathe und Informatik:** Formeln, „Methode erkennen“ und Lösungswege, die nach und nach mehr verdecken.

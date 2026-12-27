@@ -1,7 +1,7 @@
 import { nextTone } from '../core/tones';
 import { newFsrsCard, rate, Rating, type Grade } from '../core/scheduler';
 import { addDays, learningDayStart } from '../core/time';
-import { DEFAULT_MAX_MINUTES } from '../core/goal';
+import { DEFAULT_MAX_CARDS, dailyLimit } from '../core/goal';
 import { sameKey, surplusCards } from '../core/duplicates';
 import { toSuggestions, type AnswerCard, type Suggestion } from '../core/improve';
 import { knownTopics, sameTopic } from '../core/topics';
@@ -15,13 +15,13 @@ export const uid = (): string => crypto.randomUUID();
 
 /* ---------- Settings ---------- */
 
-export const DEFAULT_SETTINGS: Settings = { maxMinutes: DEFAULT_MAX_MINUTES, dailyMinutes: 15 };
+export const DEFAULT_SETTINGS: Settings = { maxCards: DEFAULT_MAX_CARDS, dailyMinutes: 15 };
 
 export async function getSettings(): Promise<Settings> {
   const row = await db.settings.get('settings');
   if (!row) return { ...DEFAULT_SETTINGS };
   const { key: _key, ...rest } = row;
-  return { ...DEFAULT_SETTINGS, ...rest };
+  return { ...DEFAULT_SETTINGS, ...rest, maxCards: dailyLimit(rest) };
 }
 
 export async function updateSettings(patch: Partial<Settings>): Promise<void> {
@@ -272,9 +272,8 @@ export async function todayLogs(now = new Date()): Promise<ReviewLogEntry[]> {
   return logsSince(learningDayStart(now), now);
 }
 
-export async function recentDurations(limit = 200, now = new Date()): Promise<number[]> {
-  const logs = await db.reviewLogs.where('review').belowOrEqual(now).reverse().limit(limit).toArray();
-  return logs.map((l) => l.durationMs).filter((d): d is number => typeof d === 'number');
+export function recentLogs(limit = 200, now = new Date()): Promise<ReviewLogEntry[]> {
+  return db.reviewLogs.where('review').belowOrEqual(now).reverse().limit(limit).toArray();
 }
 
 /* ---------- Import → Prüfen ---------- */

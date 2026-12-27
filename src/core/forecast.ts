@@ -3,11 +3,13 @@ import { DEFAULT_CARDS_PER_MINUTE } from './goal';
 import { addDays, addMs, learningDayStart } from './time';
 import type { Grade } from './scheduler';
 import { rate, Rating } from './scheduler';
-import { MAX_SEEN } from './session';
 import { isFinalSprint, orderByExamPriority, orderFinalSprint, ratingDistribution } from './priority';
 import { eligibleCards } from './queue';
 import { meanRetention } from './stats';
 import type { SchedCard } from './types';
+
+/** Only so that the simulation always ends: in a round a card comes back until it is known. */
+const MOST_TRIES = 12;
 
 export interface ForecastInput {
   cards: readonly SchedCard[];
@@ -61,16 +63,15 @@ export function forecastExamRecall(input: ForecastInput): Forecast {
           : orderByExamPriority(eligibleCards(local, tp), tp, exam, { dailyTarget: perDay });
         let k = 0;
         for (const c of ordered) {
-          // A missed card comes back in the same round until it is known (core/session), which takes time too.
-          for (let seen = 0; seen < MAX_SEEN && capacity > 0; seen++) {
+          if (capacity-- <= 0) break;
+          // A missed card comes back in the same round until it is known (core/session).
+          for (let seen = 0; seen < MOST_TRIES; seen++) {
             const tt = addMs(tp, ++k * msPerAnswer + seen * 60_000);
             if (tt.getTime() >= stop) break;
             const grade = sampleGrade(c, tt, rng);
             c.fsrs = rate(c.fsrs, grade, tt).card;
-            capacity--;
             if (grade !== Rating.Again) break;
           }
-          if (capacity <= 0) break;
         }
       }
     }

@@ -3,7 +3,8 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
 import { NOTHING_LEFT_TEXT } from '../../core/queue';
 import { extraQueue, loadDayContext, nextCheckedRound, nextGoalBlock, roundLeft, todaysGoal, tomorrowPreview, weekNow, type CheckedRound, type DayGoal as Goal, type PlanOption, type RoundInfo, type Week } from '../plan';
-import { checkedLabel, doneTitle, roundLabel, tomorrowLabel } from '../labels';
+import { noteUse } from '../usage';
+import { cardCount, checkedLabel, doneTitle, goOnLabel, roundLabel, tomorrowLabel } from '../labels';
 import { getEnding, setEnding, takeBack } from '../lastStep';
 import { pauseRound, restOfRound, setRest } from '../paused';
 import { blend, navigate } from '../router';
@@ -60,7 +61,7 @@ export function Done() {
   if (!summary) return null;
   /** Once the deck is through with today's plan. Between two rounds only what is left counts. */
   const day = summary.day;
-  const { answered, minutes } = day && summary.kind === 'goal' ? day : summary;
+  const { answered, minutes } = summary;
   const [before, after] = [day?.before.value ?? null, day?.after.value ?? null];
 
   const reopen = async () => {
@@ -69,6 +70,7 @@ export function Done() {
     setEndingShown(null);
     setRest(null);
     if (!e || !(await takeBack(e.step))) return;
+    noteUse('undo');
     const { round, card, ms, suspended } = e.step;
     pauseRound({ route: e.route, round, card: { id: card.id, revealed: !suspended, ms } });
     navigate(e.route, { replace: true });
@@ -116,15 +118,12 @@ export function Done() {
           <h1 className="headline mt-1">
             {doneTitle(summary)}
           </h1>
-          <p className="mt-2 text-muted">
-            {answered === 0 ? 'Keine Karte beantwortet.' : (
-              <>
-                {answered} {answered === 1 ? 'Karte' : 'Karten'}
-                {/* The minutes of the day stand below. */}
-                {!(day && summary.kind === 'goal') && ` in ${minutes ? `etwa ${minutes} Min.` : 'unter einer Minute.'}`}
-              </>
-            )}
-          </p>
+          {/* With the day's plan done, all of the day stands below. */}
+          {!(day && summary.kind === 'goal') && (
+            <p className="mt-2 text-muted">
+              {answered === 0 ? 'Keine Karte beantwortet.' : `${cardCount(answered)} in ${minutes ? `etwa ${minutes} Min.` : 'unter einer Minute.'}`}
+            </p>
+          )}
           {day && after !== null && (
             <dl className="mt-5 flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
               <dt className="min-w-[min(100%,8rem)] flex-1 text-sm text-muted">
@@ -173,7 +172,7 @@ export function Done() {
         ) : rest && summary.kind !== 'all' ? (
           <>
             <PrimaryButton big className="w-full" onClick={goOn}>
-              Weiter ({rest.minutes} Min.)
+              {goOnLabel(rest.cards)}
             </PrimaryButton>
             <QuietButton className="mt-1 w-full" onClick={() => navigate({ name: 'home' }, { replace: true })}>
               Später weiter
@@ -188,9 +187,7 @@ export function Done() {
                 className="w-full"
                 onClick={() => navigate({ name: 'sprint', deckId: nextBlock.deck.id, kind: 'goal' }, { replace: true })}
               >
-                {nextBlock.deck.id === summary.deckId
-                  ? `Weiter (${nextBlock.minutes} Min.)`
-                  : `Weiter mit ${nextBlock.deck.name} (${nextBlock.minutes} Min.)`}
+                {goOnLabel(nextBlock.count, nextBlock.deck.id === summary.deckId ? undefined : nextBlock.deck.name)}
               </PrimaryButton>
             </div>
             <QuietButton className="mt-1 w-full" onClick={() => navigate({ name: 'home' }, { replace: true })}>

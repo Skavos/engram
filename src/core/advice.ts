@@ -1,17 +1,17 @@
-import { DAILY_MINUTES_MAX, DAILY_MINUTES_MIN } from './goal';
+import { DAILY_CARDS_MAX } from './goal';
 
 /**
- * Whether a longer day would help: the least minutes that come close to what the longest day would reach.
- * Above that every minute brings next to nothing. Little tolerance, because whoever forgets faster than
- * FSRS expects needs more than it says: docs/UX-PRUEFUNG.md.
+ * Whether more cards a day would help: the smallest limit that comes close to what the largest would
+ * reach. Above that every card brings next to nothing. Little tolerance, because whoever forgets faster
+ * than FSRS expects needs more than it says: docs/UX-PRUEFUNG.md.
  */
 export const ENOUGH = 0.01;
 
-const MINUTES_STEP = 5;
+/** The limits that are compared, all of them on the slider. */
+export const ADVICE_STEPS = [20, 40, 60, 80, 100, 120, 150, 200, 250, DAILY_CARDS_MAX];
 
-/** `recall`: expected recall on the exam day if at most so many minutes a day are learned. */
-export function neededMinutes(recall: (minutes: number) => number): number {
-  const target = recall(DAILY_MINUTES_MAX) - ENOUGH;
-  for (let m = DAILY_MINUTES_MIN; m < DAILY_MINUTES_MAX; m += MINUTES_STEP) if (recall(m) >= target) return m;
-  return DAILY_MINUTES_MAX;
+/** `recall`: expected recall on the exam day if at most so many cards a day are learned. */
+export function neededCards(recall: (cards: number) => number): number {
+  const target = recall(DAILY_CARDS_MAX) - ENOUGH;
+  return ADVICE_STEPS.find((n) => recall(n) >= target) ?? DAILY_CARDS_MAX;
 }

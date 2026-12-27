@@ -46,17 +46,17 @@ it('only answers of this round, and nothing if the card is gone', async () => {
 
 it('today: what is recommended shrinks to nothing, the rest is extra', async () => {
   const deck = await createDeck('Bio', 'theorie');
-  await updateSettings({ maxMinutes: 15 });
+  await updateSettings({ maxCards: 100 });
   const cards = [];
   for (let i = 0; i < 40; i++) cards.push(await createCard({ deckId: deck.id, front: `f${i}`, back: 'b', weight: 1 }, at(1, 9)));
   // Without an exam 20 new cards a day.
-  expect(await todaysGoal(at(5, 9))).toEqual({ reached: false, doneMinutes: 0, leftMinutes: 3, cards: 20, fresh: 20, byDeck: { [deck.id]: 3 } });
+  expect(await todaysGoal(at(5, 9))).toEqual({ reached: false, doneCards: 0, doneMinutes: 0, minutes: 3, cards: 20, fresh: 20, byDeck: { [deck.id]: 20 } });
   for (const c of cards.slice(0, 4)) await recordReview(c.id, Rating.Easy, 's', 60_000, at(5, 9));
-  expect(await todaysGoal(at(5, 10))).toMatchObject({ reached: false, doneMinutes: 4, cards: 16, fresh: 16 });
+  expect(await todaysGoal(at(5, 10))).toMatchObject({ reached: false, doneCards: 4, doneMinutes: 4, cards: 16, fresh: 16 });
   for (const c of cards.slice(4, 20)) await recordReview(c.id, Rating.Easy, 's', 55_000, at(5, 10));
   const plan = await loadDashboard(at(5, 11));
   expect(plan.goalReached).toBe(true);
-  expect(plan.goal).toMatchObject({ reached: true, doneMinutes: 19, leftMinutes: 0 });
+  expect(plan.goal).toMatchObject({ reached: true, doneCards: 20, doneMinutes: 19, cards: 0 });
   expect(plan.options[0]).toMatchObject({ kind: 'extra', count: 10 });
   expect(mixLabel(plan.options[0]!.mix!)).toBe('10 neu');
 });

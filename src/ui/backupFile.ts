@@ -1,6 +1,7 @@
 import { exportBackup } from '../db/backup';
 import { updateSettings } from '../db/repo';
 import { dayKey } from '../core/time';
+import { noteUse } from './usage';
 
 export type BackupOutcome = 'shared' | 'downloaded' | 'cancelled';
 
@@ -21,15 +22,20 @@ export async function saveBackup(): Promise<BackupOutcome> {
       if (e instanceof DOMException && e.name === 'AbortError') return 'cancelled';
       // Share failed for another reason – fall back to a download.
       download(file);
-      await updateSettings({ lastBackupAt: now });
+      await saved(now);
       return 'downloaded';
     }
-    await updateSettings({ lastBackupAt: now });
+    await saved(now);
     return 'shared';
   }
   download(file);
-  await updateSettings({ lastBackupAt: now });
+  await saved(now);
   return 'downloaded';
+}
+
+async function saved(now: Date): Promise<void> {
+  noteUse('backup', now);
+  await updateSettings({ lastBackupAt: now });
 }
 
 function download(file: File): void {

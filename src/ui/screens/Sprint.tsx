@@ -10,17 +10,18 @@ import {
   type SessionKind,
   type SessionState,
 } from '../../core/session';
-import { cardTime, shownMinutes } from '../../core/goal';
+import { BLOCK_CARDS, cardTime, shownMinutes } from '../../core/goal';
 import { learningDayKey } from '../../core/time';
 import type { Card } from '../../core/types';
 import { recordPractice, recordReview, setSuspended, uid } from '../../db/repo';
 import { toneOf, type Tone } from '../../core/tones';
-import { deckDay, fullRound, goalBudget, loadDayContext, roundTime, sessionQueue } from '../plan';
-import { goalOn, restMs, withProgress, type RoundTime } from '../goalRound';
+import { deckDay, fullRound, loadDayContext, roundCards, sessionQueue } from '../plan';
+import { goalOn, restCards, withProgress, type RoundPlan } from '../goalRound';
 import { pausedRound, pauseRound, setRest } from '../paused';
 import { navigate } from '../router';
 import { beginRound } from '../round';
 import { leaving } from '../leaving';
+import { noteUse } from '../usage';
 import { setEnding, stepOf, takeBack, type Step } from '../lastStep';
 import { isPractice, withAnswer } from '../../core/checking';
 import { checkedToday, saveChecked } from '../checked';
@@ -36,7 +37,10 @@ const REVEAL_DELAY_MS = 700;
 const GRADE_DELAY_MS = 400;
 
 /** `reentry`: gentle start after a pause, the end screen welcomes the return. */
-interface Loaded extends RoundTime {
+interface Loaded extends RoundPlan {
+  /** Learning time of the round, only told at the end. */
+  activeMs: number;
+  cpm: number;
   fineGrades: boolean;
   /** Steps of this round that can be taken back, the last one at the end. */
   past: Step<Loaded>[];
@@ -104,12 +108,13 @@ export function Sprint({ deckId, kind, topic }: { deckId: string; kind: SessionK
 
   const finish = useCallback(async (s: Loaded, session: SessionState) => {
     const step = s.past.at(-1);
+    if (currentCardId(session)) noteUse('early');
     setEnding(step ? { route: { name: 'sprint', deckId, kind, topic }, step } : null);
     const now = new Date();
     const next = currentCardId(session);
     setRest(
       next
-        ? { route: { name: 'sprint', deckId, kind, topic }, round: { ...s, session }, card: { id: next, revealed: false, ms: 0 }, minutes: shownMinutes(restMs(s)), day: learningDayKey(now) }
+        ? { route: { name: 'sprint', deckId, kind, topic }, round: { ...s, session }, card: { id: next, revealed: false, ms: 0 }, cards: restCards({ ...s, session }), day: learningDayKey(now) }
         : null,
     );
     // Between two rounds nothing is weighed up; the day is, once its plan holds nothing more for this deck.
@@ -157,8 +162,9 @@ export function Sprint({ deckId, kind, topic }: { deckId: string; kind: SessionK
           ctx = { ...ctx, now: new Date() };
         } else earlier = round.done;
       }
-      const { cards, mode, whole = true } = sessionQueue(ctx, deck, kind, topic);
+      const { cards, mode } = sessionQueue(ctx, deck, kind, topic);
       if (cards.length === 0) return alive && setState('empty');
+      if (alive) noteUse(topic ? 'topic' : kind);
       const deckCards = ctx.cards.filter((c) => c.deckId === deck.id);
       if (!alive) return;
       setState(withProgress({
@@ -167,10 +173,9 @@ export function Sprint({ deckId, kind, topic }: { deckId: string; kind: SessionK
         session: createSession(uid(), deck.id, kind, cards.map((c) => c.id)),
         cpm: ctx.cpm,
         fineGrades: !!ctx.settings.fineGrades,
-        budgetMs: kind === 'goal' ? roundTime(ctx, deck) : null,
+        planned: kind === 'goal' ? roundCards(ctx, deck) : null,
+        replanAt: BLOCK_CARDS,
         activeMs: 0,
-        replanMs: goalBudget(ctx),
-        whole,
         earlier,
         progress: 0,
         reentry: mode === 'reentry',
@@ -239,18 +244,21 @@ export function Sprint({ deckId, kind, topic }: { deckId: string; kind: SessionK
           ? async () => {
               const past = s.past.slice(0, -1);
               if (!(await takeBack(last))) return setState({ ...s, past });
+              noteUse('undo');
               s.cards.set(last.card.id, { ...s.cards.get(last.card.id)!, fsrs: last.card.fsrs, suspended: false });
               setState({ ...last.round, deck: s.deck, cards: s.cards, past, reopened: last.suspended ? undefined : { id: last.card.id, ms: last.ms } });
             }
           : undefined
       }
       onEdit={(revealed, ms) => {
+        noteUse('edit');
         pauseRound({ route, round: s, card: { id: card.id, revealed, ms } });
         navigate({ name: 'cardEdit', id: card.id });
       }}
       onSuspend={async () => {
         const step = await stepOf({ round: s, card, sessionId: s.session.id, ms: 0, suspended: true, checked: [] });
         await setSuspended(card.id, true);
+        noteUse('suspend');
         s.cards.set(card.id, { ...card, suspended: true });
         const next = withProgress(await goalOn({ ...s, session: skipCurrent(s.session), past: [...s.past, step], reopened: undefined }));
         if (isFinished(next.session)) await finish(next, next.session);

@@ -72,9 +72,10 @@ export interface ReviewLogEntry extends FsrsReviewLog {
 }
 
 export interface Settings {
-  /** Everything due comes every day, for at most this long. */
-  maxMinutes: number;
-  /** Until December 2026 the goal of a day. Kept for older backups, no longer read. */
+  /** Everything due comes every day, at most this many cards. */
+  maxCards: number;
+  /** Until December 2026 a day was measured in minutes. Kept for older backups, no longer read. */
+  maxMinutes?: number;
   dailyMinutes: number;
   geminiApiKey?: string;
   lastActiveAt?: Date;

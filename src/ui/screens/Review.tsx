@@ -90,9 +90,7 @@ export function Review({ route, deckId }: { route: Route; deckId?: string }) {
     const left = drafts.length;
     const next = () => startBatch(drafts);
     const learn = checked && (
-      <>
-        {checkedLabel(checked)} ({checked.minutes} Min.)
-      </>
+      <>{checkedLabel(checked)}</>
     );
     const learnNow = () => checked && navigate({ name: 'sprint', deckId: checked.deck.id, kind: 'fresh' });
     return (

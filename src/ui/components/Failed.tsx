@@ -1,10 +1,12 @@
 import Dexie from 'dexie';
 import { useEffect, useState } from 'react';
+import { noteSlip } from '../usage';
 
 const NOT_SAVED = 'Nicht gespeichert. Bitte nochmal versuchen.';
 const EVENT = 'recall:failed';
 
 export function sayFailed(text = NOT_SAVED): void {
+  noteSlip(text);
   window.dispatchEvent(new CustomEvent(EVENT, { detail: text }));
 }
 

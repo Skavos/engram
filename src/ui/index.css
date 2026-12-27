@@ -229,8 +229,11 @@ button {
   min-width: 0;
   flex: 0 1 auto;
   min-height: 2.75rem;
+  /* Large system font: the note goes below the name instead of cutting it off. */
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  align-content: center;
+  gap: 0 0.5rem;
   padding: 0.25rem 0.875rem 0 0.75rem;
   border-radius: 10px 10px 0 0;
   background: var(--tab-color);

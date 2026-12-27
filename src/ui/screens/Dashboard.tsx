@@ -9,7 +9,7 @@ import { sayFailed } from '../components/Failed';
 import { useReturns } from '../returns';
 import type { Forecast } from '../../core/forecast';
 import { BATCH } from '../../core/checking';
-import { checkLabel, forecastLabel, mixLabel, roundLabel, startLabel, todayTitle, toughLabel } from '../labels';
+import { cardCount, checkLabel, forecastLabel, mixLabel, roundLabel, startLabel, todayTitle, toughLabel } from '../labels';
 import { answerTip, lookAhead, openTip, type Tip } from '../tip';
 import { cloudCares } from '../../core/cloud';
 import { useCloud } from '../cloudSync';
@@ -24,6 +24,7 @@ import { toneOf, TONES } from '../../core/tones';
 import { DayGoal } from '../components/DayGoal';
 import { WeekLine } from '../components/WeekDots';
 import { saveBackup } from '../backupFile';
+import { logError, noteStart } from '../usage';
 
 /** Decks visible behind the deck in front; the same decks stay in view when „Prüfen“ is in front. */
 const MAX_BEHIND = 2;
@@ -31,11 +32,14 @@ const MAX_BEHIND = 2;
 /** Stands for the pile to check among the deck ids. */
 const PILE = 'pile';
 
+/** The first time after the app was opened. */
+let started = false;
+
 export function Dashboard({ route }: { route: Route }) {
   // Re-run whenever data changes (live) – but the plan itself is computed in plan.ts.
   const version = useLiveQuery(async () => {
     const [c, l, d, s, decks] = await Promise.all([db.cards.count(), db.reviewLogs.count(), db.drafts.count(), db.settings.get('settings'), db.decks.toArray()]);
-    return `${c}:${l}:${d}:${s?.maxMinutes}:${s?.fsrsWeights}:${s?.lastBackupAt?.getTime()}:${s?.studyCue}:${s?.studyCueElse}:${decks.map((x) => [x.name, x.tone, x.examDate, x.examStatus].join()).join(';')}`;
+    return `${c}:${l}:${d}:${s?.maxCards}:${s?.fsrsWeights}:${s?.lastBackupAt?.getTime()}:${s?.studyCue}:${s?.studyCueElse}:${decks.map((x) => [x.name, x.tone, x.examDate, x.examStatus].join()).join(';')}`;
   });
   const returns = useReturns();
   const cloud = useCloud();
@@ -63,7 +67,12 @@ export function Dashboard({ route }: { route: Route }) {
   useEffect(() => {
     let alive = true;
     loadDashboard()
-      .then((p) => alive && setPlan(p))
+      .then((p) => {
+        if (!alive) return;
+        setPlan(p);
+        if (!started) noteStart(performance.now());
+        started = true;
+      })
       .catch((e: unknown) => setPlan(() => { throw e; })); // to SafetyNet, not an empty page
     return () => {
       alive = false;
@@ -72,7 +81,7 @@ export function Dashboard({ route }: { route: Route }) {
 
   // For the next visit, once this one is settled.
   useEffect(() => {
-    const id = window.setTimeout(() => void lookAhead().catch((e: unknown) => console.error(e)), 1500);
+    const id = window.setTimeout(() => void lookAhead().catch(logError), 1500);
     return () => window.clearTimeout(id);
   }, []);
 
@@ -93,15 +102,20 @@ export function Dashboard({ route }: { route: Route }) {
   const behind = showAll ? others : others.slice(0, pileFront ? MAX_BEHIND + 1 : MAX_BEHIND);
   // What today's plan holds for a deck stands on its tab – on the one in front only if its button says less.
   const planned = (o: PlanOption | undefined) => {
-    const minutes = o && !plan.reentry && !plan.goalReached ? (plan.goal.byDeck[o.deck.id] ?? 0) : 0;
-    return minutes > 0 && !(o === chosen && !pileFront && minutes === o?.minutes) ? `${minutes}\u00a0Min.` : undefined;
+    const cards = o && !plan.reentry && !plan.goalReached ? (plan.goal.byDeck[o.deck.id] ?? 0) : 0;
+    return cards > 0 && !(o === chosen && !pileFront && cards === o?.count) ? cardCount(cards) : undefined;
   };
+
+  const [lead, rest = ''] = todayTitle(plan).split(' ');
 
   return (
     <Page route={route} tone={chosen && !pileFront ? toneOf(chosen.deck) : undefined} fill>
       <div className="pt-10 short:pt-3">
         <div className="flex items-start justify-between gap-3">
-          <h1 className="headline">{todayTitle(plan)}</h1>
+          {/* „200 Karten“ stays together, but breaks before it would push the cog off the screen. */}
+          <h1 className="headline min-w-0">
+            {lead} <span className="inline-block">{rest.replace('\u00a0', ' ')}</span>
+          </h1>
           <div className="flex text-muted">
             <CloudSign onOpen={() => navigate({ name: 'settings' })} className="-mr-1 rounded-full" />
             <SettingsLink />

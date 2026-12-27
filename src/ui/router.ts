@@ -22,7 +22,8 @@ export type Route =
   /** Why so much of the deck was forgotten (core/why). */
   | { name: 'why'; deckId: string }
   | { name: 'review'; deckId?: string }
-  | { name: 'settings' };
+  | { name: 'settings' }
+  | { name: 'stats' };
 
 /** Screens without anything unfinished on them: updates and heavy work may happen here. */
 export function isCalm(r: Route): boolean {
@@ -59,7 +60,8 @@ export function parseHash(hash: string): Route {
     case 'why':
       return b ? { name: a, deckId: b } : { name: 'decks' };
     case 'settings':
-      return { name: 'settings' };
+    case 'stats':
+      return { name: a };
     default:
       return { name: 'home' };
   }
@@ -97,7 +99,8 @@ export function href(r: Route): string {
     case 'why':
       return `#/${r.name}/${e(r.deckId)}`;
     case 'settings':
-      return '#/settings';
+    case 'stats':
+      return `#/${r.name}`;
   }
 }
 

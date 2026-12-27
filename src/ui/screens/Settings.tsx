@@ -4,7 +4,7 @@ import { db } from '../../db/db';
 import { getSettings, updateSettings } from '../../db/repo';
 import { restoreBackup } from '../../db/backup';
 import { saveBackup } from '../backupFile';
-import { DAILY_MINUTES_MAX, DAILY_MINUTES_MIN } from '../../core/goal';
+import { DAILY_CARDS_MAX, DAILY_CARDS_MIN, DAILY_CARDS_STEP, estimateMinutes } from '../../core/goal';
 import { Disclosure, Header, Page, QuietButton, Row, SecondaryButton, Segmented, Slab } from '../components/ui';
 import { calendarDaysBetween } from '../../core/time';
 import { cloudText, cloudWhen } from '../../core/cloud';
@@ -13,13 +13,13 @@ import { getTheme, setTheme, type ThemeChoice } from '../theme';
 import { isPersisted, requestPersistence } from '../storage';
 import { GeminiSettings } from '../components/GeminiSettings';
 import { memoryStatus, MemoryParams } from '../components/MemoryParams';
-import { Balance } from '../components/Balance';
 import { planMoments } from '../../core/habit';
 import { CuePicker } from '../components/CuePicker';
-import type { Route } from '../router';
-import { enoughLabel } from '../labels';
+import { navigate, type Route } from '../router';
+import { logError } from '../usage';
+import { cardCount, durationText, enoughLabel } from '../labels';
 import { useReturns } from '../returns';
-import { examForecasts, loadDayContext, timeAdvice, type ExamForecast, type DayContext, type TimeAdvice } from '../plan';
+import { amountAdvice, examForecasts, loadDayContext, type AmountAdvice, type ExamForecast, type DayContext } from '../plan';
 
 const dateFmt = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
 
@@ -41,13 +41,13 @@ export function Settings({ route }: { route: Route }) {
   const settings = useLiveQuery(() => getSettings());
   const cloud = useCloud();
   const returns = useReturns();
-  const [minutes, setMinutes] = useState<number | null>(null);
+  const [amount, setAmount] = useState<number | null>(null);
   const [persisted, setPersisted] = useState<boolean | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [base, setBase] = useState<DayContext | null>(null);
   const [forecasts, setForecasts] = useState<ExamForecast[] | null>(null);
-  const [advice, setAdvice] = useState<TimeAdvice | null>(null);
+  const [advice, setAdvice] = useState<AmountAdvice | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -60,32 +60,32 @@ export function Settings({ route }: { route: Route }) {
   useEffect(() => {
     if (!base) return;
     const stop = new AbortController();
-    void timeAdvice(base, stop.signal).then((a) => !stop.signal.aborted && setAdvice(a));
+    void amountAdvice(base, stop.signal).then((a) => !stop.signal.aborted && setAdvice(a));
     return () => stop.abort();
   }, [base]);
 
-  // A stale comparison must never appear under a newly selected number of minutes.
+  // A stale comparison must never appear under a newly selected limit.
   useEffect(() => {
     setForecasts(null);
-    if (!base || minutes === null) return;
+    if (!base || amount === null) return;
     const controller = new AbortController();
     const t = window.setTimeout(async () => {
-      const results = await examForecasts(base, minutes, controller.signal);
+      const results = await examForecasts(base, amount, controller.signal);
       if (!controller.signal.aborted) setForecasts(results);
     }, 180);
     return () => {
       window.clearTimeout(t);
       controller.abort();
     };
-  }, [base, minutes]);
+  }, [base, amount]);
   useEffect(() => {
-    if (settings && minutes === null) setMinutes(settings.maxMinutes);
-  }, [settings, minutes]);
+    if (settings && amount === null) setAmount(settings.maxCards);
+  }, [settings, amount]);
 
-  if (!settings || minutes === null || !base) return <Page route={route}>{null}</Page>;
+  if (!settings || amount === null || !base) return <Page route={route}>{null}</Page>;
 
   const doExport = async () => {
-    const r = await saveBackup().catch((e: unknown) => console.error(e));
+    const r = await saveBackup().catch(logError);
     if (!r) setMessage('Die Sicherung hat nicht geklappt. Bitte nochmal versuchen.');
     if (r === 'shared') setMessage('Sicherung gespeichert.');
     if (r === 'downloaded') setMessage('Sicherung in „Downloads“ gespeichert. Am besten noch an einen zweiten Ort legen.');
@@ -97,13 +97,13 @@ export function Settings({ route }: { route: Route }) {
     const hasData = counts[0] + counts[1] > 0;
     if (hasData && !window.confirm('Die Sicherung ersetzt alle aktuellen Fächer, Karten und den Verlauf. Fortfahren?')) return;
     const r = await restoreBackup(text).catch((e: unknown) => {
-      console.error(e);
+      logError(e);
       return { ok: false as const, error: 'Das hat nicht geklappt, es wurde nichts geändert.' };
     });
     setMessage(r.ok ? `Sicherung geladen: ${r.decks} ${r.decks === 1 ? 'Fach' : 'Fächer'}, ${r.cards} ${r.cards === 1 ? 'Karte' : 'Karten'}.` : r.error);
   };
 
-  const keep = () => minutes !== settings.maxMinutes && void updateSettings({ maxMinutes: minutes });
+  const keep = () => amount !== settings.maxCards && void updateSettings({ maxCards: amount });
 
   const row = (id: string) => ({ open: open === id, onToggle: () => setOpen((o) => (o === id ? null : id)) });
 
@@ -111,25 +111,27 @@ export function Settings({ route }: { route: Route }) {
     <Page route={route}>
       <Slab className="pb-6">
         <Header title="Einstellungen" back={{ name: 'home' }} />
-        <label htmlFor="minutes" className="mt-4 block">
+        <label htmlFor="amount" className="mt-4 block">
           <span className="text-sm text-muted">Höchstens am Tag</span>
-          <span className="headline block">{minutes} Minuten</span>
+          <span className="headline block">{cardCount(amount)}</span>
         </label>
         <input
-          id="minutes"
+          id="amount"
           type="range"
-          min={DAILY_MINUTES_MIN}
-          max={DAILY_MINUTES_MAX}
-          step={5}
-          value={minutes}
-          aria-valuetext={`${minutes} Minuten`}
-          onChange={(e) => setMinutes(Number(e.target.value))}
+          min={DAILY_CARDS_MIN}
+          max={DAILY_CARDS_MAX}
+          step={DAILY_CARDS_STEP}
+          value={amount}
+          aria-valuetext={cardCount(amount)}
+          onChange={(e) => setAmount(Number(e.target.value))}
           onPointerUp={keep}
           onKeyUp={keep}
           onBlur={keep}
           className="slider mt-3"
         />
-        <p className="mt-2 min-h-5 text-sm text-muted">{advice && enoughLabel(minutes, advice)}</p>
+        <p className="mt-2 min-h-10 text-sm text-muted">
+          Das sind etwa {durationText(estimateMinutes(amount, base.cpm))} {advice && enoughLabel(amount, advice)}
+        </p>
         {forecasts && forecasts.length > 0 && (
           <div className="mt-6" aria-live="polite">
             <p className="text-sm text-muted">In der Klausur, bei 5 Lerntagen pro Woche</p>
@@ -150,6 +152,7 @@ export function Settings({ route }: { route: Route }) {
       </Slab>
 
       <div className="mt-2">
+        <Row name="Auswertung" value="letzte 4 Wochen" onToggle={() => navigate({ name: 'stats' })} />
         <Row name="Sicherung" value={cloud.at ? `Nextcloud, ${cloudWhen(cloud.at)}` : settings.lastBackupAt ? ago(settings.lastBackupAt) : 'noch keine'} {...row('backup')}>
           <p className="text-sm text-muted">
             {cloudText(
@@ -242,9 +245,6 @@ export function Settings({ route }: { route: Route }) {
               ]}
             />
             <p className="mt-2 text-sm text-muted">Mit Abstufung kommen „Mühsam gewusst“ und „Sofort gewusst“ dazu.</p>
-          </Row>
-          <Row name="Lernbilanz" value="letzte 4 Wochen" {...row('balance')}>
-            <Balance maxMinutes={settings.maxMinutes} />
           </Row>
           <Row name="Gedächtnis" value={memoryStatus(settings)} {...row('memory')}>
             <MemoryParams settings={settings} />

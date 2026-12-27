@@ -32,6 +32,8 @@ export default defineConfig({
   base,
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
+    // Which build runs on the phone, for the report in „Auswertung“.
+    __BUILD__: JSON.stringify(process.env.GITHUB_SHA?.slice(0, 7) ?? 'lokal'),
   },
   // The official FSRS optimiser ships its own wasm + WASI runtime; Vite must not pre-bundle it,
   // and the worker uses top-level await (ES module worker).

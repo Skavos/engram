@@ -140,7 +140,7 @@ Mythen. Growth-Mindset-Interventionen wirken im Mittel nur sehr schwach (Sisk et
 | Interleaving | Neue Konzepte erst 3 am Stück, dann gemischt im Fach; „Methode erkennen“ |
 | Worked Examples, Fading | Lösungsweg-Karten, die mit wachsendem Erfolg mehr Schritte verdecken |
 | Generation, Selbsterklärung | Eigener Satz beim Prüfen als Erklärung |
-| Fogg: Fähigkeit vor Motivation | < 1,5 s bis Karte 1; eine Hauptaktion; Tagesziel in Minuten |
+| Fogg: Fähigkeit vor Motivation | < 1,5 s bis Karte 1; eine Hauptaktion; Tagesziel in Karten |
 | Fogg: Auslöser, Wenn-dann-Pläne | Nach der ersten Runde einmal gefragt, wann man lernt; danach steht der Moment ruhig auf der Startseite, änderbar unter „Wann du lernst“, dort auch ein zweiter für Tage ohne den ersten |
 | Hick, Entscheidungen sparen | Standard nur „Noch nicht“ und „Gewusst“ |
 | Fitts, Daumenzone | Häufige Aktionen unten, ≥ 48 px; Seltenes im ⋯-Menü |
@@ -149,7 +149,7 @@ Mythen. Growth-Mindset-Interventionen wirken im Mittel nur sehr schwach (Sisk et
 | Fresh Start, Zielgradient | Kalenderwoche ab Montag statt der letzten 7 Tage: jeden Montag frisch, innerhalb der Woche steigt die Zahl auf 5 zu |
 | Rückkehr belohnen | Start nach einer Pause ohne Rückstandszahl, sichere Karten zuerst, am Ende „Schön, dass du wieder da bist.“ |
 | Temporal Motivation | Abruf am Klausurtag vorher und nachher, Prognose auf der Startseite |
-| Selbstbestimmung (Kompetenz) | Lernbilanz unter Erweitert: tatsächlich gewusst gegenüber dem, was FSRS erwartet hat, Lerntage, Minuten, immer wieder vergessene Karten, ohne Wertung |
+| Selbstbestimmung (Kompetenz) | Auswertung in den Einstellungen: gewusst gegenüber dem, was FSRS erwartet hat, Lerntage, Karten und Minuten, immer wieder vergessene Karten |
 | Pausen | Je Fach eine Runde ohne Halt, jederzeit unterbrechbar; der Fortschritt zählt, was geschafft ist, nicht Sekunden |
 | Korrumpierungseffekt, Dark Patterns | Verbote: Punkte, Abzeichen, Konfetti, Schuldtexte, Serien |
 | Minimum Information, Qualität | Kein Direktimport; Prüfen in 10er-Blöcken, drei Stufen Wichtigkeit |
@@ -164,7 +164,7 @@ Je öfter, desto näher am Daumen; je seltener, desto leiser. Die Häufigkeiten 
 | Hunderte Male am Tag | Antwort zeigen, Noch nicht, Gewusst | Unten, groß, immer gleiche Stelle |
 | Täglich | Runde, Extra-Runde | Startseite, einzige Hauptaktion |
 | Etwa wöchentlich | Karten erstellen, prüfen | „Erstellen“ in der Navigation, „Prüfen“ als Reiter auf der Startseite, beides auch im Fach |
-| Alle paar Wochen | Sicherung speichern | Hinweis auf der Startseite, erste Zeile nach der Lernzeit in den Einstellungen |
+| Alle paar Wochen | Sicherung speichern | Hinweis auf der Startseite, zweite Zeile unter dem Regler in den Einstellungen |
 | Alle paar Wochen | Karten mit KI verbessern | „Erstellen“ und ⋯ im Fach, dazu ein Link neben dem Filter „Immer wieder vergessen“ und unter „Woran hakt es?“ |
 | Alle paar Wochen, nach schlechten Runden | Woran hakt es? | Zugeklappte Zeile auf dem Abschluss, ⋯ im Fach |
 | Einmal pro Semester und Fach | Klausurdatum | Einmal gefragt, danach eine Zeile im Fach (selten, aber folgenreich) |
@@ -210,7 +210,7 @@ Je öfter, desto näher am Daumen; je seltener, desto leiser. Die Häufigkeiten 
 - **Rückmeldung mit viel Effekt** ([Kao et al. 2024](https://spiral.imperial.ac.uk/entities/publication/253c32f5-d124-4a23-88b5-9aaaf114608d),
   1699 Personen, ein Spiel): Bewusst übertriebene Effekte senkten das Gefühl, etwas zu bewirken und zu können. → Deutlich, aber schlicht.
 - **Unterbrochene Aufgaben** ([Ghibellini & Meier 2025](https://ideas.repec.org/a/pal/palcom/v12y2025i1d10.1057_s41599-025-05000-w.html),
-  Metaanalyse): Menschen nehmen sie meist von selbst wieder auf, erinnern sie aber nicht besser. → „Weiter (N Min.)“ statt einer Strafe.
+  Metaanalyse): Menschen nehmen sie meist von selbst wieder auf, erinnern sie aber nicht besser. → „Weiter (N Karten)“ statt einer Strafe.
 - **Gewohnheiten hängen am Ort** ([Wood, Tam & Guerrero Witt 2005](https://pubmed.ncbi.nlm.nih.gov/15982113/), 115 Studierende beim
   Wechsel der Hochschule): Sie hielten, wo der Zusammenhang gleich blieb. → In den Ferien hilft ein eigener Moment unter „Wann du lernst“.
 - **Anstrengung wird als schlechtes Lernen missdeutet** (Kirk-Johnson et al. 2019). → Kein Zusatztext beim Lernen;
@@ -263,7 +263,7 @@ zufriedenstellend. Für eine Lern-App zusätzlich: **lernt man wirklich mehr** u
 | **Tatsächliche Trefferquote** | ≈ erwartete ± 0,03 (für fällige Karten: 0,9) | Sonst ist das Modell schlecht kalibriert (zu leicht/zu schwer) |
 | **Log-Loss / Kalibrierung** des FSRS-Modells | sinkt nach dem Nachjustieren | Sagt das eigene Vergessen voraus |
 | **Lerntage pro Woche** | ≥ 5 von 7 über Wochen stabil | Gewohnheit statt Kraftakt |
-| **Minuten pro Tag vs. Ziel** | nahe am Ziel, selten weit drüber | Überziehen → Ermüdung, später Abbruch |
+| **Minuten pro Tag** | gleichmäßig, selten über eine Stunde | Überziehen → Ermüdung, später Abbruch |
 | **Anteil immer wieder vergessener Karten** (`slippingCards`) | klein und sinkend | Viele davon = schlecht formulierte Karten |
 | **Rückkehr nach Pausen** | kommt zurück, die erste Runde wird beendet | Wichtigster Abbruch-Moment |
 | **Klausurergebnis** vs. Prognose | Prognose eher vorsichtig | Ehrliche Prognosen erhalten Vertrauen |

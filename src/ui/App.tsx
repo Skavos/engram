@@ -6,6 +6,7 @@ import { Dashboard } from './screens/Dashboard';
 import { Failed } from './components/Failed';
 import { SafetyNet } from './components/SafetyNet';
 import { preloadScreens, screen } from './screens';
+import { noteScreen } from './usage';
 import { maybeOptimize } from '../optimizer/run';
 
 // Dashboard is in the entry chunk; everything else follows right after it (screens.ts).
@@ -22,6 +23,7 @@ const Check = screen(() => import('./screens/Check').then((m) => m.Check));
 const Topics = screen(() => import('./screens/Topics').then((m) => m.Topics));
 const Why = screen(() => import('./screens/Why').then((m) => m.Why));
 const Improve = screen(() => import('./screens/Improve').then((m) => m.Improve));
+const Stats = screen(() => import('./screens/Stats').then((m) => m.Stats));
 const Settings = screen(() => import('./screens/Settings').then((m) => m.Settings));
 
 export function App() {
@@ -30,6 +32,7 @@ export function App() {
   useEffect(() => {
     window.scrollTo({ top: 0 });
     keepPausedOn(route);
+    noteScreen(route);
   }, [route.name]);
 
   // Right after the first paint: the other screens, so nothing has to load on a tap.
@@ -108,6 +111,9 @@ export function App() {
       break;
     case 'settings':
       view = <Settings route={route} />;
+      break;
+    case 'stats':
+      view = <Stats route={route} />;
       break;
   }
   return (

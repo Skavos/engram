@@ -17,28 +17,28 @@ export function durationText(minutes: number): string {
   return minutes < 90 ? `${minutes} Min.` : `${String(Math.round(minutes / 30) / 2).replace('.', ',')} Std.`;
 }
 
-const cardCount = (n: number) => (n === 1 ? '1 Karte' : `${n} Karten`);
+/** „1 Karte“, „12 Karten“, never broken over two lines. */
+export const cardCount = (n: number) => (n === 1 ? '1\u00a0Karte' : `${n}\u00a0Karten`);
 
-const freshPart = (g: DayGoal) => (g.fresh > 0 ? `, davon ${g.fresh} neu` : '');
 
 /** The headline of the start page: what today asks for. No number after a pause (§3.5). */
 export function todayTitle(p: { hasCards: boolean; goalReached: boolean; reentry: boolean; goal: DayGoal }): string {
   if (!p.hasCards) return 'Heute';
   if (p.goalReached) return 'Heute geschafft.';
   if (p.reentry || p.goal.reached) return 'Heute';
-  return `${p.goal.doneMinutes > 0 ? 'Noch' : 'Heute'} ${p.goal.leftMinutes}\u00a0Min.`;
+  return `${p.goal.doneCards > 0 ? 'Noch' : 'Heute'} ${cardCount(p.goal.cards)}`;
 }
 
 /** What is recommended today, as a title. */
 export function goalTitle(g: DayGoal): string {
-  if (g.reached && g.doneMinutes === 0) return 'Heute ist nichts eingeplant.';
-  if (g.reached) return `${g.doneMinutes} Min. gelernt`;
-  return `Heute ${g.doneMinutes > 0 ? 'noch ' : ''}${g.leftMinutes} Min.`;
+  if (g.reached && g.doneCards === 0) return 'Heute ist nichts eingeplant.';
+  if (g.reached) return `${cardCount(g.doneCards)} in etwa ${durationText(g.doneMinutes)}`;
+  return `Heute ${g.doneCards > 0 ? 'noch ' : ''}${cardCount(g.cards)}`;
 }
 
-/** What is still to come. Nothing once the plan is done: headline and button say that already. */
+/** How long it takes. Nothing once the plan is done: headline and button say that already. */
 export function goalDetail(g: DayGoal): string | null {
-  return g.reached ? null : `Etwa ${cardCount(g.cards)}${freshPart(g)}`;
+  return g.reached ? null : `Etwa ${durationText(g.minutes)}${g.fresh === 0 ? '' : g.fresh === g.cards ? ', alles neu' : g.fresh === 1 ? ', 1 neue Karte' : `, ${g.fresh} neue Karten`}`;
 }
 
 /** „Heute 1 von 2 Fächern, offen: Bio“; nothing with a single deck or before the first card. */
@@ -63,15 +63,20 @@ export function checkLabel(left: number, batch: number): string {
   return left === 1 ? '1 Karte prüfen' : `${left} Karten prüfen`;
 }
 
-/** The button for a round through the whole deck. Like every start button it says how long it takes. */
+/** The button for a round through the whole deck: the one that can take much longer than usual, so it says how long. */
 export function roundLabel(r: { count: number; minutes: number; started: boolean }): string {
   if (r.started) return `Weiter durchgehen (noch ${r.count}, ${durationText(r.minutes)})`;
   return `${r.count === 1 ? 'Die eine Karte' : `Alle ${r.count}`} durchgehen (${durationText(r.minutes)})`;
 }
 
 /** The button for the next round of a deck, the same words on the start page and in the deck. */
-export function startLabel(o: { kind: SessionKind; minutes: number }): string {
-  return `${o.kind === 'extra' ? 'Extra-Runde' : 'Runde'} starten (${o.minutes} Min.)`;
+export function startLabel(o: { kind: SessionKind; count: number }): string {
+  return `${o.kind === 'extra' ? 'Extra-Runde' : 'Runde'} starten (${cardCount(o.count)})`;
+}
+
+/** „Weiter mit Bio (12 Karten)“, without a name in the same deck. */
+export function goOnLabel(count: number, deck?: string): string {
+  return `Weiter${deck ? ` mit ${deck}` : ''} (${cardCount(count)})`;
 }
 
 /** The headline after a round. Ended early is no failure, but it is not „geschafft“ either. */
@@ -82,10 +87,10 @@ export function doneTitle(s: { kind: SessionKind; returned: boolean; early?: boo
   return `${s.kind === 'extra' ? 'Extra-Runde' : 'Runde'} ${s.early ? 'beendet' : 'geschafft'}.`;
 }
 
-/** „Morgen etwa 15 Min., 30 Karten, davon 3 neu“ */
+/** „Morgen etwa 30 Karten, 3 davon neu“ */
 export function tomorrowLabel(g: DayGoal): string {
   if (g.reached) return 'Morgen ist nichts dran.';
-  return `Morgen etwa ${g.leftMinutes} Min., ${cardCount(g.cards)}${freshPart(g)}`;
+  return `Morgen etwa ${cardCount(g.cards)}${g.fresh > 0 ? `, ${g.fresh} davon neu` : ''}`;
 }
 
 /** Points that learning has to add before it is worth naming both values. */
@@ -106,22 +111,17 @@ export function weekLabel(count: number): string {
   return count > WEEK_TARGET_DAYS ? `${count} Tage` : `${count} von ${WEEK_TARGET_DAYS} Tagen`;
 }
 
-/** „Mit bis zu 30 Min. am Tag wüsstest du in der Klausur etwa 6 von 100 Karten mehr.“ */
-function moreCardsLabel(minutes: number, more: number): string {
-  return `Mit bis zu ${minutes}\u00a0Min. am Tag wüsstest du in der Klausur etwa ${more} von 100 Karten mehr.`;
-}
-
-/** The needed minutes next to the chosen ones: a gain of a point is within the estimate. */
-export function timeLabel(chosen: number, a: { minutes: number; recall: number; now: number }): string {
+/** The needed amount next to the chosen one: a gain of a point is within the estimate. */
+export function amountLabel(chosen: number, a: { cards: number; recall: number; now: number }): string {
   const more = Math.round(a.recall * 100) - Math.round(a.now * 100);
-  if (a.minutes > chosen && more > 1) return moreCardsLabel(a.minutes, more);
-  return `Bis zu ${chosen}\u00a0Min. am Tag reichen, mehr brächte kaum etwas.`;
+  if (a.cards > chosen && more > 1) return `Mit bis zu ${cardCount(a.cards)} am Tag wüsstest du in der Klausur etwa ${more} von 100 mehr.`;
+  return `Bis zu ${cardCount(chosen)} am Tag reichen, mehr brächte kaum etwas.`;
 }
 
 /** Below the slider: whether the chosen limit is enough, else which one is recommended. */
-export function enoughLabel(chosen: number, a: { minutes: number; recall: number }): string {
-  if (a.minutes <= chosen) return 'Das reicht, mehr brächte kaum etwas.';
-  return `Empfohlen sind ${a.minutes}\u00a0Min., dann weißt du etwa ${Math.round(a.recall * 100)}\u00a0%.`;
+export function enoughLabel(chosen: number, a: { cards: number; recall: number }): string {
+  if (a.cards <= chosen) return 'Das reicht, mehr brächte kaum etwas.';
+  return `Empfohlen sind ${a.cards}, dann weißt du etwa ${Math.round(a.recall * 100)}\u00a0%.`;
 }
 
 export function toughLabel(count: number, deck: string): string {

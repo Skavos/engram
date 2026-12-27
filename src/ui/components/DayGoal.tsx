@@ -9,11 +9,11 @@ const VISIBLE = 0.01;
 
 /**
  * What is planned today and how much of it is done. The same lines before learning (start page) and
- * after each round, so there is one clear place to stop. `titled`: the minutes
+ * after each round, so there is one clear place to stop. `titled`: the cards
  * already stand in the headline above. `added`: after a round, the part it added grows in the colour of its deck.
  */
 export function DayGoal({ goal, titled, added, className = '' }: { goal: Goal; titled?: boolean; added?: { tone: Tone; delay: number }; className?: string }) {
-  const share = goal.reached ? 1 : goal.doneMinutes / Math.max(1, goal.doneMinutes + goal.leftMinutes);
+  const share = goal.reached ? 1 : goal.doneCards / Math.max(1, goal.doneCards + goal.cards);
   const [seen] = useState(shownShare);
   const from = added ? Math.min(seen ?? share, share) : share;
   const part = useRef<HTMLDivElement>(null);

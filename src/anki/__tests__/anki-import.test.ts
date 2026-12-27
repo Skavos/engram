@@ -182,7 +182,7 @@ describe('Anki-Import übernehmen', () => {
   });
 
   it('does not replace parameters fitted here on own reviews', async () => {
-    await db.settings.put({ key: 'settings', dailyMinutes: 15, maxMinutes: 15, fsrsWeights: Array(21).fill(0.5), fsrsSource: 'auto' });
+    await db.settings.put({ key: 'settings', dailyMinutes: 15, maxCards: 50, fsrsWeights: Array(21).fill(0.5), fsrsSource: 'auto' });
     const plan = await planImport(await readAnkiFile(fixture('sample.apkg'), loadSql, NOW), NOW);
     expect(plan.params?.adopt).toBe(false);
   });

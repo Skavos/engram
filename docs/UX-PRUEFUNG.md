@@ -40,7 +40,7 @@ Die Simulationen nehmen an, dass FSRS das Vergessen richtig beschreibt, teils mi
 |---|---|---|
 | Karten mit derselben Karte davor wie beim letzten Mal | 17 bis 45 % | 2 bis 7 % |
 | Zeit für am selben Tag wiederholte Karten, ohne Klausur | 9 %, Abruf 93,9 % | 0 %, Abruf 95,2 % |
-| Runden, in denen eine „Noch nicht“-Karte offen blieb (ein Viertel neue Karten) | 63 % | 12 %, nur nach viermal Zeigen |
+| Runden, in denen eine „Noch nicht“-Karte offen blieb (ein Viertel neue Karten) | 63 % | 0 %, seit eine Karte ohne Grenze wiederkommt (davor 12 %) |
 | Zwei Fächer mit gleichem Klausurtag, knappe Zeit | 97 und 79 % | beide 94 % |
 
 Das Mischen kostet am Klausurtag nichts (30 Tage, 400 Karten: 93,7 und 93,8 %).
@@ -95,9 +95,9 @@ Grenze: Die Simulation nimmt an, dass FSRS das Vergessen richtig beschreibt. FSR
 | Ein Thema deutlich schwerer | das Thema 87 %; bei kleinem Unterschied nur 40 % |
 | Viele Tage ausgelassen | die Lernzeit 84 % |
 
-Ein Thema wurde ohne Grund in höchstens 11 % der Fälle genannt. Erst ab 4 Karten gilt etwas als Thema. Zu wenig Minuten am Tag erkennt die Seite nicht am Vergessen, sondern nur an der Prognose.
+Ein Thema wurde ohne Grund in höchstens 11 % der Fälle genannt. Erst ab 4 Karten gilt etwas als Thema. Zu wenig Karten am Tag erkennt die Seite nicht am Vergessen, sondern nur an der Prognose.
 
-**Empfohlene Lernzeit** (`core/advice.ts`): zwei Fächer, 14 Tage mit 15 Min., dann bis zur Klausur mit 10 bis 60 Min. weitergelernt, 6 Durchläufe, 22 s je Antwort, noch mit 3 Punkten Spielraum. „Nötig“ ist die kürzeste Zeit, die wirklich höchstens 3 Punkte unter der besten blieb.
+**Empfohlene Lernmenge** (`core/advice.ts`), gerechnet, als die Grenze noch in Minuten stand: zwei Fächer, 14 Tage mit 15 Min., dann bis zur Klausur mit 10 bis 60 Min. weitergelernt, 6 Durchläufe, 22 s je Antwort, noch mit 3 Punkten Spielraum. „Nötig“ ist die kürzeste Zeit, die wirklich höchstens 3 Punkte unter der besten blieb.
 
 | Lage | Vorhersage empfiehlt | Nötig |
 |---|---|---|
@@ -110,7 +110,7 @@ Ein Thema wurde ohne Grund in höchstens 11 % der Fälle genannt. Erst ab 4 Kart
 
 Wer schneller vergisst als erwartet, bekommt also eher zu wenig empfohlen. Deshalb sagt „Woran hakt es?“ in diesem Fall nie, die Zeit reiche, und deshalb rechnet die Empfehlung inzwischen mit 1 statt 3 Punkten Spielraum. Das ist mit FSRS simuliert und nicht an echtem Vergessen geprüft.
 
-**Genauso viel wie in Anki?** (`maxMinutes`): zwei Fächer, 20 s je Antwort, jeder siebte Tag fällt aus, 4 Durchläufe. „Anki“ heißt: alles Fällige und 20 neue Karten je Fach und Tag, ohne Grenze. Gewusst am Klausurtag in Prozent, dahinter Minuten je Lerntag im Schnitt und am längsten Tag:
+**Genauso viel wie in Anki?** (mit der Grenze in Minuten, vor `maxCards`): zwei Fächer, 20 s je Antwort, jeder siebte Tag fällt aus, 4 Durchläufe. „Anki“ heißt: alles Fällige und 20 neue Karten je Fach und Tag, ohne Grenze. Gewusst am Klausurtag in Prozent, dahinter Minuten je Lerntag im Schnitt und am längsten Tag:
 
 | | Anki | Recall bis 20 Min. | bis 30 | bis 45 | bis 60 |
 |---|---|---|---|---|---|
@@ -121,9 +121,31 @@ Wer schneller vergisst als erwartet, bekommt also eher zu wenig empfohlen. Desha
 
 Mit 45 Min. ist es also dieselbe Arbeit wie in Anki oder etwas weniger, ohne die sehr langen Tage, und am Klausurtag sitzt 1 bis 4 Punkte mehr. Unterschiede unter 2 Punkten können Zufall sein. Die Rechnung nimmt für beide dasselbe Vergessen nach FSRS an; ein Vergleich mit echten Menschen ist das nicht.
 
+**Wie viele Karten am Tag?** (`maxCards`, 27. Dezember 2026): mit der echten Planung der App, zwei Fächer, Klausur in 6 Wochen, 20 s je Antwort, jeder siebte Tag fällt aus. Gewusst am Klausurtag in Prozent:
+
+| Höchstens am Tag | 60 | 100 | 150 | 200 | 300 |
+|---|---|---|---|---|---|
+| 300 Karten | 95,7 | 97,2 | 97,8 | **98,0** | 97,9 |
+| 600 Karten | 90,5 | 95,6 | 96,5 | **97,8** | 98,1 |
+| 600 Karten, vergisst schneller | 85,4 | 92,9 | 94,4 | **94,7** | 95,6 |
+| 600 Karten, 8 Tage Pause dazwischen | 87,3 | 95,3 | 96,2 | **96,4** | 97,3 |
+| 600 Karten, alle am ersten Tag da | | | 96,3 | **97,8** | 98,0 |
+
+Minuten je Lerntag im Schnitt und am längsten Tag, bei 20 s je Antwort:
+
+| Höchstens am Tag | 150 | 200 | 300 |
+|---|---|---|---|
+| 300 Karten | 23, 76 | **23, 83** | 23, 112 |
+| 600 Karten | 42, 80 | **44, 99** | 46, 148 |
+| 600 Karten, alle am ersten Tag da | 44, 87 | **44, 115** | 48, 173 |
+
+Eine höhere Grenze kostet im Schnitt fast keine Zeit, weil der Tag mit der letzten fälligen Karte endet; nur die längsten Tage werden länger. Mit 200 greift sie bei 300 Karten an 2 % der Tage, bei 600 an 12 %. Eine Karte braucht im Schnitt etwa 1,3 Antworten. Je 4 Durchläufe, Unterschiede unter 2 Punkten können Zufall sein.
+
+Mehr Lerntage oder längere Tage? Bei 600 Karten (noch mit höchstens viermal je Runde): 3 Lerntage pro Woche mit höchstens 150 Karten 94,2 %, 3 Tage mit 300 Karten 96,9 %, 5 Tage mit 150 Karten 96,7 %. Beides hilft also gleich viel. Die Auswertung sagt deshalb nur, dass die Tage mit mehr Lerntagen kürzer werden.
+
 **In einem Zug statt alle 5 Min. eine Pause** (`goalOn`): simuliert mit zwei Fächern über 42 Tage, je 16 Durchläufe, Unterschied im Abruf am Klausurtag in Punkten: −0,3 ± 0,3, +0,1 ± 0,5, −0,2 ± 0,6, +0,6 ± 0,6, +0,3 ± 0,7, +1,2 ± 1,0. Es kostet also nichts und bringt für sich genommen auch nichts; es ist nur einfacher.
 
-**Ganzer Lerntag im Browser** (27. Dezember 2026, beschleunigte Uhr, erfundene Karten): Chromium bei 412 × 892 hell, 360 × 640 dunkel und 200 % Schrift, Firefox 162 am Rechner (500 px breit, schmaler geht es dort nicht). Jedes Fach lief in einem Zug bis „Für heute geschafft.“, dazu abbrechen und weitermachen, neunmal zurücknehmen über eine neue Planung hinweg, Karte in der Runde bearbeiten, Extra-Runde, Kasten schließen. Nach der Umstellung auf „höchstens 45 Min.“ alle 14 Seiten und ganze Lerntage noch einmal in Chromium, auch mit den Einstellungen einer alten Fassung. Keine Fehler, nichts läuft seitlich über, die Linie geht nur beim Zurücknehmen zurück. Der Kartenwechsel dauert in Firefox 0,28 s, die nächste Frage liegt nach 35 ms da. **Nicht geprüft:** das echte Handy und Firefox für Android. Nach der Grenze von 45 Min. und dem kürzeren Abschluss am selben Tag noch einmal in beiden Browsern: ohne Fehler.
+**Ganzer Lerntag im Browser** (27. Dezember 2026, beschleunigte Uhr, erfundene Karten): Chromium bei 412 × 892 hell, 360 × 640 dunkel und 200 % Schrift, Firefox 162 am Rechner (500 px breit, schmaler geht es dort nicht). Jedes Fach lief in einem Zug bis „Für heute geschafft.“, dazu abbrechen und weitermachen, neunmal zurücknehmen über eine neue Planung hinweg, Karte in der Runde bearbeiten, Extra-Runde, Kasten schließen. Nach der Umstellung auf „höchstens 45 Min.“ alle 14 Seiten und ganze Lerntage noch einmal in Chromium, auch mit den Einstellungen einer alten Fassung. Keine Fehler, nichts läuft seitlich über, die Linie geht nur beim Zurücknehmen zurück. Der Kartenwechsel dauert in Firefox 0,28 s, die nächste Frage liegt nach 35 ms da. **Nicht geprüft:** das echte Handy und Firefox für Android. Nach der Grenze von 45 Min. und dem kürzeren Abschluss am selben Tag noch einmal in beiden Browsern: ohne Fehler. Mit der Grenze nach Karten noch einmal in Chromium, hell, dunkel und mit 200 % Schrift: ganze Lerntage, alle 15 Seiten, Einstellungen einer alten Fassung. Mit jeder dritten Karte fünf Minuten offen kamen genau so viele Karten wie angekündigt, gezählt wurden 11 statt 36 Min.
 
 ### Welche Reihenfolge, und wie ehrlich muss man bewerten? (27. Dezember 2026)
 
@@ -164,7 +186,7 @@ Die drei rechten Spalten nehmen Neues erst, wenn nichts mehr fällig ist. Die le
 | Wenig auf einmal | erfüllt |
 | Bedienung, WCAG 2.2 | erfüllt, TalkBack ungeprüft |
 | Test mit Menschen | **offen** |
-| Wirksamkeit | Lernbilanz vergleicht mit der Erwartung; ein echter Vergleich braucht mehr als einen Nutzer |
+| Wirksamkeit | Auswertung vergleicht mit der Erwartung; ein echter Vergleich braucht mehr als einen Nutzer |
 
 ## Noch offen, braucht Menschen
 
@@ -172,4 +194,4 @@ Die drei rechten Spalten nehmen Neues erst, wenn nichts mehr fällig ist. Die le
 2. Nach jeder Aufgabe **SEQ** (1 Frage, 7 Stufen), am Ende **SUS** (Ziel ≥ 80).
 3. **5-Sekunden-Test** der Startseite: „Was kannst du hier machen?“
 4. **TalkBack** auf dem eigenen Handy: eine ganze Runde lernen.
-5. **Tagebuch** über 2 Wochen; nach 4 Wochen die Lernbilanz ansehen: Trefferquote nahe der Erwartung? Mindestens 5 Lerntage pro Woche?
+5. **Tagebuch** über 2 Wochen; nach 4 Wochen die Auswertung ansehen: Trefferquote nahe der Erwartung? Mindestens 5 Lerntage pro Woche?

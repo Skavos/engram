@@ -1,21 +1,18 @@
-import { carryOn, isFinished, roundProgress, wrapUp, type SessionState } from '../core/session';
+import { BLOCK_CARDS } from '../core/goal';
+import { carryOn, isFinished, wrapUp, type SessionState } from '../core/session';
 import type { Card, Deck } from '../core/types';
-import { goalBudget, goalQueue, loadDayContext, moreRoundTime } from './plan';
+import { goalQueue, loadDayContext, moreRoundCards } from './plan';
+import { logError } from './usage';
 
-/** What a round needs to know about its time (the rest of it: screens/Sprint). */
-export interface RoundTime {
+/** What a round needs to know about its length (the rest of it: screens/Sprint). */
+export interface RoundPlan {
   deck: Deck;
   cards: Map<string, Card>;
   session: SessionState;
-  cpm: number;
-  /** A round of the daily goal ends by real minutes, any other by its cards. */
-  budgetMs: number | null;
-  /** Learning time so far (visible time per card, capped). */
-  activeMs: number;
-  /** From this learning time on the rest of the round is planned afresh (daily goal only). */
-  replanMs: number;
-  /** The queue holds all cards of the round, not only those for the next minutes. */
-  whole: boolean;
+  /** How many cards a round of the day has. Null: any other round, which is what its queue holds. */
+  planned: number | null;
+  /** From so many cards on the rest of the round is planned afresh. */
+  replanAt: number;
   /** „Alle durchgehen“: cards of the round done before a break. */
   earlier: number;
   /** 0–1, never steps back. */
@@ -23,36 +20,52 @@ export interface RoundTime {
   reentry: boolean;
 }
 
-/** Time still to come: that of the cards, or what is left of the minutes if the cards last longer. */
-export function restMs(s: RoundTime): number {
-  const cardsMs = ((s.session.queue.length - s.session.position) * 60_000) / s.cpm;
-  const timeMs = s.budgetMs === null ? 0 : s.budgetMs - s.activeMs;
-  // Time already up: only missed cards are left.
-  return timeMs <= 0 ? cardsMs : s.whole ? Math.min(timeMs, cardsMs) : timeMs;
+const seenIn = (s: SessionState) => new Set(s.answers.map((a) => a.cardId));
+
+/** Cards still to come: those not seen yet, and the missed ones that come back. */
+function ahead(s: RoundPlan): { fresh: number; again: number } {
+  const queue = [...new Set(s.session.queue.slice(s.session.position))];
+  const seen = seenIn(s.session);
+  const again = queue.filter((id) => seen.has(id)).length;
+  return { again, fresh: Math.max(queue.length - again, s.planned === null ? 0 : s.planned - seen.size) };
 }
 
-/** Moves only with an answer, never by itself: a running clock would push. */
-export function withProgress<T extends RoundTime>(s: T): T {
-  const at = s.budgetMs === null ? roundProgress(s.session, s.earlier) : isFinished(s.session) ? 1 : s.activeMs / Math.max(1, s.activeMs + restMs(s));
+/** The number on „Weiter“: like everywhere, a card that comes back does not count again. */
+export function restCards(s: RoundPlan): number {
+  const { fresh, again } = ahead(s);
+  return fresh || again;
+}
+
+/** Moves with every answer, and with nothing else. */
+export function withProgress<T extends RoundPlan>(s: T): T {
+  const done = s.earlier + s.session.position;
+  const { fresh, again } = ahead(s);
+  const at = isFinished(s.session) ? 1 : done / Math.max(1, done + fresh + again);
   return { ...s, progress: Math.max(s.progress, at) };
 }
 
 /**
- * After every answer. A round of the daily goal runs through until today's plan is done for this deck,
- * like Anki: no stop in between. Every five minutes the rest is planned afresh, because the answers so
- * far decide what helps most next. At the end only the missed cards still come back, until each was
- * known once. The first round after a pause stays short.
+ * After every answer. A round of the day runs through until today's plan is done for this deck, like
+ * Anki: no stop in between, every card once. After every block the rest is planned afresh, because the
+ * answers so far decide what helps most next. At the end only the missed cards still come back, until
+ * each was known once. How long it takes plays no part. The first round after a pause stays short.
  */
-export async function goalOn<T extends RoundTime>(s: T, now?: Date): Promise<T> {
-  if (s.budgetMs === null) return s;
-  const up = s.activeMs >= s.budgetMs;
-  if (!up && s.activeMs < s.replanMs && !isFinished(s.session)) return s;
+export async function goalOn<T extends RoundPlan>(s: T, now?: Date): Promise<T> {
+  if (s.planned === null) return s;
+  const seen = seenIn(s.session);
+  const through = seen.size >= s.planned;
+  if (!through && seen.size < s.replanAt && !isFinished(s.session)) return s;
   // The answer is saved by now: if the plan cannot be read, the round goes on with the cards it has.
-  const ctx = s.reentry ? null : await loadDayContext(now).catch((e: unknown) => console.error(e));
-  if (!ctx) return up ? { ...s, session: wrapUp(s.session) } : s;
-  const budgetMs = up ? s.activeMs + moreRoundTime(ctx, s.deck) : s.budgetMs;
-  if (budgetMs <= s.activeMs) return { ...s, session: wrapUp(s.session) };
-  const { cards, whole } = goalQueue(ctx, s.deck);
-  for (const c of cards) s.cards.set(c.id, c);
-  return { ...s, budgetMs, replanMs: s.activeMs + goalBudget(ctx), whole, session: carryOn(s.session, cards.map((c) => c.id)) };
+  const ctx = s.reentry ? null : await loadDayContext(now).catch(logError);
+  if (!ctx) return through ? { ...s, session: wrapUp(s.session) } : s;
+  const want = Math.min(BLOCK_CARDS, (through ? moreRoundCards(ctx, s.deck) : s.planned - seen.size));
+  // Missed cards come back by themselves (core/session). A few more, as some of these may be among them.
+  const next = goalQueue(ctx, s.deck, BLOCK_CARDS + seen.size)
+    .cards.filter((c) => !seen.has(c.id))
+    .slice(0, want);
+  if (next.length === 0) return { ...s, session: wrapUp(s.session) };
+  for (const c of next) s.cards.set(c.id, c);
+  // Fewer than wanted: the deck holds no more.
+  const planned = next.length < want ? seen.size + next.length : through ? seen.size + moreRoundCards(ctx, s.deck) : s.planned;
+  return { ...s, planned, replanAt: seen.size + BLOCK_CARDS, session: carryOn(s.session, next.map((c) => c.id)) };
 }

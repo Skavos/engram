@@ -134,10 +134,9 @@ export const MAX_END_REPEATS = 3;
 /**
  * In-session relearning (§10): a card answered „Noch nicht“ comes back after this many other
  * cards (≈ 1 min) – the first short-term retrieval decides most of what sticks – until it was
- * recalled once. No card appears more than MAX_SEEN times per session.
+ * recalled once, however often that takes, as in Anki.
  */
 export const RELEARN_GAP = 5;
-export const MAX_SEEN = 4;
 
 /** goal: block of the daily goal · extra: 10 more cards · fresh: cards accepted in „Prüfen“ today · all: the whole deck. */
 export type SessionKind = 'goal' | 'extra' | 'fresh' | 'all';
@@ -171,10 +170,6 @@ export function isFinished(s: SessionState): boolean {
   return s.position >= s.queue.length;
 }
 
-function seenCount(answers: readonly SessionAnswer[], cardId: string): number {
-  return answers.reduce((n, a) => n + (a.cardId === cardId ? 1 : 0), 0);
-}
-
 function lastGrade(answers: readonly SessionAnswer[], cardId: string): Grade | undefined {
   for (let i = answers.length - 1; i >= 0; i--) if (answers[i]!.cardId === cardId) return answers[i]!.grade;
   return undefined;
@@ -190,11 +185,8 @@ function withFinalRepeat(s: SessionState): SessionState {
   const last = s.answers.at(-1);
   if (!last) return s;
   if (last.grade !== Rating.Again && s.failed.includes(last.cardId)) return s;
-  const fresh = (id: string) => seenCount(s.answers, id) < MAX_SEEN;
-  const others = s.failed.filter((id) => id !== last.cardId && fresh(id));
-  const unrecovered = others.filter((id) => lastGrade(s.answers, id) === Rating.Again);
-  const pick = unrecovered[0] ?? others[0] ?? (fresh(last.cardId) ? last.cardId : undefined);
-  if (!pick) return s;
+  const others = s.failed.filter((id) => id !== last.cardId);
+  const pick = others.find((id) => lastGrade(s.answers, id) === Rating.Again) ?? others[0] ?? last.cardId;
   return { ...s, queue: [...s.queue, pick], repeatsAdded: s.repeatsAdded + 1 };
 }
 
@@ -236,7 +228,7 @@ export function recordAnswer(s: SessionState, cardId: string, grade: Grade): Ses
   const position = s.position + 1;
   let queue = s.queue;
   // Relearn within the session – unless it is coming back anyway.
-  if (grade === Rating.Again && seenCount(answers, cardId) < MAX_SEEN && !s.queue.slice(position).includes(cardId)) {
+  if (grade === Rating.Again && !s.queue.slice(position).includes(cardId)) {
     const at = Math.min(s.queue.length, position + RELEARN_GAP);
     queue = [...s.queue.slice(0, at), cardId, ...s.queue.slice(at)];
   }
@@ -255,13 +247,11 @@ export function carryOn(s: SessionState, planned: readonly string[]): SessionSta
 }
 
 /**
- * Time is up (a block of real minutes): no further cards, but the missed ones still come back until
- * each was known once (MAX_SEEN at most). A card left at „Noch nicht“ would not be learned today.
+ * No further cards, but the missed ones still come back until each was known once. A card left at
+ * „Noch nicht“ would not be learned today.
  */
 export function wrapUp(s: SessionState): SessionState {
   if (s.position >= s.queue.length) return s;
-  const open = s.queue
-    .slice(s.position)
-    .filter((id) => lastGrade(s.answers, id) === Rating.Again && seenCount(s.answers, id) < MAX_SEEN);
+  const open = s.queue.slice(s.position).filter((id) => lastGrade(s.answers, id) === Rating.Again);
   return withFinalRepeat({ ...s, queue: [...s.queue.slice(0, s.position), ...new Set(open)] });
 }

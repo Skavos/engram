@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
 import { deleteDeck, deleteDoubles, slippingOf, updateDeck } from '../../db/repo';
 import { pruneMedia } from '../../db/media';
+import { noteUse } from '../usage';
 import { navigate, type Route } from '../router';
 import { Chip, Field, Header, inputClass, Link, Menu, Notice, noticeAction, Page, PrimaryButton, SecondaryButton, Slab } from '../components/ui';
 import { TONE_LABEL, toneOf, TONES } from '../../core/tones';
@@ -214,7 +215,10 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
           enterKeyHint="search"
           onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
           value={filter}
-          onChange={(e) => setFilter(e.target.value)}
+          onChange={(e) => {
+            if (!filter) noteUse('search');
+            setFilter(e.target.value);
+          }}
           aria-label="Karten durchsuchen"
         />
       )}

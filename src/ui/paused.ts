@@ -26,7 +26,8 @@ export function pausedRound<T>(route: Paused<T>['route']): Paused<T> | null {
 
 /** The round just ended early. The end screen offers its rest: the same cards, those at „Noch nicht“ included. */
 interface Rest extends Paused<unknown> {
-  minutes: number;
+  /** Cards still to come. */
+  cards: number;
   /** It belongs to this learning day (learningDayKey). */
   day: string;
 }

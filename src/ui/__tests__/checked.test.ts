@@ -4,7 +4,7 @@ import { Rating } from 'ts-fsrs';
 import { shortId } from '../../core/improve';
 import { learningBalance } from '../../core/metrics';
 import { toRevlogCsv } from '../../core/optimize';
-import { addDays } from '../../core/time';
+import { addDays, learningDayStart } from '../../core/time';
 import { db } from '../../db/db';
 import { parseImport } from '../../db/importSchema';
 import { acceptRevision, addDrafts, createCard, createDeck, recordPractice, recordReview, updateDeck, updateSettings } from '../../db/repo';
@@ -99,14 +99,16 @@ it('a pile that rests the whole deck is not „Heute geschafft“', async () => 
   expect(await loadDashboard(now)).toMatchObject({ options: [], goalReached: false, pendingDrafts: 2 });
 });
 
-it('practice leaves the schedule alone, counts as learning time, but not as recall', async () => {
+it('practice leaves the schedule alone, counts as learning time, but not as recall or as a card of the day', async () => {
   const { a } = await setUp();
   const before = await db.cards.get(a);
   const logs = await db.reviewLogs.toArray();
   await recordPractice(a, 'p', 4000, now);
   expect(await db.cards.get(a)).toEqual(before);
   const ctx = await loadDayContext(now);
-  expect(ctx.activeMsToday).toBe(4000);
+  // … and it takes nothing away from the day's plan.
+  expect(ctx.logsToday.at(-1)!.durationMs).toBe(4000);
+  expect(ctx.cardsLeft).toBe(ctx.maxCards - logs.filter((l) => l.review >= learningDayStart(now)).length);
   const all = await db.reviewLogs.toArray();
   expect(all).toHaveLength(logs.length + 1);
   expect(toRevlogCsv(all)).toBe(toRevlogCsv(logs));

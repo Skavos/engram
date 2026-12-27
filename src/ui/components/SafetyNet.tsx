@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from 'react';
+import { noteSlip } from '../usage';
 import { PrimaryButton } from './ui';
 
 const KEY = 'engram.reloadedAt';
@@ -12,6 +13,7 @@ export class SafetyNet extends Component<{ children: ReactNode }, { failed: bool
   }
 
   componentDidCatch(error: unknown) {
+    noteSlip(error);
     // A file of an older version is gone: a reload fetches the current one. Once, not in a loop.
     if (!/dynamically imported module|importing a module script|error loading/i.test(String(error))) return;
     try {

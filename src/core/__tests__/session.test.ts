@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Rating, type Grade } from 'ts-fsrs';
-import { carryOn, createSession, currentCardId, isFinished, layoutSession, MAX_SEEN, MIX_GROUP, mixNearby, recordAnswer, RELEARN_GAP, resumeSession, roundProgress, skipCurrent, wrapUp, type SessionState } from '../session';
+import { carryOn, createSession, currentCardId, isFinished, layoutSession, MIX_GROUP, mixNearby, recordAnswer, RELEARN_GAP, resumeSession, roundProgress, skipCurrent, wrapUp, type SessionState } from '../session';
 import { retrievability } from '../scheduler';
 import type { SchedCard } from '../types';
 import { newCard, reviewCard, T0 } from './helpers';
@@ -45,10 +45,10 @@ describe('Session-Ablauf (§3.6)', () => {
     expect(s.answers.map((a) => a.cardId)).toEqual(['a', 'b']);
   });
 
-  it('repeats are capped so a session always ends', () => {
-    const s = play(createSession('s', 'd', 'goal', ['a']), { a: [Rating.Again] });
+  it('a round of one card is over as soon as it is known, like any other', () => {
+    const s = play(createSession('s', 'd', 'goal', ['a']), { a: [Rating.Again, Rating.Again, Rating.Again, Rating.Again, Rating.Again, Rating.Good] });
     expect(isFinished(s)).toBe(true);
-    expect(s.answers.length).toBe(4);
+    expect(s.answers.map((x) => x.grade)).toEqual([...Array.from({ length: 5 }, () => Rating.Again), Rating.Good]);
   });
 
   it('layout: safe warm-up first, then the first 3 new cards of a topic back to back, rest mixed', () => {
@@ -111,12 +111,13 @@ describe('In-session relearning', () => {
     expect(order.at(-1)).toBe('a');
   });
 
-  it('keeps coming back until recalled once, capped', () => {
+  it('keeps coming back until recalled once, however often that takes', () => {
     const q = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p'];
     const s = play(createSession('s', 'd', 'goal', q), { a: [Rating.Again, Rating.Again, Rating.Good] });
     expect(s.answers.filter((x) => x.cardId === 'a').map((x) => x.grade).slice(0, 3)).toEqual([Rating.Again, Rating.Again, Rating.Good]);
-    const never = play(createSession('s', 'd', 'goal', q), { a: [Rating.Again] });
-    expect(never.answers.filter((x) => x.cardId === 'a').length).toBe(MAX_SEEN);
+    const hard = play(createSession('s', 'd', 'goal', q), { a: [...Array.from({ length: 9 }, (): Grade => Rating.Again), Rating.Good] });
+    expect(hard.answers.filter((x) => x.cardId === 'a').map((x) => x.grade).slice(0, 10).lastIndexOf(Rating.Again)).toBe(8);
+    expect(hard.answers.at(-1)).toEqual({ cardId: 'a', grade: Rating.Good });
   });
 });
 
@@ -219,12 +220,13 @@ describe('wrapUp (Zeit um)', () => {
     expect(isFinished(s)).toBe(true);
     expect(s.answers.slice(4).map((a) => a.cardId)).toEqual(['a', 'b', 'c', 'b']);
   });
-  it('a card that will not stick today waits for tomorrow', () => {
+  it('never ends with a card still missed', () => {
     let s = createSession('s', 'd', 'goal', ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']);
     s = recordAnswer(s, 'a', Rating.Again);
-    s = finish(s, () => Rating.Again);
+    let n = 0;
+    s = finish(s, () => (++n < 12 ? Rating.Again : Rating.Good));
     expect(isFinished(s)).toBe(true);
-    expect(s.answers.filter((x) => x.cardId === 'a')).toHaveLength(MAX_SEEN);
+    expect(s.answers.filter((x) => x.cardId === 'a')).toHaveLength(13);
   });
 });
 

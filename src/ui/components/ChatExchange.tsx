@@ -1,21 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ParseResult } from '../../db/importSchema';
+import { copyText } from '../copy';
 import { Disclosure, inputClass, Notice, PrimaryButton, QuietButton } from './ui';
-
-async function copyText(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    document.body.appendChild(ta);
-    ta.select();
-    const done = document.execCommand('copy');
-    ta.remove();
-    return done;
-  }
-}
 
 /**
  * Where the exchange with the chat stands. Android may drop the app while you are over there, so

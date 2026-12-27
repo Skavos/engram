@@ -6,8 +6,8 @@ import { addDays, learningDayKey } from '../../core/time';
 import { toneOf } from '../../core/tones';
 import type { Card } from '../../core/types';
 import type { Verdict, Why as Reasons } from '../../core/why';
-import { timeLabel } from '../labels';
-import { loadDayContext, timeAdvice } from '../plan';
+import { amountLabel } from '../labels';
+import { amountAdvice, loadDayContext } from '../plan';
 import { navigate, type Route } from '../router';
 import { CardList } from '../components/TopicList';
 import { Header, Page, PrimaryButton, SecondaryButton, Slab } from '../components/ui';
@@ -29,7 +29,7 @@ function headline(w: Reasons, day: string): string {
     cards: w.tough.length === 1 ? 'Eher an 1 Karte.' : `Eher an ${w.tough.length} Karten.`,
     topic: `Eher an „${w.topic}“.`,
     deck: 'Eher am ganzen Fach.',
-    time: 'Eher an der Lernzeit.',
+    time: 'Eher an der Lernmenge.',
   };
   return texts[w.verdict];
 }
@@ -62,17 +62,17 @@ export function Why({ route, deckId }: { route: Route; deckId: string }) {
   }, [deckId]);
   const [more, setMore] = useState<{ text: string | null; enough: boolean } | null>(null);
 
-  const minutes = data?.settings.maxMinutes;
+  const chosen = data?.settings.maxCards;
   useEffect(() => {
-    if (minutes === undefined) return;
+    if (chosen === undefined) return;
     const stop = new AbortController();
     void loadDayContext().then(async (ctx) => {
-      const advice = await timeAdvice(ctx, stop.signal);
+      const advice = await amountAdvice(ctx, stop.signal);
       // „Reichen“ rests on the expected forgetting – not said where the deck is forgotten faster than that.
-      if (advice && !stop.signal.aborted) setMore({ text: timeLabel(minutes, advice), enough: advice.minutes <= minutes });
+      if (advice && !stop.signal.aborted) setMore({ text: amountLabel(chosen, advice), enough: advice.cards <= chosen });
     });
     return () => stop.abort();
-  }, [deckId, minutes]);
+  }, [deckId, chosen]);
 
   const back: Route = { name: 'deck', id: deckId };
   if (!data) return <Page route={route}>{null}</Page>;
@@ -103,8 +103,8 @@ export function Why({ route, deckId }: { route: Route; deckId: string }) {
     ...(why.topic ? [{ label: 'Thema', value: why.topic, note: 'Hier fehlt deutlich mehr als bei den anderen Themen.' }] : []),
     { label: 'Ganzes Fach', value: `${pct(why.known)} gewusst`, note: `In den letzten 4 Wochen. Erwartet waren ${pct(why.expected)}.` },
     {
-      label: 'Lernzeit',
-      value: why.verdict === 'time' ? 'oft zu spät' : 'meist pünktlich',
+      label: 'Lernmenge',
+      value: why.verdict === 'time' ? 'oft zu spät dran' : 'meist pünktlich dran',
       note: [why.verdict === 'time' && `Im Schnitt ${Math.round(why.late.days)} Tage später als geplant.`, more?.enough && why.verdict === 'deck' ? null : more?.text].filter(Boolean).join(' '),
     },
   ];
