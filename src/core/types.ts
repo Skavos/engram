@@ -51,6 +51,8 @@ export interface Card {
   createdAt: Date;
   /** fsrs.lapses when the card was last edited or confirmed („Passt so“) – see core/leech. */
   lapseBaseline?: number;
+  /** … and when: answers before that belong to the old wording (core/why). */
+  freshSince?: Date;
   /** Shared by cards made from one sentence or picture – see core/siblings. */
   noteId?: string;
   /** `guid#ord` of the Anki card it came from – a second import updates instead of duplicating. */

@@ -1,6 +1,6 @@
-import type { Curve } from '../core/curves';
 import type { Tone } from '../core/tones';
 import type { SessionKind } from '../core/session';
+import type { DeckDay } from './plan';
 
 export interface SessionSummary {
   deckId: string;
@@ -14,17 +14,9 @@ export interface SessionSummary {
   early?: boolean;
   /** First session after a pause of ≥ 3 days (re-entry). */
   returned: boolean;
-  metricLabel: string;
-  metricNote?: string;
-  before: number | null;
-  after: number | null;
-  /** Cards missed in this session; the ones that keep slipping are named at the end. */
-  missedIds: string[];
   tone: Tone;
-  /** Forgetting curves of the cards practised in this session, before and after. */
-  curvesBefore: Curve[];
-  curvesAfter: Curve[];
-  curveEnd: string;
+  /** What the day did for this deck; left out while today's plan still holds something for it. */
+  day?: DeckDay;
 }
 
 const KEY = 'engram.summary';

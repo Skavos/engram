@@ -1,5 +1,4 @@
 import { WEEK_TARGET_DAYS } from '../core/stats';
-import { SPRINT_MINUTES } from '../core/goal';
 import type { SessionKind } from '../core/session';
 import type { Weight } from '../core/types';
 import type { DayGoal, DecksToday, ExtraMix } from './plan';
@@ -77,8 +76,10 @@ export function startLabel(o: { kind: SessionKind; minutes: number }): string {
 }
 
 /** The headline after a round. Ended early is no failure, but it is not „geschafft“ either. */
-export function doneTitle(s: { kind: SessionKind; returned: boolean; early?: boolean }): string {
+export function doneTitle(s: { kind: SessionKind; returned: boolean; early?: boolean; day?: unknown }): string {
   if (s.returned) return 'Schön, dass du wieder da bist.';
+  // Under the name of the deck.
+  if (s.day && s.kind === 'goal') return 'Für heute geschafft.';
   return `${s.kind === 'extra' ? 'Extra-Runde' : 'Runde'} ${s.early ? 'beendet' : 'geschafft'}.`;
 }
 
@@ -106,7 +107,24 @@ export function weekLabel(count: number): string {
   return count > WEEK_TARGET_DAYS ? `${count} Tage` : `${count} von ${WEEK_TARGET_DAYS} Tagen`;
 }
 
-export function moreTimeLabel(minutes: number, withPlan: number, longer?: number): string | null {
-  if (longer === undefined || Math.round(longer * 100) - Math.round(withPlan * 100) < WORTH_NAMING) return null;
-  return `Mit ${minutes + SPRINT_MINUTES} Min. pro Lerntag etwa ${Math.round(longer * 100)} %`;
+/** „Mit 30 Min. am Tag wüsstest du in der Klausur etwa 6 von 100 Karten mehr.“ */
+export function moreCardsLabel(minutes: number, more: number): string {
+  return `Mit ${minutes}\u00a0Min. am Tag wüsstest du in der Klausur etwa ${more} von 100 Karten mehr.`;
+}
+
+/** The recommendation next to the chosen minutes: a gain of a point is within the estimate. */
+export function timeLabel(chosen: number, a: { minutes: number; enough: boolean; recall: number; now: number }): string | null {
+  const more = Math.round(a.recall * 100) - Math.round(a.now * 100);
+  if (a.minutes > chosen && more > 1) return moreCardsLabel(a.minutes, more);
+  return a.enough || a.minutes > chosen ? `${chosen}\u00a0Min. am Tag reichen, mehr brächte kaum etwas.` : null;
+}
+
+/** What the recommended minutes would mean for one deck, if it is worth naming. */
+export function advisedLabel(minutes: number, withPlan: number, advised?: { minutes: number; recall: number }): string | null {
+  if (!advised || advised.minutes <= minutes || Math.round(advised.recall * 100) - Math.round(withPlan * 100) < WORTH_NAMING) return null;
+  return `Mit ${advised.minutes} Min. pro Lerntag etwa ${Math.round(advised.recall * 100)}\u00a0%`;
+}
+
+export function toughLabel(count: number, deck: string): string {
+  return count === 1 ? `1 Karte in ${deck} hakt immer wieder.` : `${count} Karten in ${deck} haken immer wieder.`;
 }

@@ -75,10 +75,10 @@ src/ui/         # Screens + Komponenten, Farben in tokens.css
    - R immer mit `forgetting_curve` und der **echten verstrichenen Zeit**; `get_retrievability` rundet auf ganze Tage und taugt nicht für „Klausur morgen früh“.
    - Gewicht 3 ist spätestens 5 Tage vor der Klausur eingeführt. In den letzten 3 Tagen Karten mit R(Klausurtag) ≥ 0,94 überspringen. Am Klausurtag bleibt die Klausur bis Tagesende aktiv.
    - **Endspurt (≤ 2 Kalendertage vorher):** alle aktiven Karten mit R(Klausurtag) < 0,94, auch nicht fällige und heute schon gewusste, nach `gain`, mind. 5 Min. Abstand je Karte. Gilt für Sprint und Extra-Runde.
-   - **Lernphase zuerst** (`learningRank`, mit und ohne Klausur): erst offene „Noch nicht“, dann erst einmal Gewusstes, dann der Rest. Nur ein Gewicht 3, das jetzt eingeführt werden muss, geht vor Gewusstes.
+   - **Lernphase zuerst** (`learningRank`, mit und ohne Klausur): erst offene „Noch nicht“, dann erst einmal Gewusstes, dann der Rest. Vor Gewusstes geht nur ein Gewicht 3, das jetzt eingeführt werden muss, und Neues, wenn bis zur Klausur keine 3 Antworten je neuer Karte mehr drin sind.
    - Ohne Klausurdatum: normale FSRS-Fälligkeit.
    - **Welches Fach zuerst:** das, dessen nächste Runde am meisten Abruf bringt (`byBenefit`); im Endspurt geht die Klausur vor.
-4. **Tagesziel statt Tagesgrenze:** `dailyMinutes` ist echte Lernzeit (nur sichtbare Zeit, höchstens 90 s je Karte), serviert in Runden von 5 Min. Nie den ganzen Rückstand zeigen. Ist das Ziel erreicht, ist der Tag **voll geschafft**, alles Weitere ist extra. In den Einstellungen steht pro Klausur eine Schätzung für 5 Min. mehr je Lerntag, wenn sie mindestens 5 angezeigte Prozentpunkte bringt und ins einstellbare Zeitfenster passt. Das Ziel bleibt selbst gewählt.
+4. **Tagesziel statt Tagesgrenze:** `dailyMinutes` ist echte Lernzeit (nur sichtbare Zeit, höchstens 90 s je Karte), serviert in Runden von 5 Min. Nie den ganzen Rückstand zeigen. Ist das Ziel erreicht, ist der Tag **voll geschafft**, alles Weitere ist extra. Mit Klausur **empfiehlt Recall eine Lernzeit** (`core/advice.ts`): die kürzeste, die fast so viel bringt wie 60 Min., höchstens 10 Min. über dem, was zuletzt wirklich gelernt wurde. Sie steht als Chip in den Einstellungen und als Hinweis auf „Heute“; gestellt wird sie nur mit einem Tipp, nie von selbst.
    - Neue Karten ohne Klausurdatum: höchstens 20 % des Tagesziels (mind. 5) pro Tag.
    - Heute gewusst heißt heute fertig, außer im Endspurt und bei „Alle durchgehen“.
 5. **Re-Entry nach ≥ 3 Tagen Pause:** keine Backlog-Zahl. „Willkommen zurück, wir starten leicht.“ Erst 5 Karten mit höchstem R, danach absteigend nach `importance * (R(heute) − R(morgen))`. Diese Reihenfolge wird nicht gemischt.
@@ -108,10 +108,13 @@ src/ui/         # Screens + Komponenten, Farben in tokens.css
 - „Antwort zeigen“ wird erst nach ~1,5 s voll aktiv (vorher liegt der Knopf gedrückt und gedimmt da). Ein zu früher Tipp zählt und öffnet dann von selbst. In den ersten 0,4 s nach dem Aufdecken bewertet ein Tipp nicht.
 - Im Sprint liegt eine Karteikarte mit dem Reiter des Fachs auf der Seite: keine Navigation, kein Timer, nur eine Fortschrittslinie, die sich nur mit einer Antwort bewegt. „Gewusst“ geht nach oben weg, „Noch nicht“ nach unten zurück, sonst bewegt sich nichts. Bildschirm bleibt an.
 - **Vorzeitig beendet** heißt „Runde beendet.“, nicht „geschafft“. „Weiter (N Min.)“ holt genau den Rest dieser Runde, offene „Noch nicht“-Karten eingeschlossen.
-- **Abschluss:** echte Werte (Abruf am Klausurtag, vorher und nachher), Wochenrhythmus, Ausblick auf morgen. „Fertig für heute“ gefüllt, „Extra-Runde starten“ umrandet. Nacheinander steigen die Kurven, wächst der Tagesbalken um diese Runde (in der Farbe des Fachs) und füllt sich das Kärtchen für heute. Mit „Fertig für heute“ gehen einmal am Tag die Fächer von heute in den Kasten, der Deckel schließt (`CloseBox`), ein Tipp überspringt es.
+- **Zwischen zwei Runden** steht nur, was heute noch übrig ist, und „Weiter (N Min.)“: keine Kurven, keine Prozente, nichts nicht Gewusstes.
+- **Abschluss** einmal am Tag je Fach, sobald sein Tagesplan leer ist („Für heute geschafft.“, `deckDay`): echte Werte (Abruf am Klausurtag, jetzt und vor heute), Wochenrhythmus, Ausblick auf morgen. Jede Kurve steigt oder fällt von ihrer Lage vor heute, Neues und Vergessenes kommt von unten. Nicht Gewusstes steht als eine zugeklappte Zeile. „Fertig für heute“ gefüllt, „Extra-Runde starten“ umrandet. Nacheinander steigen die Kurven, wächst der Tagesbalken (in der Farbe des Fachs) und füllt sich das Kärtchen für heute; Zahlen zählen nicht hoch. Mit „Fertig für heute“ gehen einmal am Tag die Fächer von heute in den Kasten, der Deckel schließt (`CloseBox`), ein Tipp überspringt es.
 
 **Startseite und Aufbau**
 - **Die Überschrift sagt, was heute ansteht:** „Heute 15 Min.“, „Noch 10 Min.“, „Heute geschafft.“. Auf den Reitern stehen die Minuten je Fach (`byDeck`), nach einer Pause keine Zahl.
+- **Woran hakt es?** (`core/why.ts`, vom Abschluss und im ⋯ des Fachs): nennt den wahrscheinlichsten Grund (Tag, einzelne Karten, Thema, ganzes Fach, Lernzeit) und die Zahl zu jedem. „Eher“, weil es eine Schätzung ist. Wie oft sie stimmt, steht in `docs/UX-PRUEFUNG.md`.
+- **Höchstens ein Hinweis** auf „Heute“: Sicherung, Klausurdatum, dann eine Empfehlung (`ui/tip.ts`: mehr Lernzeit oder hakende Karten). Sie erscheint nie, während man zusieht, und ist nach der Antwort zwei Wochen still.
 - **Genau eine Hauptaktion**, immer im Bild: „Runde starten (N Min.)“, nach dem Tagesziel „Heute geschafft.“ und „Extra-Runde starten (N Min.)“ in derselben Optik.
 - **Wochenrhythmus 5 von 7**, Kalenderwoche ab Montag, statt Tages-Streak. Kommende Tage blass, kein Tag gilt als „verpasst“.
 - Alle Abruf-Werte meinen denselben Tag: die Klausur oder in 30 Tagen (`deckHorizon`).
@@ -172,7 +175,7 @@ Alles Geplante ist gebaut (im Code: „§8“ und „Phase 3“ meinen Gemini-Ke
 - **Eintragen:** Grund kurz im Commit und in `docs/ENTSCHEIDUNGEN.md` (im Code: „§10“).
 - **Geprüft und verworfen, nicht wieder vorschlagen** (Gründe dort):
   - Lernen: Stichwort-Feld vor dem Aufdecken, „Vorab raten“, „Sicher/Unsicher“ vor dem Aufdecken, Pause nach überraschenden Fehlern, eine Karte zweimal „Gewusst“ verlangen, Erklärtexte zum Lernen
-  - Planung: eigene FSRS-Werte je Fach, FSRS-7, Grenze für neue Karten vor Klausuren (je Tag oder je Runde), erst Fälliges und dann Neues, fester Fachwechsel, andere Reihenfolge bei Rückstand, Streuung der Termine
+  - Planung: eigene FSRS-Werte je Fach, FSRS-7, Grenze für neue Karten vor Klausuren (je Tag oder je Runde), erst Fälliges und dann Neues, fester Fachwechsel, andere Reihenfolge bei Rückstand, Streuung der Termine, Lernzeit von selbst umstellen, das Schwerste zuerst, zweiter Block am selben Tag als Vorgabe
   - Oberfläche: tägliche Erinnerung, Hinweis auf dem Abschluss zu umformulierten Karten, Kurven ab heute oder mit Punkten an den Enden, Fachwechsel beim Prompt
 
 ## Wo steht was

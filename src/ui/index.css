@@ -349,10 +349,6 @@ button {
   stroke-width: 1;
   opacity: 0.5;
 }
-.curves .before {
-  opacity: 0.45;
-  stroke-dasharray: 2 4;
-}
 
 /* Card content (markdown + KaTeX) */
 .card-text {

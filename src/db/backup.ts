@@ -63,6 +63,7 @@ const backupSchema = z.object({
       suspended: z.boolean(),
       createdAt: date,
       lapseBaseline: z.number().optional(),
+      freshSince: date.optional(),
       noteId: z.string().optional(),
       ankiKey: z.string().optional(),
       ankiHash: z.string().optional(),

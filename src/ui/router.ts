@@ -15,9 +15,12 @@ export type Route =
   | { name: 'create'; deckId?: string }
   | { name: 'import'; deckId: string }
   | { name: 'anki' }
-  | { name: 'improve'; deckId: string }
+  /** `slipping`: begins with the cards that keep slipping. */
+  | { name: 'improve'; deckId: string; slipping?: boolean }
   | { name: 'check'; deckId: string }
   | { name: 'topics'; deckId: string }
+  /** Why so much of the deck was forgotten (core/why). */
+  | { name: 'why'; deckId: string }
   | { name: 'review'; deckId?: string }
   | { name: 'settings' };
 
@@ -50,9 +53,10 @@ export function parseHash(hash: string): Route {
     case 'anki':
       return { name: 'anki' };
     case 'improve':
-      return b ? { name: 'improve', deckId: b } : { name: 'decks' };
+      return b ? { name: 'improve', deckId: b, slipping: c === 'hakt' } : { name: 'decks' };
     case 'check':
     case 'topics':
+    case 'why':
       return b ? { name: a, deckId: b } : { name: 'decks' };
     case 'settings':
       return { name: 'settings' };
@@ -87,9 +91,10 @@ export function href(r: Route): string {
     case 'anki':
       return '#/anki';
     case 'improve':
-      return `#/improve/${e(r.deckId)}`;
+      return `#/improve/${e(r.deckId)}${r.slipping ? '/hakt' : ''}`;
     case 'check':
     case 'topics':
+    case 'why':
       return `#/${r.name}/${e(r.deckId)}`;
     case 'settings':
       return '#/settings';

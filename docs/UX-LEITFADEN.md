@@ -165,7 +165,8 @@ Je öfter, desto näher am Daumen; je seltener, desto leiser. Die Häufigkeiten 
 | Täglich | Runde, Extra-Runde | Startseite, einzige Hauptaktion |
 | Etwa wöchentlich | Karten erstellen, prüfen | „Erstellen“ in der Navigation, „Prüfen“ als Reiter auf der Startseite, beides auch im Fach |
 | Alle paar Wochen | Sicherung speichern | Hinweis auf der Startseite, erste Zeile nach der Lernzeit in den Einstellungen |
-| Alle paar Wochen | Karten mit KI verbessern | „Erstellen“ und ⋯ im Fach, dazu ein Link neben dem Filter „Hakt immer wieder“ |
+| Alle paar Wochen | Karten mit KI verbessern | „Erstellen“ und ⋯ im Fach, dazu ein Link neben dem Filter „Hakt immer wieder“ und unter „Woran hakt es?“ |
+| Alle paar Wochen, nach schlechten Runden | Woran hakt es? | Zugeklappte Zeile auf dem Abschluss, ⋯ im Fach |
 | Einmal pro Semester und Fach | Klausurdatum | Einmal gefragt, danach eine Zeile im Fach (selten, aber folgenreich) |
 | Ein- bis zweimal überhaupt | Aus Anki übernehmen, Sicherung laden, Gemini-Key | ⋯ unter „Erstellen“ (sichtbar, solange die App leer ist) bzw. weiter unten in den Einstellungen |
 

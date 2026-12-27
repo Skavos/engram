@@ -10,13 +10,13 @@ import { Problems, useChat } from '../components/ChatExchange';
 import { useGemini, useWay, WaySwitch } from '../components/Gemini';
 import { Chip, Header, Link, Notice, noticeAction, Page, PrimaryButton, Slab } from '../components/ui';
 
-export function Improve({ route, deckId }: { route: Route; deckId: string }) {
+export function Improve({ route, deckId, slipping: only }: { route: Route; deckId: string; slipping?: boolean }) {
   const deck = useLiveQuery(async () => (await db.decks.get(deckId)) ?? null, [deckId]);
   const cards = useLiveQuery(() => db.cards.where('deckId').equals(deckId).toArray(), [deckId]);
   const slips = useLiveQuery(async () => slippingOf(await db.cards.where('deckId').equals(deckId).toArray()), [deckId]);
   const waiting = useLiveQuery(async () => new Set((await db.drafts.where('deckId').equals(deckId).toArray()).flatMap((d) => d.revises ?? [])), [deckId]);
   const settings = useLiveQuery(() => getSettings());
-  const [scope, setScope] = useState<'active' | 'slipping' | 'all'>('active');
+  const [scope, setScope] = useState<'active' | 'slipping' | 'all'>(only ? 'slipping' : 'active');
   const [errors, setErrors] = useState<string[]>([]);
   const [nothing, setNothing] = useState(false);
   const { hasKey, way, setWay } = useWay(settings, `improve/${deckId}`);
@@ -28,8 +28,10 @@ export function Improve({ route, deckId }: { route: Route; deckId: string }) {
   };
   const usable = cardsToImprove(cards ?? [], waiting ?? new Set(), slips ?? new Map());
   const slipping = usable.filter((c) => slips?.has(c.id));
+  // Opened for the ones that slip, but none is left (improved meanwhile): all of them.
+  const shown = scope === 'slipping' && !slipping.length ? 'active' : scope;
   const all = cardsToImprove(cards ?? [], waiting ?? new Set(), slips ?? new Map(), true);
-  const wanted = { active: usable, slipping, all }[scope];
+  const wanted = { active: usable, slipping, all }[shown];
   const picked = wanted.slice(0, MAX_CARDS);
   const prompt = improvePrompt(deck?.name ?? '', picked, slips ?? new Map());
 
@@ -52,7 +54,7 @@ export function Improve({ route, deckId }: { route: Route; deckId: string }) {
   const gemini = useGemini({ settings, prompt, parse, onItems: take, onProblem: problem });
 
   const choose = (s: typeof scope) => {
-    if (s === scope) return;
+    if (s === shown) return;
     setScope(s);
     chat.restart();
   };
@@ -107,16 +109,16 @@ export function Improve({ route, deckId }: { route: Route; deckId: string }) {
       )}
       {(slipping.length > 0 || all.length > usable.length) && (
         <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label="Welche Karten">
-          <Chip disabled={gemini.busy || chat.unfinished} active={scope === 'active'} onClick={() => choose('active')}>
+          <Chip disabled={gemini.busy || chat.unfinished} active={shown === 'active'} onClick={() => choose('active')}>
             Alle {usable.length}
           </Chip>
           {slipping.length > 0 && (
-            <Chip disabled={gemini.busy || chat.unfinished} active={scope === 'slipping'} onClick={() => choose('slipping')}>
+            <Chip disabled={gemini.busy || chat.unfinished} active={shown === 'slipping'} onClick={() => choose('slipping')}>
               Hakt immer wieder ({slipping.length})
             </Chip>
           )}
           {all.length > usable.length && (
-            <Chip disabled={gemini.busy || chat.unfinished} active={scope === 'all'} onClick={() => choose('all')}>
+            <Chip disabled={gemini.busy || chat.unfinished} active={shown === 'all'} onClick={() => choose('all')}>
               Mit ausgesetzten ({all.length})
             </Chip>
           )}

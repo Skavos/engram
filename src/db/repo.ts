@@ -1,12 +1,13 @@
 import { nextTone } from '../core/tones';
 import { newFsrsCard, rate, Rating, type Grade } from '../core/scheduler';
-import { learningDayStart } from '../core/time';
+import { addDays, learningDayStart } from '../core/time';
 import { DEFAULT_DAILY_MINUTES } from '../core/goal';
 import { sameKey, surplusCards } from '../core/duplicates';
 import { toSuggestions, type AnswerCard, type Suggestion } from '../core/improve';
 import { knownTopics, sameTopic } from '../core/topics';
 import { contentChanged, slippingCards } from '../core/leech';
 import { noteKey } from '../core/siblings';
+import { WHY_DAYS, whyForgotten, type Why } from '../core/why';
 import type { Card, CardSource, CardType, Deck, DeckKind, ReviewLogEntry, Settings, Weight } from '../core/types';
 import { db, type DraftCard } from './db';
 
@@ -136,7 +137,7 @@ async function putContent(id: string, c: CardInput): Promise<void> {
   // The history moves with the card, or deleting the old deck would take it along.
   if (before && before.deckId !== c.deckId) await db.reviewLogs.where('cardId').equals(id).modify({ deckId: c.deckId });
   // A reworded card starts fresh – old lapses belonged to the old wording.
-  const fresh = before && contentChanged(before, c) ? { lapseBaseline: before.fsrs.lapses } : {};
+  const fresh = before && contentChanged(before, c) ? { lapseBaseline: before.fsrs.lapses, freshSince: new Date() } : {};
   // explicit undefined so cleared optional fields are removed
   await db.cards.update(id, {
     ...fresh,
@@ -155,7 +156,7 @@ async function putContent(id: string, c: CardInput): Promise<void> {
 /** „Passt so“: keep the card as it is; it is marked again only after new lapses. */
 export async function keepCard(id: string): Promise<void> {
   const c = await db.cards.get(id);
-  if (c) await db.cards.update(id, { lapseBaseline: c.fsrs.lapses });
+  if (c) await db.cards.update(id, { lapseBaseline: c.fsrs.lapses, freshSince: new Date() });
 }
 
 export async function setSuspended(id: string, suspended: boolean): Promise<void> {
@@ -244,9 +245,22 @@ export async function recordPractice(cardId: string, sessionId: string, duration
   });
 }
 
-/** Which of these cards keep slipping, and how often each was forgotten (core/leech). */
+/** Why so much of a deck was forgotten lately (core/why). */
+export async function whyOf(deckId: string, now = new Date()): Promise<Why> {
+  const [cards, logs] = await Promise.all([db.cards.where('deckId').equals(deckId).toArray(), logsSince(learningDayStart(addDays(now, -WHY_DAYS)), now)]);
+  return whyForgotten(logs, cards, now);
+}
+
+/**
+ * Which of these cards keep slipping, and how often each was forgotten: late, after weeks (core/leech),
+ * or already in the first weeks, if clearly more often than the rest of the deck (core/why).
+ */
 export async function slippingOf(cards: readonly Card[]): Promise<Map<string, number>> {
-  return slippingCards(cards, await db.reviewLogs.where('cardId').anyOf(cards.map((c) => c.id)).toArray());
+  const out = slippingCards(cards, await db.reviewLogs.where('cardId').anyOf(cards.map((c) => c.id)).toArray());
+  const asked = new Set(cards.filter((c) => !c.suspended).map((c) => c.id));
+  for (const deckId of new Set(cards.map((c) => c.deckId)))
+    for (const { id, missed } of (await whyOf(deckId)).tough) if (asked.has(id) && !out.has(id)) out.set(id, missed);
+  return out;
 }
 
 export async function logsSince(since: Date, until?: Date): Promise<ReviewLogEntry[]> {

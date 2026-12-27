@@ -1,4 +1,4 @@
-import { checkParameters, createEmptyCard, fsrs, migrateParameters, Rating, State, type Grade } from 'ts-fsrs';
+import { checkParameters, createEmptyCard, fsrs, migrateParameters, Rating, State, type Grade, type ReviewLog } from 'ts-fsrs';
 import type { FsrsCard } from './types';
 import { DAY_MS, learningDayStart } from './time';
 
@@ -71,6 +71,11 @@ export function isShortTerm(c: FsrsCard): boolean {
  */
 export function learningRank(c: FsrsCard): 0 | 1 | 2 {
   return !isShortTerm(c) ? 2 : c.learning_steps === 0 ? 0 : 1;
+}
+
+/** The memory of a card as it was before the review in `log` (ts-fsrs keeps the date of the review before in `due`). */
+export function memoryBefore(c: FsrsCard, log: Pick<ReviewLog, 'state' | 'stability' | 'difficulty' | 'due'>): FsrsCard {
+  return { ...c, state: log.state, stability: log.stability, difficulty: log.difficulty, last_review: log.state === State.New ? undefined : log.due };
 }
 
 /**

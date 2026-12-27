@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
 import { NOTHING_LEFT_TEXT } from '../../core/queue';
@@ -9,7 +9,9 @@ import { sayFailed } from '../components/Failed';
 import { useReturns } from '../returns';
 import type { Forecast } from '../../core/forecast';
 import { BATCH } from '../../core/checking';
-import { checkLabel, forecastLabel, mixLabel, roundLabel, startLabel, todayTitle } from '../labels';
+import { checkLabel, forecastLabel, mixLabel, moreCardsLabel, roundLabel, startLabel, todayTitle, toughLabel } from '../labels';
+import { answerTip, findTip, openTip, type Tip } from '../tip';
+import { updateSettings } from '../../db/repo';
 import { cloudCares } from '../../core/cloud';
 import { useCloud } from '../cloudSync';
 import { CloudSign } from '../components/CloudSign';
@@ -39,6 +41,7 @@ export function Dashboard({ route }: { route: Route }) {
   const returns = useReturns();
   const cloud = useCloud();
   const [plan, setPlan] = useState<DashboardPlan | null>(null);
+  const tip = useMemo(() => plan && openTip(plan), [plan]);
   const [pick, setPicked] = useState<string | null>(null);
   const setPick = (id: string) => blend(() => setPicked(id));
   const [showAll, setShowAll] = useState(false);
@@ -67,6 +70,12 @@ export function Dashboard({ route }: { route: Route }) {
       alive = false;
     };
   }, [version, returns]);
+
+  // For the next visit, once this one is settled.
+  useEffect(() => {
+    const id = window.setTimeout(() => void findTip().catch((e: unknown) => console.error(e)), 1500);
+    return () => window.clearTimeout(id);
+  }, []);
 
   // Warm the sprint chunk so the first card appears instantly.
   useEffect(() => {
@@ -131,6 +140,9 @@ export function Dashboard({ route }: { route: Route }) {
           >
             Wann ist die Klausur in {chosen.deck.name}?
           </Notice>
+        )}
+        {tip && !plan.backupHint && !pileFront && !(chosen && examUnasked(chosen.deck)) && !plan.goalReached && !plan.reentry && (
+          <TipNotice tip={tip} deck={plan.decks.find((d) => tip.kind === 'cards' && d.id === tip.deckId)?.name ?? ''} />
         )}
         {others.length > behind.length && (
           <QuietButton className="self-start !px-0 !text-sm" onClick={() => setShowAll(true)}>
@@ -244,6 +256,41 @@ export function Dashboard({ route }: { route: Route }) {
         />
       </div>
     </Page>
+  );
+}
+
+/** One recommendation at a time (ui/tip): taken with a tap, or left alone. */
+function TipNotice({ tip, deck }: { tip: Tip; deck: string }) {
+  const [gone, setGone] = useState(false);
+  if (gone) return null;
+  const answer = () => {
+    answerTip(tip.kind);
+    setGone(true);
+  };
+  const time = tip.kind === 'time';
+  return (
+    <Notice
+      action={
+        <span className="flex flex-wrap gap-x-5">
+          <button
+            type="button"
+            className={noticeAction}
+            onClick={() => {
+              answer();
+              if (tip.kind === 'time') void updateSettings({ dailyMinutes: tip.minutes });
+              else navigate({ name: 'why', deckId: tip.deckId });
+            }}
+          >
+            {time ? `Auf ${tip.minutes}\u00a0Min. stellen` : 'Ansehen'}
+          </button>
+          <button type="button" className={noticeAction} onClick={answer}>
+            {time ? `Bei ${tip.from} bleiben` : 'Nicht jetzt'}
+          </button>
+        </span>
+      }
+    >
+      {tip.kind === 'time' ? moreCardsLabel(tip.minutes, tip.more) : toughLabel(tip.count, deck)}
+    </Notice>
   );
 }
 

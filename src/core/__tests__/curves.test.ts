@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { curveFloor, curvePath, forgettingCurves } from '../curves';
+import { curveFloor, curvePath, forgettingCurves, roundCurves } from '../curves';
 import { newFsrsCard, GRADES, rate, retrievability } from '../scheduler';
 import { addDays } from '../time';
 import { nextTone, TONES, type Tone } from '../tones';
@@ -36,6 +36,20 @@ describe('Vergessenskurven', () => {
     expect(curves.length).toBe(12);
     expect(curves[0]!.at(-1)).toBe(Math.min(...(ends as number[])));
     expect(curves.at(-1)!.at(-1)).toBe(Math.max(...(ends as number[])));
+  });
+  it('after a round: each card with its own line before; a forgotten or new one comes from the bottom', () => {
+    const end = addDays(now, 20);
+    const was = { a: learned(6, 3), b: learned(9), c: { fsrs: newFsrsCard(now), suspended: false }, d: learned(20, 2) };
+    const answer = (id: keyof typeof was, known: boolean) => ({ id, suspended: false, fsrs: rate(was[id].fsrs, known ? GRADES.good : GRADES.again, now).card });
+    const after = [answer('a', true), answer('b', false), answer('c', true), answer('d', true)];
+    const { before, after: then } = roundCurves(new Map(Object.entries(was)), after, new Set(['b']), now, end);
+    const ends = after.map((c) => ({ id: c.id, end: retrievability(c.fsrs, end) })).sort((x, y) => x.end - y.end);
+    expect(then.map((c) => c.at(-1))).toEqual(ends.map((x) => x.end));
+    ends.forEach(({ id }, i) => {
+      if (id === 'b' || id === 'c') return expect(before[i]).toBeNull();
+      expect(before[i]!.at(-1)).toBe(retrievability(was[id].fsrs, end));
+      expect(then[i]!.at(-1)!).toBeGreaterThan(before[i]!.at(-1)!); // known: never falls
+    });
   });
   it('draws 100 % at the top and 30 % at the bottom, further down only if needed', () => {
     expect(curvePath([1, 0.65], curveFloor([[1, 0.65]]))).toBe('M0.00 0.00L100.00 50.00');

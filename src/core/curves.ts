@@ -21,16 +21,43 @@ type CurveCard = Pick<Card, 'fsrs' | 'suspended'>;
  * picture stays true. Unlearned cards have no curve yet.
  */
 export function forgettingCurves(cards: readonly CurveCard[], now: Date, end: Date = addDays(now, CURVE_DAYS)): Curve[] {
+  return sample(cards, end).map((c) => curveOf(c, end));
+}
+
+/**
+ * The curves of the cards of a round, before and after, card by card in the same order. No line before
+ * for a card that was new – or that turned out to be forgotten: whatever had been expected of it, it was
+ * gone. The round brought it back, so its line comes up from the bottom instead of falling.
+ */
+export function roundCurves<C extends CurveCard & Pick<Card, 'id'>>(
+  before: ReadonlyMap<string, CurveCard>,
+  after: readonly C[],
+  forgotten: ReadonlySet<string>,
+  now: Date,
+  end: Date = addDays(now, CURVE_DAYS),
+): { before: Array<Curve | null>; after: Curve[] } {
+  const shown = sample(after, end);
+  return {
+    before: shown.map((c) => {
+      const was = before.get(c.id);
+      return !was || forgotten.has(c.id) || isNew(was.fsrs) || !was.fsrs.last_review ? null : curveOf(was, end);
+    }),
+    after: shown.map((c) => curveOf(c, end)),
+  };
+}
+
+function sample<C extends CurveCard>(cards: readonly C[], end: Date): C[] {
   const learned = cards
     .filter((c) => !c.suspended && !isNew(c.fsrs) && c.fsrs.last_review)
     .map((c) => ({ c, last: retrievability(c.fsrs, end) }))
     .sort((a, b) => a.last - b.last);
   const n = Math.min(MAX_CURVES, learned.length);
-  return Array.from({ length: n }, (_, i) => {
-    const { c } = learned[n === 1 ? 0 : Math.round((i * (learned.length - 1)) / (n - 1))]!;
-    const start = new Date(c.fsrs.last_review!).getTime();
-    return Array.from({ length: STEPS + 1 }, (_, k) => retrievability(c.fsrs, new Date(start + (end.getTime() - start) * at(k, STEPS))));
-  });
+  return Array.from({ length: n }, (_, i) => learned[n === 1 ? 0 : Math.round((i * (learned.length - 1)) / (n - 1))]!.c);
+}
+
+function curveOf(c: CurveCard, end: Date): Curve {
+  const start = new Date(c.fsrs.last_review!).getTime();
+  return Array.from({ length: STEPS + 1 }, (_, k) => retrievability(c.fsrs, new Date(start + (end.getTime() - start) * at(k, STEPS))));
 }
 
 /**

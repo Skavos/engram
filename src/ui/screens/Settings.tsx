@@ -5,7 +5,7 @@ import { getSettings, updateSettings } from '../../db/repo';
 import { restoreBackup } from '../../db/backup';
 import { saveBackup } from '../backupFile';
 import { dailyGoal, DAILY_MINUTES_MAX, DAILY_MINUTES_MIN } from '../../core/goal';
-import { Disclosure, Header, Page, QuietButton, Row, SecondaryButton, Segmented, Slab } from '../components/ui';
+import { Chip, Disclosure, Header, Page, QuietButton, Row, SecondaryButton, Segmented, Slab } from '../components/ui';
 import { calendarDaysBetween } from '../../core/time';
 import { cloudText, cloudWhen } from '../../core/cloud';
 import { useCloud } from '../cloudSync';
@@ -17,9 +17,9 @@ import { Balance } from '../components/Balance';
 import { planMoments } from '../../core/habit';
 import { CuePicker } from '../components/CuePicker';
 import type { Route } from '../router';
-import { moreTimeLabel } from '../labels';
+import { advisedLabel } from '../labels';
 import { useReturns } from '../returns';
-import { examForecasts, loadDayContext, type ExamForecast, type DayContext } from '../plan';
+import { examForecasts, loadDayContext, timeAdvice, type ExamForecast, type DayContext, type TimeAdvice } from '../plan';
 
 const dateFmt = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
 
@@ -47,6 +47,7 @@ export function Settings({ route }: { route: Route }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [base, setBase] = useState<DayContext | null>(null);
   const [forecasts, setForecasts] = useState<ExamForecast[] | null>(null);
+  const [advice, setAdvice] = useState<TimeAdvice | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -54,6 +55,14 @@ export function Settings({ route }: { route: Route }) {
     void loadDayContext().then((ctx) => alive && setBase(ctx));
     return () => { alive = false; };
   }, [returns]);
+
+  // Worked out once: it does not depend on where the slider stands.
+  useEffect(() => {
+    if (!base) return;
+    const stop = new AbortController();
+    void timeAdvice(base, stop.signal).then((a) => !stop.signal.aborted && setAdvice(a));
+    return () => stop.abort();
+  }, [base]);
 
   // A stale comparison must never appear under a newly selected number of minutes.
   useEffect(() => {
@@ -118,12 +127,26 @@ export function Settings({ route }: { route: Route }) {
           onBlur={() => void updateSettings({ dailyMinutes: minutes })}
           className="slider mt-3"
         />
-        <p className="text-sm text-muted">Etwa {dailyGoal(minutes, base.cpm)} Antworten insgesamt</p>
+        <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <p className="text-sm text-muted">Etwa {dailyGoal(minutes, base.cpm)} Antworten insgesamt</p>
+          {advice && (
+            <Chip
+              className={`fade-in ${minutes === advice.minutes ? '' : '!border-line-strong'}`}
+              active={minutes === advice.minutes}
+              onClick={() => {
+                setMinutes(advice.minutes);
+                void updateSettings({ dailyMinutes: advice.minutes });
+              }}
+            >
+              {advice.minutes} Min. empfohlen
+            </Chip>
+          )}
+        </div>
         {forecasts && forecasts.length > 0 && (
           <div className="mt-6" aria-live="polite">
             <p className="text-sm text-muted">Zum Klausurtermin geschätzt bei 5 Lerntagen pro Woche</p>
             {forecasts.map((f) => {
-              const more = moreTimeLabel(minutes, f.withPlan, f.longer);
+              const more = advisedLabel(minutes, f.withPlan, advice ? { minutes: advice.minutes, recall: advice.byDeck[f.deck.id] ?? 0 } : undefined);
               return (
                 <div key={f.deck.id} className="mt-3 flex flex-wrap items-start justify-between gap-x-4">
                   <span className="min-w-0">

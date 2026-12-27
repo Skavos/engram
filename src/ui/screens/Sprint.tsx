@@ -17,7 +17,7 @@ import { learningDayKey } from '../../core/time';
 import type { Card, Deck } from '../../core/types';
 import { recordPractice, recordReview, setSuspended, uid } from '../../db/repo';
 import { toneOf, type Tone } from '../../core/tones';
-import { deckMetric, deckOutlook, fullRound, goalBudget, loadDayContext, sessionQueue } from '../plan';
+import { deckDay, fullRound, goalBudget, loadDayContext, sessionQueue } from '../plan';
 import { pausedRound, pauseRound, setRest } from '../paused';
 import { navigate } from '../router';
 import { beginRound } from '../round';
@@ -39,8 +39,6 @@ const GRADE_DELAY_MS = 400;
 interface Loaded {
   deck: Deck;
   cards: Map<string, Card>;
-  /** The cards as they were at the start, for „before“ on the end screen. */
-  initial: Map<string, Card>;
   session: SessionState;
   cpm: number;
   fineGrades: boolean;
@@ -132,7 +130,7 @@ export function Sprint({ deckId, kind, topic }: { deckId: string; kind: SessionK
   const shown = useRef(0);
   useWakeLock();
 
-  const finish = useCallback((s: Loaded, session: SessionState) => {
+  const finish = useCallback(async (s: Loaded, session: SessionState) => {
     const step = s.past.at(-1);
     setEnding(step ? { route: { name: 'sprint', deckId, kind, topic }, step } : null);
     const now = new Date();
@@ -142,33 +140,19 @@ export function Sprint({ deckId, kind, topic }: { deckId: string; kind: SessionK
         ? { route: { name: 'sprint', deckId, kind, topic }, round: { ...s, session }, card: { id: next, revealed: false, ms: 0 }, minutes: restMinutes(s), day: learningDayKey(now) }
         : null,
     );
-    // Compare the same cards at the same horizon, even after suspending one mid-round.
-    const active = [...s.cards.values()].filter((c) => !c.suspended);
-    const before = deckMetric(s.deck, active.map((c) => s.initial.get(c.id) ?? c), now);
-    const after = deckMetric(s.deck, active, now);
-    const ids = [...new Set(session.answers.map((a) => a.cardId))];
-    const pick = (m: Map<string, Card>) => ids.map((i) => m.get(i)).filter((c): c is Card => !!c);
-    const then = deckOutlook(s.deck, pick(s.cards), now);
+    // Between two rounds nothing is weighed up; the day is, once its plan holds nothing more for this deck.
+    const day = next ? null : await deckDay(s.deck, now);
     setLastSummary({
       tone: toneOf(s.deck),
-      curvesBefore: deckOutlook(s.deck, pick(s.initial), now).curves,
-      curvesAfter: then.curves,
-      curveEnd: then.end,
       deckId: s.deck.id,
       deckName: s.deck.name,
       topic,
       kind: session.kind,
       early: !!next,
-      answered: ids.length,
+      answered: new Set(session.answers.map((a) => a.cardId)).size,
       minutes: s.activeMs < 60_000 ? 0 : shownMinutes(s.activeMs),
       returned: s.reentry,
-      metricLabel: before.label,
-      metricNote: before.note,
-      before: before.value,
-      after: after.value,
-      missedIds: [
-        ...new Set(session.answers.filter((a) => a.grade === GRADES.again).map((a) => a.cardId)),
-      ],
+      day: day && !day.open ? day : undefined,
     });
     navigate({ name: 'done' }, { replace: true });
   }, [deckId, kind, topic]);
@@ -188,7 +172,7 @@ export function Sprint({ deckId, kind, topic }: { deckId: string; kind: SessionK
         if (!alive) return;
         shown.current = next.progress;
         if (!isFinished(session)) setState(next);
-        else if (session.answers.length > 0) finish(next, session);
+        else if (session.answers.length > 0) await finish(next, session);
         else setState('empty');
         return;
       }
@@ -208,7 +192,6 @@ export function Sprint({ deckId, kind, topic }: { deckId: string; kind: SessionK
       setState(withProgress({
         deck,
         cards: new Map(deckCards.map((c) => [c.id, c])),
-        initial: new Map(deckCards.map((c) => [c.id, c])),
         session: createSession(uid(), deck.id, kind, cards.map((c) => c.id)),
         cpm: ctx.cpm,
         fineGrades: !!ctx.settings.fineGrades,
@@ -268,7 +251,7 @@ export function Sprint({ deckId, kind, topic }: { deckId: string; kind: SessionK
         // Time is up: only the missed cards still come back, until each was known once.
         if (s.budgetMs !== null && activeMs >= s.budgetMs) session = wrapUp(session);
         const next = withProgress({ ...s, session, activeMs, past: [...s.past, step], reopened: undefined });
-        if (isFinished(session)) finish(next, session);
+        if (isFinished(session)) await finish(next, session);
         else setState(next);
         return !isFinished(session);
       }}
@@ -300,10 +283,10 @@ export function Sprint({ deckId, kind, topic }: { deckId: string; kind: SessionK
         s.cards.set(card.id, { ...card, suspended: true });
         const session = skipCurrent(s.session);
         const next = withProgress({ ...s, session, past: [...s.past, step], reopened: undefined });
-        if (isFinished(session)) finish(next, session);
+        if (isFinished(session)) await finish(next, session);
         else setState(next);
       }}
-      onQuit={() => (s.session.answers.length > 0 ? finish(s, s.session) : navigate({ name: 'home' }, { replace: true }))}
+      onQuit={() => (s.session.answers.length > 0 ? void finish(s, s.session) : navigate({ name: 'home' }, { replace: true }))}
     />
   );
 }

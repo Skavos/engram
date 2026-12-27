@@ -20,6 +20,7 @@ const Review = screen(() => import('./screens/Review').then((m) => m.Review));
 const AnkiImport = screen(() => import('./screens/AnkiImport').then((m) => m.AnkiImport));
 const Check = screen(() => import('./screens/Check').then((m) => m.Check));
 const Topics = screen(() => import('./screens/Topics').then((m) => m.Topics));
+const Why = screen(() => import('./screens/Why').then((m) => m.Why));
 const Improve = screen(() => import('./screens/Improve').then((m) => m.Improve));
 const Settings = screen(() => import('./screens/Settings').then((m) => m.Settings));
 
@@ -94,13 +95,16 @@ export function App() {
       view = <AnkiImport route={route} />;
       break;
     case 'improve':
-      view = <Improve key={route.deckId} route={route} deckId={route.deckId} />;
+      view = <Improve key={route.deckId} route={route} deckId={route.deckId} slipping={route.slipping} />;
       break;
     case 'check':
       view = <Check key={route.deckId} route={route} deckId={route.deckId} />;
       break;
     case 'topics':
       view = <Topics key={route.deckId} route={route} deckId={route.deckId} />;
+      break;
+    case 'why':
+      view = <Why key={route.deckId} route={route} deckId={route.deckId} />;
       break;
     case 'settings':
       view = <Settings route={route} />;

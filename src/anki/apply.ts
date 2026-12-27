@@ -243,7 +243,7 @@ export async function applyImport(plan: ImportPlan, onProgress?: (done: number, 
       await db.cards.update(id, {
         ...next,
         ankiHash: ankiTextHash(card),
-        ...(contentChanged(before, next) ? { lapseBaseline: before.fsrs.lapses } : {}),
+        ...(contentChanged(before, next) ? { lapseBaseline: before.fsrs.lapses, freshSince: new Date() } : {}),
       });
     }
     await db.media.bulkPut(media);

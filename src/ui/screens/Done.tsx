@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
-import { plainPreview } from '../markdown';
 import { NOTHING_LEFT_TEXT } from '../../core/queue';
 import { extraQueue, loadDayContext, nextCheckedRound, nextGoalBlock, roundLeft, todaysGoal, tomorrowPreview, weekNow, type CheckedRound, type DayGoal as Goal, type PlanOption, type RoundInfo, type Week } from '../plan';
 import { checkedLabel, doneTitle, roundLabel, tomorrowLabel } from '../labels';
@@ -13,37 +12,16 @@ import { getLastSummary } from '../sessionStore';
 import { CurveAxis, Curves, RISE_MS } from '../components/Curves';
 import { DayGoal } from '../components/DayGoal';
 import { CloseBox } from '../components/CloseBox';
+import { CardList } from '../components/TopicList';
 import { WeekLine } from '../components/WeekDots';
-import { Disclosure, Link, PrimaryButton, QuietButton, SecondaryButton, Slab, UndoButton } from '../components/ui';
+import { Disclosure, Link, noticeAction, PrimaryButton, QuietButton, SecondaryButton, Slab, UndoButton } from '../components/ui';
 import { CuePicker } from '../components/CuePicker';
 import { toneOf } from '../../core/tones';
 import { planLine, shouldAskForCue } from '../../core/habit';
+import type { Card } from '../../core/types';
 import { getSettings, slippingOf, updateSettings } from '../../db/repo';
 
 const pct = (v: number | null) => (v === null ? '–' : `${Math.round(v * 100)}\u00a0%`);
-
-/** Counts from the value before the session to the one after, together with the lines above. */
-function Rising({ from, to }: { from: number | null; to: number }) {
-  const [v, setV] = useState(from ?? to);
-  useEffect(() => {
-    if (from === null || matchMedia('(prefers-reduced-motion: reduce)').matches) return setV(to);
-    let frame = 0;
-    const start = performance.now() + 200;
-    const tick = (now: number) => {
-      const t = Math.min(1, Math.max(0, (now - start) / RISE_MS));
-      setV(from + (to - from) * (1 - (1 - t) ** 3));
-      if (t < 1) frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [from, to]);
-  return (
-    <>
-      <span aria-hidden="true">{pct(v)}</span>
-      <span className="sr-only">{pct(to)}</span>
-    </>
-  );
-}
 
 export function Done() {
   const summary = getLastSummary();
@@ -80,8 +58,12 @@ export function Done() {
     if (!summary) navigate({ name: 'home' }, { replace: true });
   }, [summary]);
   if (!summary) return null;
+  /** Once the deck is through with today's plan. Between two rounds only what is left counts. */
+  const day = summary.day;
+  const { answered, minutes } = day && summary.kind === 'goal' ? day : summary;
   // What was achieved is big; a value that did not rise stands there just as well, but does not shout.
-  const rose = summary.after !== null && (summary.before === null || Math.round(summary.after * 100) >= Math.round(summary.before * 100));
+  const [before, after] = [day?.before.value ?? null, day?.after.value ?? null];
+  const rose = after !== null && (before === null || Math.round(after * 100) >= Math.round(before * 100));
 
   const reopen = async () => {
     const e = getEnding();
@@ -112,7 +94,7 @@ export function Done() {
     blend(() => setClosing(true));
   };
   // One after the other: the lines rise, then the day fills by this round, then the week.
-  const fills = summary.curvesAfter.length > 0 ? RISE_MS : 200;
+  const fills = day && day.curves.after.length > 0 ? RISE_MS : 200;
 
   const moreCards = async () => {
     const ctx = await loadDayContext();
@@ -138,28 +120,25 @@ export function Done() {
             {doneTitle(summary)}
           </h1>
           <p className="mt-2 text-muted">
-            {summary.answered === 0 ? 'Keine Karte beantwortet.' : (
-              <>{summary.answered} {summary.answered === 1 ? 'Karte' : 'Karten'} in {summary.minutes ? `etwa ${summary.minutes} Min.` : 'unter einer Minute.'}</>
+            {answered === 0 ? 'Keine Karte beantwortet.' : (
+              <>{answered} {answered === 1 ? 'Karte' : 'Karten'} in {minutes ? `etwa ${minutes} Min.` : 'unter einer Minute.'}</>
             )}
           </p>
-          {summary.after !== null && (
+          {day && after !== null && (
             <dl className="mt-5 flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
               <dt className="min-w-[min(100%,8rem)] flex-1 text-sm text-muted">
-                {summary.metricLabel}
-                {[summary.metricNote, summary.before !== null && pct(summary.before) !== pct(summary.after) && `vorher ${pct(summary.before)}`]
+                {day.after.label}
+                {[day.after.note, before !== null && pct(before) !== pct(after) && `vor heute ${pct(before)}`]
                   .filter(Boolean)
                   .map((x) => `, ${x}`)}
               </dt>
-              <dd className={rose ? 'hero' : 'value'}>
-                <Rising from={summary.before} to={summary.after} />
-              </dd>
+              <dd className={rose ? 'hero' : 'value'}>{pct(after)}</dd>
             </dl>
           )}
-          {summary.curvesAfter.length > 0 && (
+          {day && day.curves.after.length > 0 && (
             <>
-              <Curves rise before={summary.curvesBefore} curves={summary.curvesAfter} className="mt-4 h-28 short:h-20" />
-              <CurveAxis end={summary.curveEnd} />
-              {summary.curvesBefore.length > 0 && <p className="text-sm text-muted">Gepunktet: vor dieser Runde</p>}
+              <Curves from={day.curves.before} curves={day.curves.after} className="mt-4 h-28 short:h-20" />
+              <CurveAxis end={day.curves.end} />
             </>
           )}
         </Slab>
@@ -167,15 +146,15 @@ export function Done() {
         {/* Where to stop: how much of today's recommendation is left. Keeps its place while it loads. */}
         <div className="mt-6 min-h-20">{goal && <DayGoal className="fade-in" goal={goal} added={{ tone: summary.tone, delay: fills }} />}</div>
 
-        {/* The deck still open stands on the button below. */}
-        <div className="mt-4 min-h-10">{week && <WeekLine className="fade-in" week={week} delay={fills + 500} today={{ ...week.today, open: undefined }} />}</div>
-        {tomorrow && !nextBlock && !rest && (
-          <p className="mt-6 text-sm text-muted">
-            {tomorrowLabel(tomorrow)}
-          </p>
+        {day && (
+          <>
+            {/* The deck still open stands on the button below. */}
+            <div className="mt-4 min-h-10">{week && <WeekLine className="fade-in" week={week} delay={fills + 500} today={{ ...week.today, open: undefined }} />}</div>
+            {tomorrow && !nextBlock && <p className="mt-6 text-sm text-muted">{tomorrowLabel(tomorrow)}</p>}
+            <AskCue />
+            <Forgotten ids={day.forgottenIds} of={day.repeated} deckId={summary.deckId} />
+          </>
         )}
-        <AskCue />
-        <Slipping ids={summary.missedIds ?? []} />
       </main>
 
       <footer className="sticky bottom-0 -mx-6 bg-paper px-6 pb-[var(--edge-bottom)] pt-4">
@@ -272,34 +251,29 @@ function FinalButtons({ nothingLeft, onDone, onMore }: { nothingLeft: boolean; o
 }
 
 /**
- * Cards missed in this session that keep slipping: one quiet line, the list on tap.
- * Live – a card edited (or kept with „Passt so“) in the meantime drops out.
+ * What was not known at first today: one quiet line, on tap the cards and the way to the reason.
+ * Cards that keep slipping come first. Live – a deleted or suspended card drops out.
  */
-function Slipping({ ids }: { ids: string[] }) {
+function Forgotten({ ids, of, deckId }: { ids: string[]; of: number; deckId: string }) {
   const [open, setOpen] = useState(false);
-  const cards = useLiveQuery(async () => {
-    const missed = (await db.cards.bulkGet(ids)).filter((c) => !!c);
-    const slips = await slippingOf(missed);
-    return missed.filter((c) => slips.has(c.id));
+  const data = useLiveQuery(async () => {
+    const cards = (await db.cards.bulkGet(ids)).filter((c) => !!c && !c.suspended) as Card[];
+    const slips = await slippingOf(cards);
+    return { slips, cards: cards.sort((a, b) => (slips.get(b.id) ?? 0) - (slips.get(a.id) ?? 0)) };
   }, [ids.join()]);
-  if (!cards || cards.length === 0) return null;
+  if (!data?.cards.length) return null;
+  const often = data.slips.size;
   return (
     <div className="mt-8">
       <Disclosure open={open} onToggle={() => setOpen((o) => !o)}>
-        {cards.length === 1 ? '1 Karte hakt immer wieder' : `${cards.length} Karten haken immer wieder`}
+        {ids.length} von {of} nicht gewusst{often > 0 && (often === 1 ? ', 1 hakt immer wieder' : `, ${often} haken immer wieder`)}
       </Disclosure>
       {open && (
         <div className="fade-in">
-          <p className="mt-2 text-sm text-muted">Umformulieren hilft meist mehr als wiederholen.</p>
-          <ul className="mt-2 divide-y divide-line">
-            {cards.map((c) => (
-              <li key={c.id}>
-                <Link to={{ name: 'cardEdit', id: c.id }} className="flex min-h-12 items-center py-3">
-                  {plainPreview(c.front, 90)}
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <Link to={{ name: 'why', deckId }} className={noticeAction}>
+            Woran hakt es?
+          </Link>
+          <CardList cards={data.cards} slipping={data.slips} />
         </div>
       )}
     </div>

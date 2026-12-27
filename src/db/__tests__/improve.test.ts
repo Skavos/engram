@@ -28,7 +28,7 @@ it('a reworded card keeps schedule, history, weight and own note – and changes
   const [d] = await drafts();
   expect(d).toMatchObject({ revises: old.id, why: 'kürzer' });
   await acceptRevision(d!);
-  expect(await db.cards.toArray()).toEqual([{ ...old, front: 'Neu', back: 'Neue Antwort', lapseBaseline: 0 }]);
+  expect(await db.cards.toArray()).toEqual([{ ...old, front: 'Neu', back: 'Neue Antwort', lapseBaseline: 0, freshSince: expect.any(Date) }]);
   expect(await db.reviewLogs.count()).toBe(1);
   expect(await db.drafts.count()).toBe(0);
 });

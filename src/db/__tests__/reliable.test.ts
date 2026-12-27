@@ -4,7 +4,7 @@ import { examGain } from '../../core/priority';
 import { eligibleCards } from '../../core/queue';
 import { isDue, newFsrsCard, rate, Rating, State } from '../../core/scheduler';
 import type { Card } from '../../core/types';
-import { forecastInput, loadDayContext, deckMetric, nextGoalBlock, loadDashboard, todaysGoal, tomorrowPreview } from '../../ui/plan';
+import { deckDay, forecastInput, loadDayContext, deckMetric, nextGoalBlock, loadDashboard, todaysGoal, tomorrowPreview } from '../../ui/plan';
 import { addDays, dayKey } from '../../core/time';
 import { exportBackup, restoreBackup } from '../backup';
 import { db } from '../db';
@@ -88,7 +88,7 @@ describe('backup', () => {
     await db.decks.put(deck);
     const full: Required<Card> = {
       id: 'c', deckId: deck.id, front: 'f ![](x.png)', back: 'b', explanation: 'e', source: { doc: 'd', page: 3 }, topic: 't', cardType: 'steps',
-      steps: ['1', '2'], weight: 3, fsrs: eveningCard(), suspended: false, createdAt: at(1, 9), lapseBaseline: 2, noteId: 'n', ankiKey: 'k#1', ankiHash: 'h',
+      steps: ['1', '2'], weight: 3, fsrs: eveningCard(), suspended: false, createdAt: at(1, 9), lapseBaseline: 2, freshSince: at(3, 9), noteId: 'n', ankiKey: 'k#1', ankiHash: 'h',
     };
     await db.cards.add(full);
     await recordReview('c', Rating.Good, 's', 1000, at(5, 9));
@@ -229,5 +229,44 @@ describe('the shared time budget', () => {
     expect((await loadDashboard(at(4, 9))).week.count).toBe(0);
     expect((await loadDayContext(at(5, 9))).activeMsToday).toBe(6000);
     expect(Number.isFinite(examGain(updated, at(4, 9), at(8, 9)))).toBe(true);
+  });
+});
+
+describe('what a day did for a deck', () => {
+  it('compares with the cards as they were before the first answer of the day, not of the round', async () => {
+    const deck = await createDeck('Bio', 'theorie', '2027-01-20');
+    const ids: string[] = [];
+    for (let i = 0; i < 6; i++) {
+      const card = await createCard({ deckId: deck.id, front: `f${i}`, back: 'b', weight: 1 }, at(1, 9));
+      ids.push(card.id);
+      if (i < 4) for (const d of [1, 2]) await recordReview(card.id, Rating.Good, 'old', 1000, at(d, 9));
+    }
+    await updateCard(ids[3]!, { ...(await db.cards.get(ids[3]!))!, front: 'f3' });
+    const morning = await db.cards.toArray();
+    const before = deckMetric(deck, morning, at(6, 9)).value!;
+
+    await recordReview(ids[0]!, Rating.Good, 'a', 60_000, at(6, 9));
+    await recordReview(ids[1]!, Rating.Again, 'a', 60_000, at(6, 9, 1));
+    await recordReview(ids[1]!, Rating.Good, 'a', 60_000, at(6, 9, 5));
+    const mid = await deckDay(deck, at(6, 9, 6));
+    expect(mid).toMatchObject({ open: true, answered: 2, repeated: 2, forgottenIds: [ids[1]] });
+
+    await recordReview(ids[4]!, Rating.Again, 'b', 60_000, at(6, 12));
+    const day = await deckDay(deck, at(6, 12, 1));
+    expect(day.before.value).toBeCloseTo(deckMetric(deck, morning, at(6, 12, 1)).value!, 10);
+    expect(day.before.value).toBeCloseTo(before, 10);
+    expect(day.after.value!).toBeGreaterThan(before);
+    // A new card is not forgotten, and has no line from before; neither has the one that was gone.
+    expect(day).toMatchObject({ answered: 3, repeated: 2, forgottenIds: [ids[1]], minutes: 4 });
+    expect(day.curves.after).toHaveLength(3);
+    expect(day.curves.before.filter((c) => c)).toHaveLength(1);
+  });
+
+  it('is through with it when the plan holds nothing more, also with minutes left', async () => {
+    const deck = await createDeck('Bio', 'theorie', '2027-01-20');
+    const card = await createCard({ deckId: deck.id, front: 'f', back: 'b', weight: 1 }, at(1, 9));
+    expect((await deckDay(deck, at(6, 9))).open).toBe(true);
+    await recordReview(card.id, Rating.Good, 'a', 5000, at(6, 9));
+    expect((await deckDay(deck, at(6, 9, 1))).open).toBe(false);
   });
 });

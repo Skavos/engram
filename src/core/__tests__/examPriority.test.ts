@@ -105,6 +105,16 @@ describe('Klausur-Priorität (§3.3)', () => {
     expect(ids(6).slice(0, 3)).toEqual(['missed', 'new', 'once']);
   });
 
+  it('lets new cards pass those known once if there are far more of them than time, so none stays unseen', () => {
+    const once = { ...newCard('once'), fsrs: rate(newCard('once').fsrs, Rating.Good, addDays(T0, -1)).card };
+    const missed = { ...newCard('missed'), fsrs: rate(newCard('missed').fsrs, Rating.Again, addDays(T0, -1)).card };
+    const news = Array.from({ length: 60 }, (_, i) => newCard(`new${i}`));
+    const first = (dailyTarget: number) => orderByExamPriority([...news, once, missed], T0, addDays(T0, 10), { dailyTarget }).map((c) => c.id);
+    expect(first(20).slice(0, 2)).toEqual(['missed', 'once']); // 200 answers for 60 new cards
+    expect(first(12)[0]).toBe('missed'); // 120: too few
+    expect(first(12)[1]).toMatch(/^new/);
+  });
+
   it('skips cards that are already safe for the exam in the last 3 days', () => {
     const exam = addDays(T0, 2);
     const safe = reviewCard('safe', { stability: 400, ago: 1 });

@@ -1,5 +1,5 @@
 import { sameKey, surplusCards } from './duplicates';
-import { contentChanged, LATE_DAYS } from './leech';
+import { contentChanged } from './leech';
 import type { Card, CardSource, CardType, Weight } from './types';
 
 /**
@@ -74,7 +74,7 @@ export function improvePrompt(deckName: string, cards: readonly Exported[], slip
     ...(cards.some((c) => slipping.has(c.id))
       ? [
           `Ändere eine Karte nur, wenn ${unclear}, oder wenn sie "vergessen" enthält und das an der Karte liegen kann.`,
-          `"vergessen" sagt, wie oft ich die Karte nach mindestens ${LATE_DAYS} Tagen Abstand nicht mehr wusste. Es steht nur bei Karten, bei denen das oft passiert. Auch das allein ist kein Grund: Manches ist einfach schwer zu merken.`,
+          `"vergessen" sagt, an wie vielen Tagen ich die Karte nicht mehr wusste. Es steht nur bei Karten, bei denen das viel öfter passiert als bei den anderen. Auch das allein ist kein Grund: Manches ist einfach schwer zu merken.`,
         ]
       : [`Ändere eine Karte nur, wenn ${unclear}.`]),
     'Teile nur auf, wenn eine Karte wirklich verschiedene Dinge abfragt: höchstens 3 Teile, jeder mit derselben "id". Zusammengehörige Aufzählungen, Gegenüberstellungen und Klausurfragen („Schildern Sie …“) bleiben ganz.',

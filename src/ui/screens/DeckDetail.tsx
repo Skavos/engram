@@ -101,6 +101,7 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
               ...(active > 0
                 ? [
                     { label: 'Fehlende Karten finden', onSelect: () => navigate({ name: 'check', deckId: id }) },
+                    { label: 'Woran hakt es?', onSelect: () => navigate({ name: 'why', deckId: id }) },
                     { label: 'Karten verbessern', onSelect: () => navigate({ name: 'improve', deckId: id }) },
                     { label: 'Themen aufräumen', onSelect: () => navigate({ name: 'topics', deckId: id }) },
                   ]
@@ -235,7 +236,7 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
             </Chip>
           )}
           {view === 'slipping' && slipping > 0 && (
-            <Link to={{ name: 'improve', deckId: id }} className="inline-flex min-h-12 items-center text-sm text-ink underline underline-offset-4">
+            <Link to={{ name: 'improve', deckId: id, slipping: true }} className="inline-flex min-h-12 items-center text-sm text-ink underline underline-offset-4">
               Karten verbessern
             </Link>
           )}

@@ -81,6 +81,56 @@ Die erste Fassung dieser Tabellen nahm an, dass eine einmal gewusste Karte auch 
 
 Grenze: Die Simulation nimmt an, dass FSRS das Vergessen richtig beschreibt. FSRS rechnet für ein zweites „Gewusst“ nach zehn Minuten fast keinen Gewinn. Dass zweimal nicht besser ist, zeigt die Simulation also nur unter dieser Annahme; dafür sprechen die Studien in `docs/UX-LEITFADEN.md`. Ob das für die eigenen Karten stimmt, zeigt nur die Lernbilanz unter Einstellungen, Erweitert.
 
+### Woran hakt es, und wie viel Zeit ist nötig? (27. Dezember 2026)
+
+**Grund erkennen** (`core/why.ts`): simulierte Lernende mit der echten Planung, 28 Tage, 190 Karten je Fach, 30 Durchläufe je Lage. Der wahre Grund war bekannt, gezählt ist, was die Seite nennt.
+
+| Wahre Lage | Genannt |
+|---|---|
+| Vergisst wie erwartet | „Alles wie erwartet“ 100 % |
+| Ein schlechter Tag | der Tag 100 %, schon nach 14 Tagen 76 % |
+| 3 bis 6 % der Karten schwer | die Karten 63 bis 67 %, sonst meist nichts |
+| 12 % der Karten schwer | die Karten 48 %, sonst meist das ganze Fach; genannte Karten zu etwa 70 % die richtigen |
+| Ganzes Fach schwerer | das Fach 77 bis 79 % |
+| Ein Thema deutlich schwerer | das Thema 87 %; bei kleinem Unterschied nur 40 % |
+| Viele Tage ausgelassen | die Lernzeit 84 % |
+
+Ein Thema wurde ohne Grund in höchstens 11 % der Fälle genannt. Erst ab 4 Karten gilt etwas als Thema. Zu wenig Minuten am Tag erkennt die Seite nicht am Vergessen, sondern nur an der Prognose.
+
+**Empfohlene Lernzeit** (`core/advice.ts`): zwei Fächer, 14 Tage mit 15 Min., dann bis zur Klausur mit 10 bis 60 Min. weitergelernt, 6 Durchläufe, 22 s je Antwort. „Nötig“ ist die kürzeste Zeit, die wirklich höchstens 3 Punkte unter der besten blieb, ohne die Grenze von 10 Min. über dem Üblichen.
+
+| Lage | Vorhersage empfiehlt | Nötig |
+|---|---|---|
+| 380 Karten, 4 Wochen | 25 bis 30 | 30 |
+| Dasselbe, vergisst doppelt so schnell | 25 bis 30 | 40 |
+| Dasselbe, viermal so schnell | 30 | 50 |
+| 140 Karten | 10 bis 15 | 10 |
+| 600 Karten | 40 bis 50 | 50 |
+| 380 Karten, 10 Tage | 50 | 60 |
+
+Wer schneller vergisst als erwartet, bekommt also eher zu wenig empfohlen. Deshalb sagt „Woran hakt es?“ in diesem Fall nie, die Zeit reiche. Beides ist mit FSRS simuliert und nicht an echtem Vergessen geprüft.
+
+### Welche Reihenfolge, und wie ehrlich muss man bewerten? (27. Dezember 2026)
+
+Gewusster Anteil am Klausurtag in Prozent, simuliert: zwei Fächer, 6 Wochen, 20 Min. am Tag (letzte Zeile 15), jeder fünfte Tag fällt aus, 6 Durchläufe. Unterschiede unter 2 Punkten sind Zufall.
+
+| | Recall | nur Nutzen | nach Fälligkeit | Unsicherstes zuerst | Schwerstes zuerst |
+|---|---|---|---|---|---|
+| 380 Karten | 92 | 89 | 80 | 77 | 77 |
+| Vergisst doppelt so schnell | 81 | 81 | 63 | 62 | 59 |
+| 12 % sehr schwere Karten | 90 | 88 | 79 | 75 | 71 |
+| 600 Karten, 15 Min. | 62 | 69 | 39 | 41 | 40 |
+
+Die drei rechten Spalten nehmen Neues erst, wenn nichts mehr fällig ist. Die letzte Zeile deckte einen Fehler auf: Bei zu vielen neuen Karten für zu wenig Zeit kamen 100 bis 160 davon nie dran. Seitdem gehen sie dann vor (`crowded`):
+
+| | vorher | jetzt |
+|---|---|---|
+| 500 neue Karten, Klausur in 12 Tagen, 30 Min. | 57, davon 159 nie gesehen | 63, 97 nie gesehen |
+| 600 Karten, 6 Wochen, 15 Min. | 63, 102 nie gesehen | 69, 36 nie gesehen |
+| 380 bis 900 Karten, 6 Wochen, 30 Min. | 78 bis 96 | gleich |
+
+**Zu mild oder zu streng bewertet** (380 Karten): Wer jede vierte vergessene Karte als „Gewusst“ durchwinkt, landet bei 92 statt 92, bei jeder zweiten bei 91. Wer jede zehnte gewusste Karte auf „Noch nicht“ setzt, verliert 4 Punkte, weil die Zeit an anderer Stelle fehlt. Einzelne Fehlgriffe schaden dem Plan also kaum. Die Rechnung kennt aber nicht, dass man beim ehrlichen Prüfen genauer hinsieht.
+
 ## Abgleich mit 15 Prüfpunkten aus einer Recherche zu Lern-Apps
 
 | Prüfpunkt | Stand |

@@ -9,6 +9,7 @@ export * from './session';
 export * from './queue';
 export * from './stats';
 export * from './forecast';
+export * from './advice';
 export * from './steps';
 export * from './habit';
 export * from './metrics';

@@ -63,6 +63,9 @@ export const W3_INTRO_LEAD_DAYS = 5;
 export const FINAL_DAYS = 3;
 export const FINAL_DAYS_SAFE_R = 0.94;
 
+/** With fewer answers than this per new card left before the exam, cards being learned no longer go first. */
+const ANSWERS_PER_NEW = 3;
+
 export interface ExamOrderOptions {
   /** Cards per day the learner realistically does – used to schedule the weight-3 deadline. */
   dailyTarget: number;
@@ -99,8 +102,15 @@ export function orderByExamPriority<C extends SchedCard>(
   const daysNeeded = Math.ceil(w3New.length / Math.max(1, opts.dailyTarget));
   const forceW3 = w3New.length > 0 && introDaysLeft <= daysNeeded + 1;
 
+  // Far more new cards than time: known once has to do then, or many would never be seen at all.
+  const crowded = pool.filter((c) => isNew(c.fsrs)).length * ANSWERS_PER_NEW > opts.dailyTarget * daysLeft;
+
   // Missed cards, then very important ones that must be introduced now, then the others being learned.
-  const rank = (c: C) => (forceW3 && c.weight === 3 && isNew(c.fsrs) ? 0.5 : learningRank(c.fsrs));
+  const rank = (c: C) => {
+    if (forceW3 && c.weight === 3 && isNew(c.fsrs)) return 0.5;
+    const r = learningRank(c.fsrs);
+    return crowded && r === 1 ? 2 : r;
+  };
   return pool.sort((a, b) => rank(a) - rank(b) || byGain(a, b));
 }
 

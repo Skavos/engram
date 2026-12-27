@@ -2,11 +2,13 @@
  * Glue between Dexie and src/core: what is today's plan, what goes into a sprint.
  * No React in here.
  */
-import { CURVE_DAYS, forgettingCurves, type Curve } from '../core/curves';
+import { CURVE_DAYS, forgettingCurves, roundCurves, type Curve } from '../core/curves';
 import { Rating, State } from '../core/scheduler';
 import { addDays, calendarDaysBetween, learningDayKey, learningDayStart } from '../core/time';
 import { examGain, examTarget, isFinalSprint } from '../core/priority';
+import type { Advice } from '../core/advice';
 import type { Forecast, ForecastInput } from '../core/forecast';
+import { USUAL_DAYS, usualMinutes } from '../core/metrics';
 import {
   activeTime,
   blockBudget,
@@ -14,16 +16,16 @@ import {
   cardsPerMinute,
   clampDailyMinutes,
   DAILY_MINUTES_MAX,
+  DAILY_MINUTES_MIN,
   dailyGoal,
   estimateMinutes,
   goalTimeLeft,
   newCardsPerDay,
   shareMinutes,
   shownMinutes,
-  SPRINT_MINUTES,
   sprintSize,
 } from '../core/goal';
-import { isDue, isNew } from '../core/scheduler';
+import { isDue, isNew, memoryBefore } from '../core/scheduler';
 import { isReentry } from '../core/reentry';
 import { buildDayQueue, buildExtraRound, EXTRA_ROUND_SIZE, buildFullRound, type QueueMode } from '../core/queue';
 import { layoutSession } from '../core/session';
@@ -45,6 +47,7 @@ import { db, type DraftCard } from '../db/db';
 import { getSettings, logsSince, recentDurations, todayLogs } from '../db/repo';
 import { CHECKED_ROUND, openChecked, restingIds, type CheckedCard } from '../core/checking';
 import { checkedToday } from './checked';
+import type { ForecastJob } from './forecast.worker';
 import { roundStart } from './round';
 
 export const BACKUP_HINT_DAYS = 7;
@@ -234,7 +237,8 @@ function dayGoal(ctx: DayContext): DayGoal {
     leftMinutes,
     cards,
     fresh,
-    extraMinutes: extraMs >= 60_000 ? shownMinutes(extraMs) : 0,
+    // A round that ran over by a missed card or two is no extra learning.
+    extraMinutes: extraMs >= 3 * 60_000 ? shownMinutes(extraMs) : 0,
     byDeck: Object.fromEntries(open.map((o, i) => [o.deck.id, shares[i]!])),
   };
 }
@@ -450,6 +454,12 @@ export function deckOutlook(deck: Deck, cards: Card[], now: Date): DeckOutlook {
   };
 }
 
+/** The curves of the cards of one round, before and after it. */
+export function roundOutlook(deck: Deck, before: ReadonlyMap<string, Card>, after: Card[], forgotten: ReadonlySet<string>, now: Date) {
+  const exam = deckExam(deck, now);
+  return { ...roundCurves(before, after, forgotten, now, exam && exam > now ? exam : undefined), end: deckOutlook(deck, [], now).end };
+}
+
 export interface DecksToday {
   learned: number;
   of: number;
@@ -507,6 +517,8 @@ export interface DashboardPlan {
   /** Wenn-dann-Plan (core/habit). */
   studyCue?: string;
   studyCueElse?: string;
+  decks: Deck[];
+  dailyMinutes: number;
 }
 
 export async function loadDashboard(now = new Date()): Promise<DashboardPlan> {
@@ -555,6 +567,8 @@ export async function loadDashboard(now = new Date()): Promise<DashboardPlan> {
     withChecked: new Set(ctx.decks.filter((d) => checkedFirst(ctx, d, 1).length > 0).map((d) => d.id)),
     studyCue: ctx.settings.studyCue,
     studyCueElse: ctx.settings.studyCueElse,
+    decks: ctx.decks,
+    dailyMinutes: ctx.settings.dailyMinutes,
   };
 }
 
@@ -573,6 +587,48 @@ export function deckMetric(deck: Deck, cards: Card[], now: Date): RetentionMetri
     label: deckExam(deck, now) ? 'Am Klausurtag abrufbar' : `In ${CURVE_DAYS} Tagen abrufbar`,
     note: 'ohne weiteres Lernen',
     value: meanRetention(cards, deckHorizon(deck, now), true),
+  };
+}
+
+/** What a whole day did for one deck: its value and curves from before the first answer to now. */
+export interface DeckDay {
+  /** Today's plan still holds something for this deck. */
+  open: boolean;
+  answered: number;
+  minutes: number;
+  before: RetentionMetric;
+  after: RetentionMetric;
+  curves: ReturnType<typeof roundOutlook>;
+  /** Cards that were not new, and which of them were not known at some point today. */
+  repeated: number;
+  forgottenIds: string[];
+}
+
+/**
+ * The day and not the single round: five minutes of cards that are still being learned move the value up
+ * and down by chance, a day shows what learning did.
+ */
+export async function deckDay(deck: Deck, now = new Date()): Promise<DeckDay> {
+  const ctx = await loadDayContext(now);
+  const logs = ctx.logsToday
+    .filter((l) => l.deckId === deck.id && l.rating !== Rating.Manual)
+    .sort((a, b) => a.review.getTime() - b.review.getTime());
+  const first = new Map<string, ReviewLogEntry>();
+  for (const l of logs) if (!first.has(l.cardId)) first.set(l.cardId, l);
+  const missed = new Set(logs.filter((l) => l.rating === Rating.Again).map((l) => l.cardId));
+  const repeated = [...first.values()].filter((l) => l.state !== State.New).map((l) => l.cardId);
+  const forgottenIds = repeated.filter((id) => missed.has(id));
+  const cards = cardsOf(ctx, deck.id).filter((c) => !c.suspended);
+  const start = new Map(cards.map((c) => [c.id, first.has(c.id) ? { ...c, fsrs: memoryBefore(c.fsrs, first.get(c.id)!) } : c]));
+  return {
+    open: nextOf(ctx)?.deck.id === deck.id || (dayGoal(ctx).byDeck[deck.id] ?? 0) > 0,
+    answered: first.size,
+    minutes: shownMinutes(activeTime(logs.map((l) => l.durationMs), ctx.cpm)),
+    before: deckMetric(deck, [...start.values()], now),
+    after: deckMetric(deck, cards, now),
+    curves: roundOutlook(deck, start, cards.filter((c) => first.has(c.id)), new Set(forgottenIds), now),
+    repeated: repeated.length,
+    forgottenIds,
   };
 }
 
@@ -599,7 +655,10 @@ export async function weekNow(now = new Date()): Promise<Week> {
 
 /** After a block: is there more of today's goal? The same deck the start page would put in front. */
 export async function nextGoalBlock(now = new Date()): Promise<PlanOption | null> {
-  const ctx = await loadDayContext(now);
+  return nextOf(await loadDayContext(now));
+}
+
+function nextOf(ctx: DayContext): PlanOption | null {
   return ctx.decks.flatMap((deck) => goalOption(ctx, deck) ?? []).sort(byBenefit(ctx))[0] ?? null;
 }
 
@@ -623,26 +682,29 @@ export async function nextExamForecast(deckId: string, now = new Date()): Promis
 }
 
 function inForecastWorker(inputs: ForecastInput[], weights?: number[], signal?: AbortSignal): Promise<Forecast[] | null> {
-  if (!inputs.length || signal?.aborted) return Promise.resolve([]);
-  return new Promise<Forecast[] | null>((resolve) => {
+  return inputs.length ? askWorker<Forecast[]>({ inputs, weights }, signal) : Promise.resolve([]);
+}
+
+function askWorker<T>(job: ForecastJob, signal?: AbortSignal): Promise<T | null> {
+  if (signal?.aborted) return Promise.resolve(null);
+  return new Promise<T | null>((resolve) => {
     const w = new Worker(new URL('./forecast.worker.ts', import.meta.url), { type: 'module' });
     const cancel = () => done(null);
-    const done = (v: Forecast[] | null) => {
+    const done = (v: T | null) => {
       signal?.removeEventListener('abort', cancel);
       w.terminate();
       resolve(v);
     };
     signal?.addEventListener('abort', cancel);
-    w.onmessage = (e: MessageEvent<Forecast[] | null>) => done(e.data);
+    w.onmessage = (e: MessageEvent<T | null>) => done(e.data);
     w.onerror = cancel;
-    w.postMessage({ inputs, weights });
+    w.postMessage(job);
   }).catch(() => null);
 }
 
 export interface ExamForecast extends Forecast {
   deck: Deck;
   days: number;
-  longer?: number;
 }
 
 /** One deck's share of the daily time, estimated from its share of active cards. */
@@ -661,22 +723,46 @@ export function forecastInput(ctx: DayContext, deck: Deck, dailyMinutes: number)
   return { cards, now: ctx.now, exam, perDay, todayRemaining, msPerAnswer: 60_000 / ctx.cpm };
 }
 
-/** Show the effect of one more round per study day without ever changing the goal. */
+export interface TimeAdvice extends Advice {
+  /** Expected recall with the recommended minutes, per deck with an exam. */
+  byDeck: Record<string, number>;
+  /** … over all of them, with the recommended and with the chosen minutes. */
+  recall: number;
+  now: number;
+  /** Minutes per learning day lately. */
+  usual: number | null;
+}
+
+/** The minutes a day to recommend for the coming exams (core/advice). It never changes the goal by itself. */
+export async function timeAdvice(ctx: DayContext, signal?: AbortSignal): Promise<TimeAdvice | null> {
+  const chosen = clampDailyMinutes(ctx.settings.dailyMinutes);
+  const options = [...new Set([chosen, ...Array.from({ length: (DAILY_MINUTES_MAX - DAILY_MINUTES_MIN) / 5 + 1 }, (_, i) => DAILY_MINUTES_MIN + i * 5)])];
+  const decks = ctx.decks.flatMap((deck) => {
+    const inputs = options.map((m) => [m, forecastInput(ctx, deck, m)] as const);
+    if (!inputs[0]![1]) return [];
+    return [{ id: deck.id, cards: inputs[0]![1].cards.filter((c) => !c.suspended).length, byMinutes: Object.fromEntries(inputs) as Record<number, ForecastInput> }];
+  });
+  if (!decks.length) return null;
+  const usual = usualMinutes(await logsSince(learningDayStart(addDays(ctx.now, -USUAL_DAYS)), ctx.now), ctx.now, ctx.cpm);
+  const r = await askWorker<Advice & { perDeck: number[]; recall: number; now: number }>(
+    { advise: { decks, usual, minutes: chosen }, weights: ctx.settings.fsrsWeights },
+    signal,
+  );
+  if (!r || (!r.enough && r.minutes <= chosen)) return null; // more would help, but first the chosen minutes have to be learned
+  const { perDeck, ...rest } = r;
+  return { ...rest, usual, byDeck: Object.fromEntries(decks.map((d, i) => [d.id, perDeck[i]!])) };
+}
+
 export async function examForecasts(ctx: DayContext, minutes: number, signal: AbortSignal): Promise<ExamForecast[]> {
   const plans = ctx.decks.flatMap((deck) => {
     const input = forecastInput(ctx, deck, minutes);
     return input ? [{ deck, input }] : [];
   });
-  const inputs = plans.map((p) => p.input);
-  if (minutes + SPRINT_MINUTES <= DAILY_MINUTES_MAX) {
-    for (const { deck } of plans) inputs.push(forecastInput(ctx, deck, minutes + SPRINT_MINUTES)!);
-  }
-  const values = await inForecastWorker(inputs, ctx.settings.fsrsWeights, signal);
+  const values = await inForecastWorker(plans.map((p) => p.input), ctx.settings.fsrsWeights, signal);
   if (!values?.length) return [];
   return plans.map(({ deck, input }, i) => ({
     deck,
     days: Math.max(0, calendarDaysBetween(ctx.now, input.exam)),
     ...values[i]!,
-    longer: values[i + plans.length]?.withPlan,
   })).sort((a, b) => a.days - b.days);
 }

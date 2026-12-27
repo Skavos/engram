@@ -41,6 +41,29 @@ export function recallVerdict(rate: number, expected: number): RecallVerdict {
 /** Days since the review before; ts-fsrs keeps that date in `due`. */
 const gapDays = (l: BalanceLog) => (l.review.getTime() - new Date(l.due).getTime()) / DAY_MS;
 
+function durationsByDay(logs: readonly BalanceLog[]): Map<string, Array<number | undefined>> {
+  const byDay = new Map<string, Array<number | undefined>>();
+  for (const l of logs) {
+    const k = learningDayKey(l.review);
+    byDay.set(k, [...(byDay.get(k) ?? []), l.durationMs]);
+  }
+  return byDay;
+}
+
+const meanMinutes = (byDay: Map<string, Array<number | undefined>>, cpm: number) =>
+  byDay.size > 0 ? [...byDay.values()].reduce((t, d) => t + activeTime(d, cpm), 0) / byDay.size / 60_000 : null;
+
+/** Days looked back at for how much is learned at the moment. */
+export const USUAL_DAYS = 14;
+const MIN_USUAL_DAYS = 3;
+
+/** Mean minutes per learning day lately, without today, which is not over yet. Null: too few days. */
+export function usualMinutes(logs: readonly BalanceLog[], now: Date, cpm: number): number | null {
+  const [from, to] = [learningDayStart(addDays(now, -USUAL_DAYS)), learningDayStart(now)];
+  const byDay = durationsByDay(logs.filter((l) => l.review >= from && l.review < to && (l.rating !== Rating.Manual || !!l.durationMs)));
+  return byDay.size >= MIN_USUAL_DAYS ? meanMinutes(byDay, cpm) : null;
+}
+
 export function learningBalance(
   logs: readonly BalanceLog[],
   cards: readonly BalanceCard[],
@@ -57,18 +80,11 @@ export function learningBalance(
   const expected = reviews.reduce((sum, l) => sum + scheduler.forgetting_curve(gapDays(l), l.stability), 0) / reviews.length;
   const recall = reviews.length >= MIN_RECALL_SAMPLES ? { rate, n: reviews.length, expected, verdict: recallVerdict(rate, expected) } : null;
 
-  const byDay = new Map<string, Array<number | undefined>>();
-  for (const l of recent) {
-    const k = learningDayKey(l.review);
-    const list = byDay.get(k) ?? [];
-    list.push(l.durationMs);
-    byDay.set(k, list);
-  }
+  const byDay = durationsByDay(recent);
   const first = recent.reduce<Date | undefined>((m, l) => (!m || l.review < m ? l.review : m), undefined);
   const span = first ? Math.min(BALANCE_DAYS, learningDaysBetween(first, now) + 1) : 0;
   const daysPerWeek = span >= 7 ? (byDay.size * 7) / span : null;
-  const minutesPerDay =
-    byDay.size > 0 ? [...byDay.values()].reduce((t, d) => t + activeTime(d, cpm), 0) / byDay.size / 60_000 : null;
+  const minutesPerDay = meanMinutes(byDay, cpm);
 
   const learned = cards.filter((c) => !c.suspended && !isNew(c.fsrs));
   const leechShare = learned.length > 0 ? learned.filter((c) => slipping.has(c.id)).length / learned.length : null;
