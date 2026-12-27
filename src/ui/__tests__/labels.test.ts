@@ -8,19 +8,18 @@ it('names what learning adds, but not if it is next to nothing', () => {
 });
 
 it('says what is recommended, when it is done and what is extra', () => {
-  const g = { reached: false, doneMinutes: 0, leftMinutes: 15, cards: 60, fresh: 8, extraMinutes: 0, byDeck: {} };
+  const g = { reached: false, doneMinutes: 0, leftMinutes: 15, cards: 60, fresh: 8, byDeck: {} };
   expect([goalTitle(g), goalDetail(g)]).toEqual(['Heute 15 Min.', 'Etwa 60 Karten, davon 8 neu']);
   expect(goalTitle({ ...g, doneMinutes: 5, leftMinutes: 10 })).toBe('Heute noch 10 Min.');
   expect(goalDetail({ ...g, cards: 1, fresh: 0 })).toBe('Etwa 1 Karte');
   const done = { ...g, reached: true, doneMinutes: 15, leftMinutes: 0, cards: 0, fresh: 0 };
-  expect([goalTitle(done), goalDetail(done)]).toEqual(['15 Min. gelernt', 'Tagesplan geschafft. Alles Weitere ist extra.']);
-  expect(goalTitle({ ...done, doneMinutes: 20, extraMinutes: 5 })).toBe('20 Min. gelernt, davon 5 extra');
+  expect([goalTitle(done), goalDetail(done)]).toEqual(['15 Min. gelernt', null]);
   expect(goalTitle({ ...done, doneMinutes: 0 })).toBe('Heute ist nichts eingeplant.');
   expect(mixLabel({ due: 6, fresh: 0, early: 4 })).toBe('6 fällig, 4 vorgezogen');
 });
 
 it('the start page says in its headline what today asks for', () => {
-  const goal = { reached: false, doneMinutes: 0, leftMinutes: 15, cards: 60, fresh: 8, extraMinutes: 0, byDeck: {} };
+  const goal = { reached: false, doneMinutes: 0, leftMinutes: 15, cards: 60, fresh: 8, byDeck: {} };
   const p = { hasCards: true, goalReached: false, reentry: false, goal };
   expect(todayTitle(p)).toBe('Heute 15\u00a0Min.');
   expect(todayTitle({ ...p, goal: { ...goal, doneMinutes: 5, leftMinutes: 10 } })).toBe('Noch 10\u00a0Min.');

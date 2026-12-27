@@ -192,8 +192,6 @@ export interface DayGoal {
   cards: number;
   /** … and how many of them are new. */
   fresh: number;
-  /** Learned after today's minutes were full. */
-  extraMinutes: number;
   /** `leftMinutes` by deck id: which decks today's plan is made of. */
   byDeck: Record<string, number>;
 }
@@ -266,15 +264,12 @@ function dayGoal(ctx: DayContext): DayGoal {
   }
   const leftMinutes = cards === 0 ? 0 : cards >= full ? shownMinutes(ctx.timeLeftMs) : estimateMinutes(cards, ctx.cpm);
   const minutes = shareMinutes(leftMinutes, open.map((o) => o.taken));
-  const extraMs = ctx.activeMsToday - clampDailyMinutes(ctx.settings.maxMinutes) * 60_000;
   return {
     reached: cards === 0,
     doneMinutes: ctx.logsToday.length ? shownMinutes(ctx.activeMsToday) : 0,
     leftMinutes,
     cards,
     fresh,
-    // A round that ran over by a missed card or two is no extra learning.
-    extraMinutes: extraMs >= 3 * 60_000 ? shownMinutes(extraMs) : 0,
     byDeck: Object.fromEntries(open.map((o, i) => [o.deck.id, minutes[i]!])),
   };
 }

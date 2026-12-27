@@ -8,8 +8,8 @@ import { noteShare, shownShare } from '../shownDay';
 const VISIBLE = 0.01;
 
 /**
- * What is recommended today, how much of it is done, and where „extra“ begins. The same lines before
- * learning (start page) and after each round, so there is one clear place to stop. `titled`: the minutes
+ * What is planned today and how much of it is done. The same lines before learning (start page) and
+ * after each round, so there is one clear place to stop. `titled`: the minutes
  * already stand in the headline above. `added`: after a round, the part it added grows in the colour of its deck.
  */
 export function DayGoal({ goal, titled, added, className = '' }: { goal: Goal; titled?: boolean; added?: { tone: Tone; delay: number }; className?: string }) {
@@ -24,6 +24,7 @@ export function DayGoal({ goal, titled, added, className = '' }: { goal: Goal; t
     const a = part.current.animate([{ width: 0 }, {}], { duration: 700, delay, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)', fill: 'backwards' });
     return () => a.cancel();
   }, [delay]);
+  const detail = goalDetail(goal);
   return (
     <div className={className}>
       {!titled && <p className="value mb-2">{goalTitle(goal)}</p>}
@@ -33,7 +34,7 @@ export function DayGoal({ goal, titled, added, className = '' }: { goal: Goal; t
           <div ref={part} data-tone={added.tone} className="h-full rounded-r-full bg-[var(--tone-swatch)]" style={{ width: `${(share - from) * 100}%` }} />
         )}
       </div>
-      <p className="mt-2 text-sm text-muted short:hidden">{goalDetail(goal)}</p>
+      {detail && <p className="mt-2 text-sm text-muted short:hidden">{detail}</p>}
     </div>
   );
 }

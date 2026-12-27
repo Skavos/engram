@@ -118,7 +118,11 @@ export function Done() {
           </h1>
           <p className="mt-2 text-muted">
             {answered === 0 ? 'Keine Karte beantwortet.' : (
-              <>{answered} {answered === 1 ? 'Karte' : 'Karten'} in {minutes ? `etwa ${minutes} Min.` : 'unter einer Minute.'}</>
+              <>
+                {answered} {answered === 1 ? 'Karte' : 'Karten'}
+                {/* The minutes of the day stand below. */}
+                {!(day && summary.kind === 'goal') && ` in ${minutes ? `etwa ${minutes} Min.` : 'unter einer Minute.'}`}
+              </>
             )}
           </p>
           {day && after !== null && (
@@ -139,7 +143,7 @@ export function Done() {
         </Slab>
 
         {/* Where to stop: how much of today's recommendation is left. Keeps its place while it loads. */}
-        <div className="mt-6 min-h-20">{goal && <DayGoal className="fade-in" goal={goal} added={{ tone: summary.tone, delay: 200 }} />}</div>
+        <div className="mt-6 min-h-12">{goal && <DayGoal className="fade-in" goal={goal} added={{ tone: summary.tone, delay: 200 }} />}</div>
 
         {day && (
           <>

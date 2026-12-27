@@ -32,14 +32,13 @@ export function todayTitle(p: { hasCards: boolean; goalReached: boolean; reentry
 /** What is recommended today, as a title. */
 export function goalTitle(g: DayGoal): string {
   if (g.reached && g.doneMinutes === 0) return 'Heute ist nichts eingeplant.';
-  if (g.reached) return `${g.doneMinutes} Min. gelernt${g.extraMinutes > 0 ? `, davon ${g.extraMinutes} extra` : ''}`;
+  if (g.reached) return `${g.doneMinutes} Min. gelernt`;
   return `Heute ${g.doneMinutes > 0 ? 'noch ' : ''}${g.leftMinutes} Min.`;
 }
 
-export function goalDetail(g: DayGoal): string {
-  if (!g.reached) return `Etwa ${cardCount(g.cards)}${freshPart(g)}`;
-  if (g.doneMinutes === 0) return 'Was du jetzt lernst, ist extra.';
-  return 'Tagesplan geschafft. Alles Weitere ist extra.';
+/** What is still to come. Nothing once the plan is done: headline and button say that already. */
+export function goalDetail(g: DayGoal): string | null {
+  return g.reached ? null : `Etwa ${cardCount(g.cards)}${freshPart(g)}`;
 }
 
 /** „Heute 1 von 2 Fächern, offen: Bio“; nothing with a single deck or before the first card. */

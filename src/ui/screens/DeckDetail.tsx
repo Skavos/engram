@@ -19,9 +19,6 @@ import { splitUp } from '../../core/siblings';
 /** So few cards are seen at a glance. */
 const FEW = 8;
 
-/** Longer than this, a round is easier to begin knowing that it can be interrupted. */
-const LONG_MIN = 15;
-
 type View = 'slipping' | 'suspended' | null;
 
 const NONE: ReadonlyMap<string, number> = new Map();
@@ -146,7 +143,6 @@ export function DeckDetail({ route, id }: { route: Route; id: string }) {
           <SecondaryButton className="w-full" onClick={() => navigate({ name: 'sprint', deckId: id, kind: 'all' })}>
             {roundLabel(round)}
           </SecondaryButton>
-          {round.minutes > LONG_MIN && <p className="mt-2 text-center text-sm text-muted">Pause jederzeit möglich</p>}
         </div>
       )}
       {!!today?.resting && (
