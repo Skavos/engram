@@ -105,6 +105,8 @@ export function Settings({ route }: { route: Route }) {
 
   const keep = () => amount !== settings.maxCards && void updateSettings({ maxCards: amount });
 
+  /** Longest day at this limit; with fewer cards than the limit, all of them. */
+  const fullDay = Math.min(amount, base.cards.filter((c) => !c.suspended).length || amount);
   const row = (id: string) => ({ open: open === id, onToggle: () => setOpen((o) => (o === id ? null : id)) });
 
   return (
@@ -130,7 +132,7 @@ export function Settings({ route }: { route: Route }) {
           className="slider mt-3"
         />
         <p className="mt-2 min-h-10 text-sm text-muted">
-          Das sind etwa {durationText(estimateMinutes(amount, base.cpm))} {advice && enoughLabel(amount, advice)}
+          Ein voller Tag dauert etwa {durationText(estimateMinutes(fullDay, base.cpm))} {advice && enoughLabel(amount, advice)}
         </p>
         {forecasts && forecasts.length > 0 && (
           <div className="mt-6" aria-live="polite">
