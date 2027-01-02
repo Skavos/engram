@@ -64,7 +64,7 @@ Liste (wie Erinnerungen), Seite (wie Bücher) und Stapel (wie Wallet). Gewählt 
 
 ## 6. AnkiDroid aus dem Play Store
 Der Nutzer hat diese Fassung. Lernen geht damit ganz, nur **Bilder und Töne** nicht: Dort steht „Bild in AnkiDroid ansehen“ und öffnet die Karte in der Kartenübersicht.
-- **Empfohlen, falls Karten Bilder haben:** einmal zur Fassung von GitHub oder F-Droid wechseln. Vorher abgleichen und eine Sicherung ausgeben, danach anmelden und herunterladen. Dann reicht eine einmalige Freigabe.
+- **Entschieden:** Seine Karten haben Bilder, er wechselt einmal zur Fassung von F-Droid. Schritte und Gründe stehen in `WECHSEL.md`, nachgespielt mit `tools/wechsel.sh`. Nicht GitHub: Laut Anki-Forum hat der Play Store diese Fassung schon überschrieben, die von F-Droid hat eine andere Unterschrift.
 - **Verworfen:** Bilder immer wieder aus einer ausgegebenen Datei einlesen. Das wäre Handarbeit nach jeder neuen Karte.
 
 ## 7. Offen

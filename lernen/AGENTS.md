@@ -40,5 +40,6 @@ Vom Nutzer gewählt, nach Apples Wallet.
 - Neue Fassung von AnkiDroid: dort die Nummer hochsetzen und `anki==` in `testsammlung.py`, `vergleich.py` und im Ablauf anpassen.
 
 ## Wo steht was
+- `docs/WECHSEL.md`: Umzug zu AnkiDroid von F-Droid, damit Bilder zu sehen sind
 - `docs/HANDYTEST.md`: gefahrloser erster Test am echten Handy
 - `docs/ENTSCHEIDUNGEN.md`: Vergleich der Wege, was AnkiDroid kann und was nicht, Entwürfe, offene Fragen. **Vor einer Änderung lesen.**

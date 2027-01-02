@@ -23,6 +23,8 @@ tap "(Zugriff auf alle Dateien|All files access)"; look 53-alle-dateien 3
 tap "(Allow access to manage all files|Allow access)"; look 54-erlaubt 2
 adb shell input keyevent BACK; look 55-zurueck 3
 if [ -n "$(place "(Weiter|Continue)\"")" ]; then tap "(Weiter|Continue)\""; look 56-weiter 4; fi
+# Anmelden geht hier nicht. „Los geht's“ legt die leere Sammlung an derselben Stelle an.
+adb shell input keyevent BACK; sleep 2; tap "(Los geht|Get started)"; look 56-sammlung-leer 6
 echo "--- Ordner"; adb shell ls -la /sdcard/AnkiDroid /sdcard/Android/data/$ANKI/files 2>&1 | head -20
 [ -n "$(adb shell ls /sdcard/AnkiDroid/collection.anki2 2>/dev/null)" ] || bad "Die Sammlung liegt nicht im offenen Ordner"
 

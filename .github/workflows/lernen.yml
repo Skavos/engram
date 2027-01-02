@@ -5,7 +5,7 @@ name: Lernen am echten AnkiDroid
 on:
   push:
     branches-ignore: [main]
-    paths: ['lernen/app/**', 'lernen/gradle/**', 'lernen/tools/**', 'lernen/*.kts', '.github/workflows/lernen.yml']
+    paths: ['lernen/app/**', 'lernen/gradle/**', 'lernen/tools/**', '!lernen/tools/wechsel.sh', 'lernen/*.kts', '.github/workflows/lernen.yml']
   workflow_dispatch:
 
 concurrency:
