@@ -70,5 +70,6 @@ adb shell cmd uimode night yes; adb shell settings put system font_scale 2.0; sh
 adb shell settings put system font_scale 1.0
 
 echo "### Abstürze"
-adb logcat -d -b crash | grep -A12 "$APP" | head -40 && bad "Absturz im Protokoll"
+adb logcat -d -b crash > /tmp/abstuerze.txt
+if grep -q "$APP" /tmp/abstuerze.txt; then head -60 /tmp/abstuerze.txt; bad "Absturz im Protokoll"; else echo "keine"; fi
 exit $BAD
