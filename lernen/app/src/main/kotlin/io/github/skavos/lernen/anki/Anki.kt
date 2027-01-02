@@ -11,6 +11,7 @@ data class Deck(
 ) {
     val total get() = new + learning + review
     val parts get() = name.split("::")
+    val isTop get() = parts.size == 1
 }
 
 /** AnkiDroid addresses a card by its note and its position in the note type. */
@@ -23,6 +24,9 @@ data class QueuedCard(val ref: CardRef, val nextTimes: List<String>)
 data class CardState(val reps: Int, val lapses: Int, val queue: Int, val interval: Int, val due: Long) {
     /** In the learning steps of today: Anki keeps these in a queue of their own. */
     val inLearningSteps get() = queue == 1
+    val isReview get() = queue == 2
+    val isBuried get() = queue == -2 || queue == -3
+    val isSuspended get() = queue == -1
 }
 
 data class CardContent(
@@ -33,7 +37,23 @@ data class CardContent(
     val deckId: Long,
 )
 
-enum class Rating(val ease: Int) { AGAIN(1), HARD(2), GOOD(3), EASY(4) }
+/** What can be done with a card. The first four are Anki's ratings, the numbers are its eases. */
+enum class Act(val code: Int) {
+    AGAIN(1), HARD(2), GOOD(3), EASY(4),
+
+    /** Anki's "bury": not today. */
+    TOMORROW(5),
+
+    /** Anki's "suspend": not until the user wakes it up in AnkiDroid. */
+    NEVER(6);
+
+    val isRating get() = code <= 4
+
+    /** True only if this act is certain to end the card's day, whatever the deck's options say. */
+    fun endsDayOf(state: CardState) = !isRating || (state.isReview && this != AGAIN)
+}
+
+data class Field(val name: String, val value: String)
 
 sealed interface AnkiStatus {
     data object NotInstalled : AnkiStatus
@@ -65,6 +85,9 @@ interface Anki {
     /** The next cards of the selected deck, in Anki's order. */
     fun queue(limit: Int): List<QueuedCard>
 
+    /** The next card of any deck, without leaving AnkiDroid on another deck than before. */
+    fun peek(deck: Long): QueuedCard?
+
     fun content(ref: CardRef): CardContent
 
     fun state(ref: CardRef): CardState
@@ -73,5 +96,12 @@ interface Anki {
      * Hands over one answer. AnkiDroid reports success even if its engine refused the answer, so
      * the caller must compare [state] before and after. Only [AnswerDesk] should call this.
      */
-    fun submit(ref: CardRef, rating: Rating, millis: Long)
+    fun submit(ref: CardRef, act: Act, millis: Long)
+
+    /** Card ids for a search in Anki's own search language. */
+    fun find(search: String): LongArray
+
+    fun fields(noteId: Long): List<Field>
+
+    fun saveFields(noteId: Long, values: List<String>)
 }

@@ -9,6 +9,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import io.github.skavos.lernen.R
 import java.io.ByteArrayInputStream
 
 /**
@@ -20,6 +21,7 @@ class CardView(
     context: Context,
     private val media: MediaFolder,
     private val onSound: (String) -> Unit,
+    private val onAnkiDroid: () -> Unit,
     private val onLost: () -> Unit,
 ) : WebView(context) {
     private var ready = false
@@ -31,6 +33,8 @@ class CardView(
         settings.allowContentAccess = false
         settings.textZoom = (resources.configuration.fontScale * 100).toInt()
         setBackgroundColor(0)
+        isVerticalScrollBarEnabled = false
+        overScrollMode = OVER_SCROLL_NEVER
         webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView, url: String) {
                 ready = true
@@ -41,7 +45,10 @@ class CardView(
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest) = answer(request.url)
 
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                if (request.url.scheme == "ton") onSound(Uri.decode(request.url.encodedSchemeSpecificPart))
+                when (request.url.scheme) {
+                    "ton" -> onSound(Uri.decode(request.url.encodedSchemeSpecificPart))
+                    "anki" -> onAnkiDroid()
+                }
                 return true
             }
 
@@ -58,11 +65,13 @@ class CardView(
         if (ready) evaluateJavascript(script, null) else waiting = script
     }
 
+    @SuppressLint("ResourceType") // The font is used twice, as a font and as a plain file.
     private fun answer(url: Uri): WebResourceResponse {
         val path = url.path.orEmpty().removePrefix("/")
         val name = path.removePrefix(OWN).substringAfterLast('/')
         val stream = when {
             url.host != Uri.parse(HOST).host -> null
+            path == OWN + FONT -> resources.openRawResource(R.font.inter)
             path.startsWith(OWN) && name in files -> context.assets.open("card/$name")
             // Media names in cards are relative to the page, so they arrive below /__app/ too.
             else -> media.open(name)
@@ -75,6 +84,7 @@ class CardView(
     private companion object {
         const val HOST = "https://karte.invalid"
         const val OWN = "__app/"
+        const val FONT = "inter.ttf"
         val files = setOf("card.html", "card.js", "jquery.js", "mathjax.js")
     }
 }

@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
+import io.github.skavos.lernen.Pictures
+import io.github.skavos.lernen.anki.AnkiDroid
 import java.io.InputStream
 
 /**
@@ -13,6 +15,16 @@ import java.io.InputStream
  */
 class MediaFolder(private val context: Context) {
     private val resolver = context.contentResolver
+
+    val state get() = when {
+        granted != null -> Pictures.OPEN
+        fromPlayStore -> Pictures.LOCKED
+        else -> Pictures.ASK
+    }
+
+    private val fromPlayStore get() = runCatching {
+        context.packageManager.getInstallSourceInfo(AnkiDroid.PACKAGE).installingPackageName == "com.android.vending"
+    }.getOrDefault(false)
 
     val granted: Uri? get() = resolver.persistedUriPermissions.firstOrNull { it.isReadPermission }?.uri
 

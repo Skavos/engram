@@ -33,7 +33,7 @@ jobs:
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v6
       - name: Bauen und Logik prüfen
-        run: ./gradlew testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest
+        run: ./gradlew testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest assembleRelease
       - name: Testsammlung und AnkiDroid holen
         run: |
           python3 -m venv /tmp/anki && /tmp/anki/bin/pip install -q anki==26.5

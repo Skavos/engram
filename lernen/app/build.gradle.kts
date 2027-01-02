@@ -12,8 +12,8 @@ android {
         applicationId = "io.github.skavos.lernen"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionName = "0.1.0"
-        versionCode = 1000
+        versionName = "0.2.0"
+        versionCode = 2000
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -30,6 +30,8 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            // For one person and installed by hand, so the shared key is enough for now.
+            signingConfig = signingConfigs.getByName("debug")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
         }
     }
@@ -37,6 +39,16 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+// Pictures of all pages without a phone: ./gradlew testDebugUnitTest -Pbilder=<folder> --tests '*ScreenPictures*'
+android.testOptions.unitTests {
+    isIncludeAndroidResources = true
+    all { test ->
+        providers.gradleProperty("bilder").orNull?.let { test.systemProperty("bilder", it) }
+        test.systemProperty("robolectric.offline", providers.gradleProperty("robolectricOrdner").isPresent)
+        providers.gradleProperty("robolectricOrdner").orNull?.let { test.systemProperty("robolectric.dependency.dir", it) }
     }
 }
 
@@ -51,6 +63,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
 
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.ext.junit)
 }

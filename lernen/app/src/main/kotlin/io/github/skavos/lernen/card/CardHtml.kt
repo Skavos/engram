@@ -25,9 +25,10 @@ object CardHtml {
             }
         }
 
-    /** The call that puts one side on the page. */
-    fun call(html: String, css: String, ord: Int, night: Boolean, answer: Boolean): String =
-        "show(${JSONObject.quote(html)},${JSONObject.quote(css)},$ord,$night,$answer)"
+    /** The call that puts one side on the page. [mark] is the soft colour behind a filled gap. */
+    fun call(html: String, css: String, ord: Int, night: Boolean, answer: Boolean, mark: String, motion: Boolean, missing: String): String =
+        "show(" + JSONObject().put("html", html).put("css", css).put("ord", ord).put("night", night).put("answer", answer)
+            .put("plain", CardText.isPlain(css)).put("mark", mark).put("motion", motion).put("missing", missing) + ")"
 
     private fun withSounds(html: String) = sound.replace(html) {
         """<a class="replay" href="ton:${escape(it.groupValues[1])}" aria-label="Ton abspielen"></a>"""

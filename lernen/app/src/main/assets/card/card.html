@@ -1,5 +1,5 @@
 <!doctype html>
-<html class="mobile android linux js">
+<html lang="de" class="mobile android linux js">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -17,8 +17,30 @@ img{max-width:100%;height:auto}
 </style>
 <style id="css"></style>
 <style>
-.nightMode.card{background:#000;color:#fff}
+.nightMode.card{background:#1c1c1e;color:#fff}
 .nightMode .cloze{color:#8ab4ff}
+</style>
+<style>
+/* Cards in Anki's own plain style get the app's type. Everything else stays as its author made it. */
+@font-face{font-family:Inter;src:url(/__app/inter.ttf);font-weight:100 900}
+body.plain{font:400 20px/1.42 Inter,sans-serif;letter-spacing:-.012em;text-align:left;padding:28px 24px;background:none;color:#000;hyphens:manual}
+.plain.nightMode{color:#fff;background:none}
+.plain .ask{font-size:24px;line-height:1.28;font-weight:600;letter-spacing:-.02em;text-wrap:balance}
+.plain .ask.long{font-size:20px;line-height:1.38;font-weight:500;letter-spacing:-.012em;text-wrap:pretty}
+.plain .ask.longer{font-size:18px;line-height:1.42;font-weight:400}
+.plain #answer{border:0;border-top:1px solid #8885;margin:24px 0}
+.plain .cloze{color:inherit;font-weight:700;background:linear-gradient(var(--mark),var(--mark)) 0 88%/100% .42em no-repeat}
+.plain mjx-container{max-width:100%;overflow-x:auto;overflow-y:hidden}
+.plain img{display:block;border-radius:12px;margin:16px 0}
+.plain #image-occlusion-container img{border-radius:0;margin:0}
+.plain #typeans{margin-top:16px}
+.plain p{margin:0}.plain p+p{margin-top:.5em}
+.plain ul,.plain ol{margin:.3em 0;padding-left:1.2em}
+.plain #toggle{font:600 15px Inter;color:inherit;background:#8882;border:0;border-radius:22px;padding:0 18px;min-height:44px;margin-top:14px}
+.plain .ans{animation:open .34s cubic-bezier(.32,.72,0,1)}
+@keyframes open{from{opacity:0;transform:translateY(-10px)}}
+.missing{display:inline-flex;align-items:center;min-height:44px;padding:6px 16px;margin:8px 0;border-radius:12px;background:#8882;color:inherit;font:500 15px Inter,sans-serif;text-decoration:none}
+@media (prefers-reduced-motion:reduce){.plain .ans{animation:none}}
 </style>
 <script src="/__app/jquery.js"></script>
 <script>

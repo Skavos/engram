@@ -51,23 +51,42 @@ LD_PRELOAD=/tmp/uhr.so /tmp/anki/bin/python tools/vergleich.py /tmp/start/collec
 
 echo "### Fehlerfälle"
 fresh; tests $APP.RealAnkiTest#refusedAnswerIsNoticedAndRepeated,$APP.RealAnkiTest#killedProcessLosesNothing
+fresh; tests $APP.RealAnkiTest#peekLeavesTheDeckAlone,$APP.RealAnkiTest#laterNeverAndEditing
 
-echo "### Bilder freigeben und lernen"
-fresh; adb shell am start -W -n $APP/.MainActivity >/dev/null; shot 04-start 3
-tap "Bilder und Töne"; shot 05-ordner 2; tap "(Use this folder|Diesen Ordner)"; tap "(Allow|Zulassen)\""; shot 06-danach 2
-tap "Medien"
+echo "### Ab hier der Bau, der aufs Handy kommt"
+adb install -r app/build/outputs/apk/release/app-release.apk || bad "Release lässt sich nicht installieren"
+
+echo "### Bilder freigeben"
+fresh; adb shell am start -W -n $APP/.MainActivity >/dev/null; shot 04-heute 3
+tap "Einstellungen"; shot 05-einstellungen; tap "Bilder und Töne"
+tap "(Use this folder|Diesen Ordner)"; tap "(Allow|Zulassen)\""; sleep 2
+
+echo "### Ein Fach nach vorn ziehen und alle Kartenarten lernen"
+tap "Medien"; shot 06-medien-vorn; tap "Starten"
 for i in 1 2 3 4 5 6; do
   shot "1$i-frage" 1.5; tap "Antwort zeigen" || break; shot "1$i-antwort"; tap "Gut" || break
 done
-shot 20-zurueck; tap "Zurück\""; shot 21-wieder-da
+shot 20-naechste; tap "Letzte Antwort zurücknehmen"; shot 21-zurueck
+tap "Gut"; tap "Mehr zu dieser Karte"; shot 22-mehr; tap "Karte bearbeiten"; shot 23-bearbeiten 2
+adb shell input keyevent BACK; sleep 1; adb shell input keyevent BACK; sleep 1
 
 echo "### Abbruch mitten im Lernen"
-tap "Gut"; adb shell input keyevent HOME; sleep 2; adb shell am kill $APP; sleep 1
-adb shell am start -W -n $APP/.MainActivity >/dev/null; shot 22-nach-abbruch 3
+adb shell am start -W -n $APP/.MainActivity >/dev/null; sleep 2; place "Starten" | grep -q . && tap "Starten"
+tap "Antwort zeigen"; tap "Gut"; adb shell input keyevent HOME; sleep 2; adb shell am kill $APP; sleep 1
+adb shell am start -W -n $APP/.MainActivity >/dev/null; shot 24-nach-abbruch 3
 
 echo "### Dunkel und große Schrift"
-adb shell cmd uimode night yes; adb shell settings put system font_scale 2.0; shot 23-dunkel-gross 3
-adb shell settings put system font_scale 1.0
+adb shell cmd uimode night yes; adb shell settings put system font_scale 2.0; shot 25-dunkel-gross 3
+adb shell settings put system font_scale 1.0; shot 26-dunkel 2; adb shell cmd uimode night no; sleep 2
+
+echo "### Schnell bis zum Ende"
+for _ in $(seq 80); do
+  set -- $(place "Antwort zeigen"); [ $# -ge 4 ] || break
+  X=$((($1 + $3) / 2)); Y=$((($2 + $4) / 2)); adb shell "input tap $X $Y; sleep 0.5; input tap $((X + 200)) $Y; sleep 0.6"
+done
+[ -n "$(place "Für heute fertig")" ] || bad "Der Tag ist nicht fertig geworden"
+shot 30-fertig 2; adb shell cmd uimode night yes; shot 31-fertig-dunkel 3
+tap "Fertig\""; shot 32-heute-fertig 2; tap "Wissen"; shot 33-wissen-dunkel 3; adb shell cmd uimode night no; shot 34-wissen 3
 
 echo "### Abstürze"
 adb logcat -d -b crash > /tmp/abstuerze.txt
