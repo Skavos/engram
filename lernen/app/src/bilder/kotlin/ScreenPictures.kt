@@ -23,8 +23,6 @@ import io.github.skavos.lernen.ui.KnowledgePage
 import io.github.skavos.lernen.ui.LocalTones
 import io.github.skavos.lernen.ui.SettingsSheet
 import io.github.skavos.lernen.ui.Tones
-import org.junit.Assume.assumeTrue
-import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -45,9 +43,6 @@ private val READY = AnkiStatus.Ready("2.25.3")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ScreenPictures {
     private val folder = System.getProperty("bilder")
-
-    @Before
-    fun onlyOnRequest() = assumeTrue(folder != null)
 
     private val subjects = listOf(
         Subject(1, "Psychologie", 12, 0), Subject(2, "Mathe", 7, 1), Subject(3, "Statistik", 5, 2), Subject(4, "Informatik", 0, 3),

@@ -42,19 +42,29 @@ Nachgelesen im Quelltext (`CardContentProvider.kt`) und ausprobiert.
 - **Nicht geprüft:** das echte Handy, eine große echte Sammlung, Abgleich mit AnkiWeb, kommende Fassungen von AnkiDroid.
 
 ## 4. Bedienung
-- **Zurücknehmen neben „Antwort zeigen“:** dort liegt der Daumen, wenn man den Fehler merkt, und genau so lange geht es auch.
+Vom Nutzer entschieden: **Stapel**, **zwei Antworten**, und **ein einziges Starten für alles** („man muss sich nicht entscheiden, welches Fach man nimmt“).
+- **Ein Starten:** Die Fächer kommen nacheinander, in der Reihenfolge von AnkiDroid. Wer ein Fach zuerst will, zieht es mit einem Tipp nach vorn. Innerhalb eines Fachs entscheidet allein AnkiDroid. Fächer sind nur die obersten Stapel, Unterstapel gehören dazu.
+- **Nur Nochmal und Gut**, kein Schalter für vier Antworten. Mit FSRS reichen zwei, Anki rechnet damit genauso.
+- **Übergang zwischen zwei Fächern:** Beendet die letzte Antwort den Tag der Karte sicher (`endsDayOf`), liegt schon das nächste Fach da und die Antwort bleibt zurücknehmbar. Sonst geht sie sofort an AnkiDroid, denn nur das weiß, ob die Karte noch einmal kommt.
+- **Zurücknehmen neben „Antwort zeigen“:** dort liegt der Daumen, wenn man den Fehler merkt, und genau so lange geht es auch. Nach der letzten Karte liegt es an derselben Stelle.
+- **Ein doppelter Tipp tut nichts:** Die Knöpfe liegen am selben Platz. 0,35 Sekunden nach dem Aufdecken wird nicht bewertet und nach einer neuen Karte nicht aufgedeckt.
 - **Jede Antwort bewegt die Karte gleich.** Sonst belohnt die App „Gut“ statt ehrlicher Antworten.
-- **Beim Lernen nur eine Linie**, keine Zahlen, keine Abstände auf den Knöpfen (in Recall so gewünscht).
-- **Wissen als Feld aus Punkten:** ein Punkt je Karte, blass heißt fast vergessen. Zeigt echte Werte aus FSRS, keine Serien, keine Punktejagd.
-- **Klausur:** höchstens ein Satz, wie viel bis dahin ohne Lernen übrig bliebe. Ändert nichts an der Planung.
-- Karten im Standardaussehen von Anki sollen die Schrift der App bekommen, eigene Vorlagen bleiben, wie sie sind.
+- **Beim Lernen nur eine Linie**, geteilt nach Fächern, keine Zahlen, keine Abstände auf den Knöpfen (in Recall so gewünscht).
+- **Zeit** erst ab 20 eigenen Antworten, gerechnet mit dem eigenen Tempo, höchstens 90 Sekunden je Karte.
+- **Wartende Lernkarten:** Ist ein Lernschritt länger als 20 Minuten, zeigt Anki nichts mehr an, obwohl die Karte heute noch kommt. Die App sagt dann „kommt nachher noch einmal“.
+- **Wissen als Feld aus Punkten:** ein Punkt je Karte, blass heißt fast vergessen. Zeigt echte Werte aus FSRS, keine Serien, keine Punktejagd. Steht am Ende des Tages und auf der Seite „Wissen“.
+- **Aussehen der Karten:** Wer Ankis Standardaussehen nie geändert hat, bekommt die Schrift der App, und die Frage bleibt beim Aufdecken stehen (`CardText.isPlain`). Jede eigene Änderung an der Vorlage lässt die Karte genau so, wie sie in Anki ist.
+- **Bearbeiten** schreibt nur geänderte Felder und liest nach. Angefangenes bleibt, auch wenn man das Fenster schließt.
+- **Später vielleicht:** Klausurdatum, höchstens als ein Satz, wie viel bis dahin ohne Lernen übrig bliebe. Ändert nie die Planung.
 
 ## 5. Entwürfe (`entwurf/index.html`)
-- **Liste** (wie Erinnerungen): eine Zahl, ein Knopf, Fächer als Zeilen. Am besten bei vielen Stapeln.
-- **Seite** (wie Bücher): Fächer als Bücher, Karten als Seiten in Leseschrift.
-- **Stapel** (wie Wallet): Fächer als farbige Karten, die nächste Frage liegt schon oben. **Empfohlen:** ein Tipp bis zur ersten Karte, passt zur Sache und zum Karteikasten, den der Nutzer in Recall mochte. Wird ab etwa acht Fächern eng.
+Liste (wie Erinnerungen), Seite (wie Bücher) und Stapel (wie Wallet). Gewählt ist Stapel, mit dem einen Startknopf aus Liste. Ab etwa acht offenen Fächern wird es eng, dann rücken sie zusammen und rollen.
 
-## 6. Offen
-- Welcher Entwurf, zwei oder vier Antworten
-- Woher AnkiDroid installiert ist (entscheidet über Bilder und Töne)
+## 6. AnkiDroid aus dem Play Store
+Der Nutzer hat diese Fassung. Lernen geht damit ganz, nur **Bilder und Töne** nicht: Dort steht „Bild in AnkiDroid ansehen“ und öffnet die Karte in der Kartenübersicht.
+- **Empfohlen, falls Karten Bilder haben:** einmal zur Fassung von GitHub oder F-Droid wechseln. Vorher abgleichen und eine Sicherung ausgeben, danach anmelden und herunterladen. Dann reicht eine einmalige Freigabe.
+- **Verworfen:** Bilder immer wieder aus einer ausgegebenen Datei einlesen. Das wäre Handarbeit nach jeder neuen Karte.
+
+## 7. Offen
+- Haben die Karten Bilder oder Töne (entscheidet über den Wechsel aus Abschnitt 6)
 - Name, eigenes Repository

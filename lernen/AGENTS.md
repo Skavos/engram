@@ -17,13 +17,25 @@ Native Android-App (Kotlin, Compose) für **einen** Nutzer. Sie zeigt Karten sch
 - `anki/`: Vertrag (`Anki`) und Anbindung (`AnkiDroid`)
 - `study/`: Ablauf ohne Android (`StudySession`, `AnswerDesk`), Tests Pflicht
 - `card/`: Kartenseite (`assets/card/`), Bilder und Töne (`MediaFolder`)
-- `ui/`: bisher nur ein schlichtes Gerüst. Das Aussehen wird erst nach der Wahl des Entwurfs gebaut.
-- `entwurf/index.html`: drei bedienbare Entwürfe
+- `LernenModel`: verbindet beides mit der Oberfläche, alles auf einem Hintergrund-Faden (`desk`)
+- `ui/`: Seiten Heute, Lernen, Fertig, Wissen und Fenster von unten. Farben, Schrift und Bausteine stehen in `Look.kt`, das ist die einzige Quelle.
+- `entwurf/index.html`: die drei Entwürfe, aus denen gewählt wurde
+
+## Gestaltung „Stapel“
+Vom Nutzer gewählt, nach Apples Wallet.
+- **Ein „Starten“ für alles**, nie eine Frage nach dem Fach. Ein Tipp auf ein Fach zieht es nur nach vorn.
+- **Zwei Antworten**, Nochmal und Gut, gleich groß und gleich gefärbt. Jede Antwort bewegt die Karte gleich.
+- **Farbe heißt Fach** und sonst nichts, ein Fach behält seine. Alles andere ist schwarz, weiß oder grau. Kein Lila.
+- Die eine Hauptaktion ist gefüllt und liegt unten. Zurücknehmen liegt immer an derselben Stelle links davon.
+- Karten mit eigener Vorlage bleiben genau, wie sie in Anki sind (`CardText.isPlain`).
+- Schrift Inter (`docs/Inter-OFL.txt`), dieselbe Datei für Oberfläche und Karten. Kontraste prüft `ContrastTest`.
 
 **Zurücknehmen:** Die Schnittstelle kann das nicht. Darum wartet die letzte Antwort im `Journal` auf dem Speicher, bis die nächste Antwort aufgedeckt oder die App verlassen wird. Die Karte, die solange zu sehen ist, ist die zweite aus Ankis Reihe.
 
 ## Prüfen
 - Vor jedem Commit: `./gradlew testDebugUnitTest lintDebug assembleDebug` (Android SDK nötig, in der Cloud lässt es sich installieren).
+- Bilder aller Seiten ohne Handy: `./gradlew testDebugUnitTest --tests '*ScreenPictures*' -Pbilder=<Ordner>`. Die Karte selbst bleibt dabei leer. Ansehen: hell, dunkel, 360 × 640, 412 × 892, 200 % Schrift.
+- Aufs Handy kommt `assembleRelease`, der Testbau ist spürbar langsamer.
 - `.github/workflows/lernen.yml` prüft jeden Push am emulierten Handy gegen das echte AnkiDroid: gleiche Antworten wie Ankis Bibliothek (`tools/vergleich.py`), Fehlerfälle, Bilder, Abbruch, Dunkel, große Schrift. Die Bilder stehen als base64 zwischen `===SHOT` und `===END` im Protokoll.
 - Neue Fassung von AnkiDroid: dort die Nummer hochsetzen und `anki==` in `testsammlung.py`, `vergleich.py` und im Ablauf anpassen.
 

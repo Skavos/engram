@@ -50,10 +50,7 @@ class MainActivity : ComponentActivity() {
         }
 
         /** Only AnkiDroid may talk to AnkiWeb. This opens it, and it syncs at once. */
-        override fun sync() {
-            if (model.screen.value.study != null) model.close()
-            go(Intent("com.ichi2.anki.DO_SYNC").setPackage(AnkiDroid.PACKAGE))
-        }
+        override fun sync() = model.handOver { go(Intent("com.ichi2.anki.DO_SYNC").setPackage(AnkiDroid.PACKAGE)) }
 
         override fun retry() { model.refresh() }
         override fun front(subject: Subject) = model.bringForward(subject)

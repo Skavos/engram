@@ -43,12 +43,21 @@ android {
 }
 
 // Pictures of all pages without a phone: ./gradlew testDebugUnitTest -Pbilder=<folder> --tests '*ScreenPictures*'
-android.testOptions.unitTests {
-    isIncludeAndroidResources = true
-    all { test ->
-        providers.gradleProperty("bilder").orNull?.let { test.systemProperty("bilder", it) }
-        test.systemProperty("robolectric.offline", providers.gradleProperty("robolectricOrdner").isPresent)
-        providers.gradleProperty("robolectricOrdner").orNull?.let { test.systemProperty("robolectric.dependency.dir", it) }
+val pictures = providers.gradleProperty("bilder").orNull
+if (pictures != null) android {
+    sourceSets.getByName("test") {
+        kotlin.directories += "src/bilder/kotlin"
+        resources.directories += "src/bilder/resources"
+    }
+    testOptions.unitTests {
+        isIncludeAndroidResources = true
+        all { test ->
+            test.systemProperty("bilder", pictures)
+            providers.gradleProperty("robolectricOrdner").orNull?.let {
+                test.systemProperty("robolectric.offline", true)
+                test.systemProperty("robolectric.dependency.dir", it)
+            }
+        }
     }
 }
 
@@ -63,7 +72,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
 
     testImplementation(libs.junit)
-    testImplementation(libs.robolectric)
+    if (pictures != null) testImplementation(libs.robolectric)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.ext.junit)
 }

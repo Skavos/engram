@@ -41,7 +41,7 @@ jobs:
           cc -shared -fPIC -O2 -o /tmp/uhr.so tools/uhr.c -ldl
           curl -sSfL -o /tmp/ankidroid.apk https://github.com/ankidroid/Anki-Android/releases/download/v2.25.3/AnkiDroid-2.25.3-full-universal.apk
           echo "cccf84acc2187eb710614538b80d12d8692f5411dc1b8bfaf0ac08005a84f665  /tmp/ankidroid.apk" | sha256sum -c
-          sudo apt-get install -y --no-install-recommends imagemagick >/dev/null
+          sudo apt-get install -y --no-install-recommends imagemagick ffmpeg >/dev/null
       - name: KVM einschalten
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

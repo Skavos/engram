@@ -97,15 +97,20 @@ class LernenModel(app: Application, private val saved: SavedStateHandle) : Andro
         _screen.update { it.copy(status = status, pictures = lernen.media.state) }
         if (status !is AnkiStatus.Ready) return@onDesk
         val running = session
+        val fresh = saved.get<Long>(LEFT)?.let { System.currentTimeMillis() - it < BREAK } ?: true
         if (running != null) {
             val before = running.card
             running.refresh()
-            publish(revealed = running.card == before && _screen.value.study?.revealed == true)
-            count()
+            // After a long break, or with new cards on the last page, the day starts over.
+            if (!fresh || before == null && running.card != null) end()
+            else {
+                publish(revealed = running.card == before && _screen.value.study?.revealed == true)
+                count()
+            }
         } else {
             StudySession(anki, lernen.journal, emptyList()).recover()
-            showToday()
-            saved.get<LongArray>(ORDER)?.let { begin(it.toList()) }
+            val order = saved.get<LongArray>(ORDER)?.toList()
+            if (order != null && fresh) begin(order) else showToday()
         }
         _screen.update { it.copy(silent = false) }
     }
@@ -197,6 +202,7 @@ class LernenModel(app: Application, private val saved: SavedStateHandle) : Andro
 
     /** Leaving the screen: the answer must be in AnkiDroid before Android may stop the process. */
     fun leave() = runBlocking {
+        saved[LEFT] = System.currentTimeMillis()
         withContext(desk) {
             val running = session ?: return@withContext
             runCatching { running.settle() }
@@ -204,7 +210,17 @@ class LernenModel(app: Application, private val saved: SavedStateHandle) : Andro
         }
     }
 
-    fun close() = onDesk {
+    fun close() = onDesk { end() }
+
+    /** AnkiDroid may only sync once it has the last answer. */
+    fun handOver(then: () -> Unit) {
+        viewModelScope.launch {
+            if (session != null) close().join()
+            then()
+        }
+    }
+
+    private fun end() {
         session?.settle()
         session = null
         saved.remove<LongArray>(ORDER)
@@ -319,6 +335,8 @@ class LernenModel(app: Application, private val saved: SavedStateHandle) : Andro
         const val ANSWERED = "antworten"
         const val MILLIS = "dauer"
         const val START = "anfang-"
+        const val LEFT = "verlassen"
+        const val BREAK = 3 * 60 * 60 * 1000L
         const val TOMORROW = "is:review prop:due<=1 -is:suspended"
         const val LATER = "is:learn prop:due<=0 -is:suspended -is:buried"
     }

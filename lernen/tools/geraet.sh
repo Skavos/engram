@@ -35,6 +35,16 @@ tap() {
   set -- $b; adb shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2)); sleep 1
 }
 
+# Filmt, was die Befehle auslösen, und legt die Bilder als Bogen ins Protokoll.
+film() {
+  local name=$1; shift
+  adb shell screenrecord --time-limit 6 --size 540x1200 /sdcard/film.mp4 & sleep 1.2
+  adb shell "$*"; wait $!; adb pull /sdcard/film.mp4 /tmp/film.mp4 >/dev/null
+  ffmpeg -v error -y -i /tmp/film.mp4 -vf "fps=25,mpdecimate=hi=400:lo=200:frac=0.02,scale=200:-1,tile=8x5" -frames:v 1 $OUT/$name.jpg
+  echo "===SHOT $name==="; base64 -w 120 $OUT/$name.jpg; echo "===END==="
+}
+mid() { set -- $(place "$1"); [ $# -ge 4 ] && echo $((($1 + $3) / 2)) $((($2 + $4) / 2)); }
+
 adb install -g /tmp/ankidroid.apk; adb shell appops set $ANKI MANAGE_EXTERNAL_STORAGE allow
 adb install app/build/outputs/apk/debug/app-debug.apk; adb install app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 
@@ -62,13 +72,19 @@ tap "Einstellungen"; shot 05-einstellungen; tap "Bilder und Töne"
 tap "(Use this folder|Diesen Ordner)"; tap "(Allow|Zulassen)\""; sleep 2
 
 echo "### Ein Fach nach vorn ziehen und alle Kartenarten lernen"
-tap "Medien"; shot 06-medien-vorn; tap "Starten"
+film 06-film-vorn "input tap $(mid Medien)"; shot 07-medien-vorn
+S=$(mid Starten); film 08-film-start "input tap $S"
 for i in 1 2 3 4 5 6; do
   shot "1$i-frage" 1.5; tap "Antwort zeigen" || break; shot "1$i-antwort"; tap "Gut" || break
 done
 shot 20-naechste; tap "Letzte Antwort zurücknehmen"; shot 21-zurueck
 tap "Gut"; tap "Mehr zu dieser Karte"; shot 22-mehr; tap "Karte bearbeiten"; shot 23-bearbeiten 2
 adb shell input keyevent BACK; sleep 1; adb shell input keyevent BACK; sleep 1
+
+echo "### Bewegung beim Antworten und Zurücknehmen"
+adb shell am start -W -n $APP/.MainActivity >/dev/null; sleep 2; [ -n "$(place "Starten")" ] && tap "Starten"; sleep 1
+set -- $(mid "Antwort zeigen")
+film 27-film-antwort "input tap $1 $2; sleep 1; input tap $(($1 + 200)) $2; sleep 1.5; input tap 110 $2"
 
 echo "### Abbruch mitten im Lernen"
 adb shell am start -W -n $APP/.MainActivity >/dev/null; sleep 2; place "Starten" | grep -q . && tap "Starten"

@@ -26,12 +26,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -128,21 +129,22 @@ fun SettingsSheet(pictures: Pictures, onGone: () -> Unit, onPictures: () -> Unit
 @Composable
 fun EditSheet(fields: List<Field>, onKeep: (List<String>) -> Unit, onSave: (List<String>) -> Unit) {
     val c = LocalTones.current
-    val texts = remember(fields) { mutableStateListOf(*fields.map { it.value }.toTypedArray()) }
+    val texts = fields.mapIndexed { i, field -> key(i) { rememberTextFieldState(field.value) } }
+    fun typed() = texts.map { it.text.toString() }
     var saved by remember { mutableStateOf(false) }
-    Sheet({ if (!saved) onKeep(texts.toList()) }) { leave ->
+    Sheet({ if (!saved) onKeep(typed()) }) { leave ->
         Words("Karte bearbeiten", Type.heading, modifier = Modifier.padding(4.dp, 0.dp, 4.dp, 6.dp))
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
             fields.forEachIndexed { i, field ->
                 Words(field.name, Type.small, c.quiet, Modifier.padding(6.dp, 10.dp, 6.dp, 6.dp))
                 BasicTextField(
-                    texts[i], { texts[i] = it },
+                    texts[i],
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(if (c.night) c.fill else c.sheet).heightIn(min = 54.dp)
                         .padding(16.dp, 14.dp).semantics { contentDescription = field.name },
                     textStyle = Type.body.copy(color = c.ink), cursorBrush = SolidColor(c.ink),
                 )
             }
         }
-        MainKey("Sichern", Modifier.fillMaxWidth().padding(top = 16.dp)) { saved = true; leave { onSave(texts.toList()) } }
+        MainKey("Sichern", Modifier.fillMaxWidth().padding(top = 16.dp)) { saved = true; leave { onSave(typed()) } }
     }
 }
