@@ -2,6 +2,7 @@ package io.github.skavos.lernen.study
 
 import io.github.skavos.lernen.anki.Anki
 import io.github.skavos.lernen.anki.CardContent
+import io.github.skavos.lernen.anki.CardRef
 import io.github.skavos.lernen.anki.CardState
 import io.github.skavos.lernen.anki.QueuedCard
 import io.github.skavos.lernen.anki.Rating
@@ -51,8 +52,9 @@ class StudySession(private val anki: Anki, private val journal: Journal, val dec
         return receipt
     }
 
-    fun answer(rating: Rating, millis: Long): Receipt? {
-        val current = card ?: return null
+    /** [seen] is the card the user looked at. Should it have changed meanwhile, nothing is answered. */
+    fun answer(seen: CardRef, rating: Rating, millis: Long): Receipt? {
+        val current = card?.takeIf { it.ref == seen } ?: return null
         val earlier = settle()
         if (earlier == Receipt.REFUSED) return earlier
         if (card?.ref != current.ref) return earlier

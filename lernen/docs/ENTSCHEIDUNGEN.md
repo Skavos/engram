@@ -1,0 +1,59 @@
+# Entscheidungen
+
+Stand: 2. Januar 2027, geprüft mit AnkiDroid 2.25.3 (Anki-Kern 26.05).
+
+## 1. Welcher Weg
+Gesucht: Anki bleibt zuständig für Planung, Daten und Abgleich, nur die Bedienung wird schöner.
+
+| Weg | Verlass | Pflege | Bedienung | Aufwand | Urteil |
+|---|---|---|---|---|---|
+| **Eigene native App über AnkiDroids Schnittstelle** | hoch, Ankis Kern rechnet | gering, eine kleine Anbindung | frei gestaltbar | mittel | **empfohlen** |
+| Weboberfläche in einer nativen Hülle | gleich hoch | zwei Welten | Übergänge und Gesten schwerer | mittel | nur die Karte selbst ist eine Webseite, das muss sie sein |
+| AnkiDroid umbauen | hoch | sehr hoch, jede neue Fassung nachziehen | frei | hoch | nein, dazu die Frage nach AnkiWeb |
+| Eigene App mit Ankis Kern | hoch | hoch | frei | hoch | nein, kein Abgleich mit AnkiWeb |
+| Recall weiterführen | eigene Planung, daran hat das Vertrauen gefehlt | hoch | gut | mittel | nein |
+| Recall als Webseite an AnkiDroid anbinden | geht nicht | | | | Webseiten erreichen die Schnittstelle nicht |
+| Nur AnkiDroid mit eigenem Kartenaussehen | am höchsten | fast keine | Stapelliste und Abläufe bleiben | sehr gering | ehrliche kleine Lösung, falls sich die App im Alltag nicht lohnt |
+
+**AnkiWeb:** Nach den Bedingungen, soweit über Suchergebnisse lesbar (die Seite selbst war nicht erreichbar), dürfen nur Anki, AnkiMobile, AnkiDroid und AnkiUniversal abgleichen. Darum gleicht weiter AnkiDroid ab.
+
+**Abbruchpunkt:** Greift der Nutzer nach zwei Wochen mit der fertigen App von selbst wieder zu AnkiDroid, wird nicht weitergebaut.
+
+## 2. Was AnkiDroid kann und was nicht
+Nachgelesen im Quelltext (`CardContentProvider.kt`) und ausprobiert.
+- **Geht:** Stapel mit Zahlen, nächste Karten in Ankis Reihenfolge, Vorder- und Rückseite, Antwort mit Dauer, bis morgen zurückstellen, aussetzen, Felder und Markierungen ändern, Suchen mit Ankis Suchsprache.
+- **Falle 1:** Verwirft Ankis Kern eine Antwort, meldet die Schnittstelle trotzdem Erfolg. Gegenmittel: nachlesen, ob die Karte genau eine Wiederholung mehr hat (`AnswerDesk`), sonst Reihe neu bilden und einmal wiederholen.
+- **Falle 2:** Angenommen wird nur die vorderste Karte. Deshalb hält `StudySession` die gezeigte Karte mit Ankis Reihe in Schritt.
+- **Falle 3:** Eine Abfrage mit `deckID` wechselt heimlich den Stapel hin und zurück. Darum einmal wählen, dann ohne Nummer fragen.
+- **Kein Zurücknehmen:** siehe `AGENTS.md`. Ist die nächste Antwort offen, ist die vorige endgültig.
+- **Schnelles Tippen:** Ändert sich die Karte, während man tippt, gilt die Antwort nicht. Sie gehört immer zu genau der Karte, die zu sehen war.
+- **Kein Aussetzen rückgängig:** Auch das muss deshalb bis zur nächsten Antwort warten.
+- **Bilder und Töne** gibt die Schnittstelle nicht heraus. AnkiDroid von F-Droid oder GitHub legt sie in den Ordner `AnkiDroid`, den man einmal zum Lesen freigeben kann. Die Fassung aus dem Play Store hält sie verschlossen. Ein Vorschlag zum Mitliefern liegt bei AnkiDroid (Pull Request 23928), noch ohne Prüfung.
+- **Abgleich** kann die App nicht selbst starten, nur AnkiDroid dafür öffnen.
+- **Wissensstand:** Wie viele Karten man gerade weiß, ergibt sich aus Suchen nach `prop:r`. Im Test 10,5 statt 10,74 von 12 Karten. Nur die Nummern abfragen, sonst baut AnkiDroid jede Karte auf und es dauert.
+
+## 3. Was geprüft ist
+- Ankis Kern am Rechner: Die zweite Karte der Reihe war in 1637 von 1637 Fällen die nächste.
+- Echtes AnkiDroid auf emuliertem Handy, erfundene Sammlung: 57 Antworten über drei Stapel mit Neuem, Wiederholungen, Lernschritten, Vergessenem, Tagesgrenzen und Geschwistern, dazu zurückgenommene Antworten. Reihenfolge, Lernstand aller 39 Karten und Verlauf sind gleich wie in Ankis Bibliothek. Nur die Antwortzeit ist bis 0,1 Sekunden länger, weil AnkiDroid seine Rechenzeit mitzählt.
+- Verschluckte Antwort wird bemerkt und nachgeholt, nach einem Abbruch geht keine verloren, keine zählt doppelt.
+- 300 zufällige Abläufe mit Zurücknehmen und Neustart (ohne Gerät).
+- Kartenseite in Chromium: Bild, Ton, verdecktes Bild, Eintippen, eigene Vorlage mit Skript, Formeln, Lückentext, hell und dunkel.
+- **Nicht geprüft:** das echte Handy, eine große echte Sammlung, Abgleich mit AnkiWeb, kommende Fassungen von AnkiDroid.
+
+## 4. Bedienung
+- **Zurücknehmen neben „Antwort zeigen“:** dort liegt der Daumen, wenn man den Fehler merkt, und genau so lange geht es auch.
+- **Jede Antwort bewegt die Karte gleich.** Sonst belohnt die App „Gut“ statt ehrlicher Antworten.
+- **Beim Lernen nur eine Linie**, keine Zahlen, keine Abstände auf den Knöpfen (in Recall so gewünscht).
+- **Wissen als Feld aus Punkten:** ein Punkt je Karte, blass heißt fast vergessen. Zeigt echte Werte aus FSRS, keine Serien, keine Punktejagd.
+- **Klausur:** höchstens ein Satz, wie viel bis dahin ohne Lernen übrig bliebe. Ändert nichts an der Planung.
+- Karten im Standardaussehen von Anki sollen die Schrift der App bekommen, eigene Vorlagen bleiben, wie sie sind.
+
+## 5. Entwürfe (`entwurf/index.html`)
+- **Liste** (wie Erinnerungen): eine Zahl, ein Knopf, Fächer als Zeilen. Am besten bei vielen Stapeln.
+- **Seite** (wie Bücher): Fächer als Bücher, Karten als Seiten in Leseschrift.
+- **Stapel** (wie Wallet): Fächer als farbige Karten, die nächste Frage liegt schon oben. **Empfohlen:** ein Tipp bis zur ersten Karte, passt zur Sache und zum Karteikasten, den der Nutzer in Recall mochte. Wird ab etwa acht Fächern eng.
+
+## 6. Offen
+- Welcher Entwurf, zwei oder vier Antworten
+- Woher AnkiDroid installiert ist (entscheidet über Bilder und Töne)
+- Name, eigenes Repository

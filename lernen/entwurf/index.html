@@ -37,7 +37,7 @@ h1,h2,h3,p{margin:0}
 
 /* Die App. Farben hängen nur am Entwurf und an hell oder dunkel. */
 .app{--ground:#f2f2f7;--sheet:#fff;--ink:#000;--quiet:#5d5d63;--line:#c9c9ce;--fill:#e6e6eb;--act:#0060df;--onact:#fff;--r:22px;background:var(--ground);color:var(--ink);font:400 17px/1.35 Inter,system-ui,sans-serif;letter-spacing:-.012em;font-variant-numeric:tabular-nums;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none}
-.app.dark{--ground:#000;--sheet:#1c1c1e;--ink:#fff;--quiet:#a5a5ac;--line:#3a3a3e;--fill:#2c2c2f;--act:#2f86ff;--onact:#fff;color-scheme:dark}
+.app.dark{--ground:#000;--sheet:#1c1c1e;--ink:#fff;--quiet:#a5a5ac;--line:#3a3a3e;--fill:#2c2c2f;--act:#1464e0;--onact:#fff;color-scheme:dark}.app.liste.dark .card mark{color:#6aa9ff}
 .app.seite{--ground:#fff;--sheet:#fff;--act:#000;--fill:#f0f0f2}
 .app.seite.dark{--ground:#000;--sheet:#000;--act:#fff;--onact:#000;--fill:#242427}
 .app.stapel{--ground:#ededf1}.app.stapel.dark{--ground:#000}
@@ -198,7 +198,7 @@ const HOME={
   <p class="head">Fächer</p><div class="group">${SUBJ.map(s=>`<button class="row" data-start="${s.id}">${sign(s)}<b>${s.name}</b><span class="q">${left(s)||'fertig'}</span></button>`).join('')}</div>`},
  seite(){const f=due()[0];return `<div class="bar"><span class="q s">Samstag, 2. Januar</span><button class="ico press" data-a="setup" aria-label="Einstellungen">${svg('gear')}</button></div>
   ${f?`<button class="cover l press" data-start="${f.id}" style="--c:${f.c};display:flex">${f.name}<u>${f.sign}</u></button><h1 class="center" style="font-size:25px">${cards(left(f))}, ${mins(left(f))}</h1><button class="main press" style="margin:16px auto 0;max-width:196px" data-start="${f.id}">Weiter</button>`:`<h1 style="margin-top:90px">Für heute ausgelesen.</h1><p class="q" style="margin-top:10px">Morgen sind es etwa 22 Karten.</p>`}
-  <div class="shelf" style="margin-top:30px">${SUBJ.filter(s=>s!=f).slice(0,3).map(s=>`<button class="press" data-start="${s.id}"><span class="cover m" style="--c:${s.c}${left(s)?'':';opacity:.45'}">${s.name}<u>${s.sign}</u></span><span class="q s" style="display:block;margin-top:6px">${left(s)?cards(left(s)):'fertig'}</span></button>`).join('')}</div>`},
+  <div class="shelf" style="margin-top:30px">${SUBJ.filter(s=>s!=f).slice(0,3).map(s=>`<button class="press" data-start="${s.id}"><span class="cover m" style="${left(s)?`--c:${s.c}`:'--c:var(--fill);color:var(--quiet)'}">${s.name}<u>${s.sign}</u></span><span class="q s" style="display:block;margin-top:6px">${left(s)?cards(left(s)):'fertig'}</span></button>`).join('')}</div>`},
  stapel(){const d=due(),open=d.find(s=>s.id==S.open)||d[0],n=sum();
   return `<div class="bar" style="margin-bottom:14px"><div><h1>${n?cards(n):'Fertig für heute'}</h1><p class="q">${n?mins(n):'Morgen sind es etwa 22 Karten.'}</p></div><button class="ico press" data-a="setup" aria-label="Einstellungen">${svg('gear')}</button></div>
   ${[...d.filter(s=>s!=open),...(open?[open]:[]),...SUBJ.filter(s=>!left(s))].map(s=>s==open?

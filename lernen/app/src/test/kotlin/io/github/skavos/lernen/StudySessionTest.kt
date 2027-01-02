@@ -16,6 +16,9 @@ import kotlin.random.Random
 class StudySessionTest {
     private val journal = MemoryJournal()
 
+    /** Answers the card that is shown, as the screen does. */
+    private fun StudySession.answer(rating: Rating, millis: Long) = card?.let { answer(it.ref, rating, millis) }
+
     private fun session(anki: FakeAnki) = StudySession(anki, journal, DECK).apply { start() }
 
     @Test
@@ -112,6 +115,18 @@ class StudySessionTest {
         anki.answeredElsewhere(ref, Rating.AGAIN)
         assertEquals(Receipt.ALREADY_ANSWERED, s.settle())
         assertEquals(listOf(Rating.AGAIN), anki.answers.map { it.second })
+    }
+
+    @Test
+    fun `a tap meant for a card that is gone answers nothing`() {
+        val anki = FakeAnki(3)
+        val s = session(anki)
+        val seen = s.card!!.ref
+        anki.answeredElsewhere(seen, Rating.GOOD)
+        s.refresh()
+        assertNull(s.answer(seen, Rating.AGAIN, 100))
+        assertNull(journal.open)
+        assertEquals(101L, s.card?.ref?.noteId)
     }
 
     @Test

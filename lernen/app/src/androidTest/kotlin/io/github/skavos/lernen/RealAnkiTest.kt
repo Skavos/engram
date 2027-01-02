@@ -56,7 +56,7 @@ class RealAnkiTest {
                 val millis = 1000L + random.nextInt(20_000)
                 if (random.nextInt(5) == 0 && undone < 6) {
                     // A slip: wrong answer, taken back, then the right one.
-                    session.answer(Rating.EASY, 500)
+                    session.answer(card.ref, Rating.EASY, 500)
                     if (session.canUndo) {
                         assertTrue(session.undo())
                         assertEquals(card.ref, session.card?.ref)
@@ -66,7 +66,7 @@ class RealAnkiTest {
                         return@repeat
                     }
                 }
-                val receipt = session.answer(rating, millis)
+                val receipt = session.answer(card.ref, rating, millis)
                 assertTrue("$receipt", receipt == null || receipt == Receipt.SAVED)
                 val late = session.settle()
                 assertTrue("$late", late == null || late == Receipt.SAVED)
@@ -101,7 +101,7 @@ class RealAnkiTest {
         val deck = decks.getValue("Medien").id
         val first = StudySession(anki, journal, deck).apply { start() }
         val card = first.card!!
-        first.answer(Rating.GOOD, 1234)
+        first.answer(card.ref, Rating.GOOD, 1234)
         assertEquals("still waiting", card.state.reps, anki.state(card.ref).reps)
         // A new session object stands for a restarted app: only the journal survives.
         val second = StudySession(anki, StoredJournal(context), deck)

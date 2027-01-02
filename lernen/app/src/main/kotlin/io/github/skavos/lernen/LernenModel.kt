@@ -79,11 +79,13 @@ class LernenModel(app: Application, private val saved: SavedStateHandle) : Andro
     }
 
     fun answer(rating: Rating) {
+        val seen = _screen.value.study?.card?.ref ?: return
         val millis = SystemClock.elapsedRealtime() - shownAt
         onDesk {
             val running = session ?: return@onDesk
-            val receipt = running.answer(rating, millis)
-            publish(answered = if (receipt == Receipt.REFUSED) 0 else 1, problem = receipt.takeIf { it == Receipt.REFUSED })
+            val counted = running.card?.ref == seen
+            val receipt = running.answer(seen, rating, millis)
+            publish(answered = if (counted && receipt != Receipt.REFUSED) 1 else 0, problem = receipt.takeIf { it == Receipt.REFUSED })
         }
     }
 
