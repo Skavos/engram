@@ -10,7 +10,10 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import io.github.skavos.lernen.R
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.ByteArrayInputStream
+import kotlin.coroutines.resume
 
 /**
  * The one page all cards are shown on. Card templates may run scripts, so the page is shut in: the
@@ -63,6 +66,19 @@ class CardView(
 
     fun show(script: String) {
         if (ready) evaluateJavascript(script, null) else waiting = script
+    }
+
+    /** Returns once the page has really been drawn with what [show] put on it. */
+    suspend fun drawn() {
+        if (ready) withTimeoutOrNull(300) {
+            suspendCancellableCoroutine { go ->
+                evaluateJavascript("0") {
+                    postVisualStateCallback(0, object : VisualStateCallback() {
+                        override fun onComplete(id: Long) { if (go.isActive) go.resume(Unit) }
+                    })
+                }
+            }
+        }
     }
 
     @SuppressLint("ResourceType") // The font is used twice, as a font and as a plain file.

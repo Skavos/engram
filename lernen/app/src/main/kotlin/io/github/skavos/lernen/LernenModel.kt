@@ -28,7 +28,7 @@ import kotlinx.coroutines.withContext
 
 /** A deck of the top level. [tone] picks its colour and never changes. */
 @Immutable
-data class Subject(val id: Long, val name: String, val left: Int, val tone: Int)
+data class Subject(val id: Long, val name: String, val left: Int, val tone: Int, val effort: Int = left)
 
 /** What the start page shows. [open] is in the order in which it will be studied. */
 @Immutable
@@ -44,7 +44,7 @@ data class Today(
     val left get() = open.sumOf { it.left }
 }
 
-/** One subject's share of the progress line. */
+/** One subject's share of the progress line, in answers that are still needed. */
 @Immutable
 data class Share(val tone: Int, val start: Int, val left: Int)
 
@@ -123,7 +123,7 @@ class LernenModel(app: Application, private val saved: SavedStateHandle) : Andro
             open = open,
             done = subjects.filter { it.left == 0 },
             preview = open.firstOrNull()?.let { first -> anki.peek(first.id) }?.let { CardText.preview(anki.content(it.ref).question) },
-            minutes = lernen.pace.minutes(open.sumOf { it.left }),
+            minutes = lernen.pace.minutes(open.sumOf { it.effort }),
         )
         _screen.update { it.copy(today = today) }
         if (open.isEmpty()) _screen.update { it.copy(today = today.copy(tomorrow = anki.find(TOMORROW).size, later = anki.find(LATER).size)) }
@@ -132,7 +132,7 @@ class LernenModel(app: Application, private val saved: SavedStateHandle) : Andro
     /** An empty deck, such as Anki's own "Default", is not a finished subject. */
     private fun holdsCards(deck: Deck) = inUse.getOrPut(deck.id) { anki.find(Knowledge.deckSearch(deck.name)).isNotEmpty() }
 
-    private fun subject(deck: Deck) = Subject(deck.id, deck.name, deck.total, lernen.toneOf(deck.id))
+    private fun subject(deck: Deck) = Subject(deck.id, deck.name, deck.total, lernen.toneOf(deck.id), deck.effort)
 
     /** Puts a subject in front. It will be studied first. */
     fun bringForward(subject: Subject) {
@@ -155,7 +155,7 @@ class LernenModel(app: Application, private val saved: SavedStateHandle) : Andro
         shownAt = SystemClock.elapsedRealtime()
         val study = Study(
             subjects = subjects.associateBy { it.id },
-            shares = subjects.map { s -> Share(s.tone, (saved.get<Int>("$START${s.id}") ?: 0).coerceAtLeast(s.left), s.left) },
+            shares = subjects.map { s -> Share(s.tone, (saved.get<Int>("$START${s.id}") ?: 0).coerceAtLeast(s.effort), s.effort) },
             card = running.card,
             answered = saved[ANSWERED] ?: 0,
             millis = saved[MILLIS] ?: 0,
@@ -290,17 +290,17 @@ class LernenModel(app: Application, private val saved: SavedStateHandle) : Andro
         _screen.value.study?.let { saved[ANSWERED] = it.answered; saved[MILLIS] = it.millis }
     }
 
-    /** Moves the progress line. Says how many cards were finished since the last time. */
+    /** Moves the progress line. Says by how many answers the day became shorter. */
     private fun count(): Int {
         val running = session ?: return 0
-        val left = anki.decks().associate { it.id to it.total }
+        val left = anki.decks().associate { it.id to it.effort }
         val before = _screen.value.study?.shares.orEmpty()
         _screen.update { s ->
             val study = s.study ?: return@update s
             s.copy(
                 study = study.copy(
                     shares = study.subjects.keys.zip(study.shares) { id, share ->
-                        val now = ((left[id] ?: 0) - if (running.finishing == id) 1 else 0).coerceAtLeast(0)
+                        val now = ((left[id] ?: 0) - running.saved(id)).coerceAtLeast(0)
                         share.copy(start = share.start.coerceAtLeast(now), left = now)
                     },
                 ),

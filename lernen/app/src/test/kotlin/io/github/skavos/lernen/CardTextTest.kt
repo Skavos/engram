@@ -36,9 +36,11 @@ class CardTextTest {
     fun `the preview is what one would read aloud`() {
         assertEquals("Was ist das? Eine Übung & mehr", CardText.preview("<style>.x{}</style><div>Was ist&nbsp;das?</div>Eine <b>&Uuml;bung</b> &amp; mehr[sound:a.mp3]"))
         assertEquals("Das Auge sendet an die [...].", CardText.preview("Das Auge sendet an die <span class=\"cloze\">[...]</span>."))
-        assertNull(CardText.preview("""Was ist \(x^2\)?"""))
+        assertEquals("Was ist [Formel]?", CardText.preview("""Was ist \(x^2\)?"""))
+        assertEquals("Was heißt n > 0 für a+b?", CardText.preview("""Was heißt \(n &gt; 0\) für \(a+b\)?"""))
+        assertNull(CardText.preview("""\[\int_0^1 x\,dx\]"""))
         assertNull(CardText.preview("""<img src="a.png">"""))
-        assertNull(CardText.preview("""<div id="image-occlusion-container">Bild</div>"""))
+        assertNull(CardText.preview("""<div id="image-occlusion-container"><img src="a.png"></div><script>draw()</script>"""))
     }
 
     @Test

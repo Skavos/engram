@@ -42,8 +42,9 @@ Nachgelesen im Quelltext (`CardContentProvider.kt`) und ausprobiert.
 - **Nicht geprüft:** das echte Handy, eine große echte Sammlung, Abgleich mit AnkiWeb, kommende Fassungen von AnkiDroid.
 
 ## 4. Bedienung
-Vom Nutzer entschieden: **Stapel**, **zwei Antworten**, und **ein einziges Starten für alles** („man muss sich nicht entscheiden, welches Fach man nimmt“).
-- **Ein Starten:** Die Fächer kommen nacheinander, in der Reihenfolge von AnkiDroid. Wer ein Fach zuerst will, zieht es mit einem Tipp nach vorn. Innerhalb eines Fachs entscheidet allein AnkiDroid. Fächer sind nur die obersten Stapel, Unterstapel gehören dazu.
+Vom Nutzer entschieden: **Stapel**, **zwei Antworten**, und **ein einziger Knopf für alles** („man muss sich nicht entscheiden, welches Fach man nimmt“).
+- **Auf dem Knopf steht „24 Karten lernen“**, nicht „Starten“: Dem Nutzer kam „Starten“ nicht durchsichtig genug vor. Apple verlangt höchstens ein bis zwei hervorgehobene Knöpfe je Seite und dass jeder klar sagt, was er tut ([Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons)), und will, dass man Abläufe leicht verlassen kann ([Design principles](https://developer.apple.com/design/human-interface-guidelines/design-principles)). RemNote macht es genauso: ein Knopf „Practice X Cards“ über alle Themen ([Hilfe](https://help.remnote.com/en/articles/7925835-the-flashcard-home), nur als Suchauszug gelesen). Duolingo ging weiter und nahm die Wahl ganz weg, dafür gab es Kritik. Darum bleiben die Fächer sichtbar und lassen sich nach vorn ziehen.
+- **Ein Ablauf:** Die Fächer kommen nacheinander, in der Reihenfolge von AnkiDroid. Wer ein Fach zuerst will, zieht es mit einem Tipp nach vorn. Innerhalb eines Fachs entscheidet allein AnkiDroid. Fächer sind nur die obersten Stapel, Unterstapel gehören dazu.
 - **Nur Nochmal und Gut**, kein Schalter für vier Antworten. Mit FSRS reichen zwei, Anki rechnet damit genauso.
 - **Übergang zwischen zwei Fächern:** Beendet die letzte Antwort den Tag der Karte sicher (`endsDayOf`), liegt schon das nächste Fach da und die Antwort bleibt zurücknehmbar. Sonst geht sie sofort an AnkiDroid, denn nur das weiß, ob die Karte noch einmal kommt.
 - **Zurücknehmen neben „Antwort zeigen“:** dort liegt der Daumen, wenn man den Fehler merkt, und genau so lange geht es auch. Nach der letzten Karte liegt es an derselben Stelle.

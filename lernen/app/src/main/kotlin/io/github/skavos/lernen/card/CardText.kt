@@ -11,13 +11,16 @@ object CardText {
         "auml" to "ä", "ouml" to "ö", "uuml" to "ü", "Auml" to "Ä", "Ouml" to "Ö", "Uuml" to "Ü", "szlig" to "ß",
     )
 
-    /** One line for the front of the stack. Null where words alone would be wrong: formulas, pictures. */
+    private val formula = Regex("""(?s)\\\((.+?)\\\)|\\\[(.+?)\\]""")
+    private val simple = Regex("""[\w\s+=<>,.()'|;&-]+""")
+
+    /** The question in plain words for the front of the stack. Null if there is nothing to read. */
     fun preview(html: String): String? {
-        if ("\\(" in html || "\\[" in html || "<anki-mathjax" in html || "image-occlusion" in html) return null
-        val text = html.replace(hidden, " ").replace(breaks, " ").replace(tags, "")
+        val text = html.replace(formula) { m -> m.value.drop(2).dropLast(2).takeIf { simple.matches(it) && '_' !in it } ?: "[Formel]" }
+            .replace(hidden, " ").replace(breaks, " ").replace(tags, "")
             .replace(entity) { decode(it.groupValues[1]) ?: it.value }
             .replace(Regex("""[\s\u00a0]+"""), " ").trim()
-        return text.takeIf { it.any(Char::isLetterOrDigit) }
+        return text.takeIf { it.replace("[Formel]", "").any(Char::isLetterOrDigit) }
     }
 
     private fun decode(name: String) = when {

@@ -177,6 +177,24 @@ class StudySessionTest {
     }
 
     @Test
+    fun `the progress line moves with the answer, not when Anki has it`() {
+        fun saved(reviews: Boolean, act: Act) = session(FakeAnki(2, reviews = reviews)).let { s ->
+            assertEquals(0, s.saved(1))
+            s.answer(act, 100)
+            val now = s.saved(1)
+            s.undo()
+            assertEquals(0, s.saved(1))
+            now
+        }
+        // A new card needs two answers, so the first one is half of it, whichever it is.
+        assertEquals(1, saved(reviews = false, Act.GOOD))
+        assertEquals(1, saved(reviews = false, Act.AGAIN))
+        assertEquals(2, saved(reviews = false, Act.TOMORROW))
+        assertEquals(1, saved(reviews = true, Act.GOOD))
+        assertEquals(0, saved(reviews = true, Act.AGAIN))
+    }
+
+    @Test
     fun `a failed last card of a deck comes back before the next deck`() {
         val s = session(FakeAnki(1, 1, reviews = true))
         s.answer(Act.AGAIN, 100)

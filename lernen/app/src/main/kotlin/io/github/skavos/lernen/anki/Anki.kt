@@ -10,6 +10,9 @@ data class Deck(
     val filtered: Boolean = false,
 ) {
     val total get() = new + learning + review
+
+    /** Answers that are still needed. Anki counts a new card once, but it usually takes two. */
+    val effort get() = new * 2 + learning + review
     val parts get() = name.split("::")
     val isTop get() = parts.size == 1
 }
@@ -22,6 +25,8 @@ data class QueuedCard(val ref: CardRef, val nextTimes: List<String>)
 
 /** What is needed to prove that an answer arrived. */
 data class CardState(val reps: Int, val lapses: Int, val queue: Int, val interval: Int, val due: Long) {
+    val isNew get() = queue == 0
+
     /** In the learning steps of today: Anki keeps these in a queue of their own. */
     val inLearningSteps get() = queue == 1
     val isReview get() = queue == 2
@@ -51,6 +56,9 @@ enum class Act(val code: Int) {
 
     /** True only if this act is certain to end the card's day, whatever the deck's options say. */
     fun endsDayOf(state: CardState) = !isRating || (state.isReview && this != AGAIN)
+
+    /** By how much it shortens [Deck.effort], as far as that is certain before Anki has it. */
+    fun saves(state: CardState) = (if (state.isNew) 1 else 0) + (if (endsDayOf(state)) 1 else 0)
 }
 
 data class Field(val name: String, val value: String)

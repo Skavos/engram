@@ -55,19 +55,22 @@ fun TodayPage(today: Today, onFront: (Subject) -> Unit, onStart: (Rect?) -> Unit
         var front by remember { mutableStateOf<Rect?>(null) }
         Row(Modifier.fillMaxWidth().padding(4.dp, 10.dp, 0.dp, 14.dp), Arrangement.spacedBy(12.dp), Alignment.Top) {
             Column(Modifier.weight(1f)) {
-                Words(if (today.left > 0) cards(today.left) else "Für heute fertig", Type.title)
+                Words(if (today.left > 0) "Heute" else "Für heute fertig", Type.title)
                 subtitle(today)?.let { Words(it, color = c.quiet, modifier = Modifier.padding(top = 2.dp)) }
             }
             RoundKey(Sign.SETTINGS, "Einstellungen", onClick = onSettings)
         }
-        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))) {
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(24.dp))) {
             Stack(today, maxHeight, onFront, { onStart(front) }) { front = it }
         }
-        if (today.left > 0) MainKey("Starten", Modifier.fillMaxWidth().padding(top = 12.dp)) { onStart(front) }
+        // Says what begins and how much it is: the sum of all subjects above.
+        if (today.left > 0) MainKey("${cards(today.left)} lernen", Modifier.fillMaxWidth().padding(top = 12.dp)) { onStart(front) }
     }
 
 private fun subtitle(today: Today) = when {
-    today.left > 0 -> today.minutes?.let { "etwa ${minutes(it)}" }
+    today.left > 0 -> listOfNotNull(
+        today.open.size.takeIf { it > 1 }?.let { "$it Fächer" }, today.minutes?.let { "etwa ${minutes(it)}" },
+    ).joinToString(", ").ifEmpty { null }
     today.later == 1 -> "Eine Karte kommt nachher noch einmal."
     today.later > 1 -> "${today.later} Karten kommen nachher noch einmal."
     today.tomorrow > 0 -> "Morgen sind es etwa ${cards(today.tomorrow)}."

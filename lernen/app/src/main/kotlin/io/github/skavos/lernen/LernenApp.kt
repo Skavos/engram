@@ -29,7 +29,7 @@ class LernenApp : Application() {
 
     var pace: Pace
         get() = Pace(store.getLong("tempo-zeit", 0), store.getInt("tempo-karten", 0))
-        set(value) = value.faded().let { store.edit { putLong("tempo-zeit", it.millis).putInt("tempo-karten", it.cards) } }
+        set(value) = value.faded().let { store.edit { putLong("tempo-zeit", it.millis).putInt("tempo-karten", it.answers) } }
 
     /** One thread for everything that talks to AnkiDroid, so nothing can overtake an answer. */
     val desk = Executors.newSingleThreadExecutor().asCoroutineDispatcher()

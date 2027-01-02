@@ -47,8 +47,8 @@ class StudySession(private val anki: Anki, private val journal: Journal, private
 
     val canUndo get() = held != null
 
-    /** The waiting answer certainly ends the day of its card, although Anki still counts it. */
-    val finishing: Long? get() = held?.takeIf { journal.open?.act?.endsDayOf(it.state) == true }?.deck
+    /** What the waiting answer already took off a deck's effort, although Anki still counts it. */
+    fun saved(deck: Long) = held?.takeIf { it.deck == deck }?.let { journal.open?.act?.saves(it.state) } ?: 0
 
     /** Hands over what an earlier, killed process left behind, then loads the first card. */
     fun start(): Receipt? {

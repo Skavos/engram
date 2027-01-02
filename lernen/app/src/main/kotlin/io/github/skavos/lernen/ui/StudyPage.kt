@@ -85,16 +85,18 @@ class CardPages(context: Context, media: MediaFolder, onSound: (String) -> Unit,
             side = null
         }
 
-        fun put(card: ShownCard, revealed: Boolean, typed: String?, tones: Tones, tone: Int) {
+        /** False if exactly this lies there already. */
+        fun put(card: ShownCard, revealed: Boolean, typed: String?, tones: Tones, tone: Int): Boolean {
             this.card = card
             val now = listOf(card.ref, card.state.reps, card.content, pictures, tones.night, revealed)
-            if (now == side) return
+            if (now == side) return false
             val turned = side?.let { it.dropLast(1) == now.dropLast(1) } == true
             side = now
             val content = card.content
             val html = if (revealed) CardHtml.answer(content.answer, CardHtml.typedField(content.answer)?.let(content.fields::get), typed)
             else CardHtml.question(content.question)
             view.show(CardHtml.call(html, content.css, card.ref.ord, tones.night, revealed, tones.mark(tone), turned, if (pictures == Pictures.ASK) "Bilder freigeben" else "Bild in AnkiDroid ansehen"))
+            return true
         }
     }
 
@@ -150,16 +152,18 @@ fun StudyPage(
         }
         if (old.card == null || card.looksLike(old.card)) return@LaunchedEffect
         val fresh = pages.sheets[1 - pages.front]
-        fresh.put(card, study.revealed, study.typed, c, tone)
+        val changed = fresh.put(card, study.revealed, study.typed, c, tone)
         pages.front = 1 - pages.front
+        // Until the new page is drawn, the old one lies on top. Otherwise a wrong card would flash up.
+        pages.top = 1 - pages.front
+        if (changed) fresh.view.drawn()
         coroutineScope {
             if (study.back) {
-                pages.top = pages.front
                 fresh.rise.snapTo(1f)
                 if (fresh.away.value == 0f) fresh.away.snapTo(1f)
+                pages.top = pages.front
                 launch { fresh.away.animateTo(0f, tween(MOVE, easing = easeOut)) }
             } else {
-                pages.top = 1 - pages.front
                 fresh.away.snapTo(0f)
                 fresh.rise.snapTo(0f)
                 launch { fresh.rise.animateTo(1f, tween(MOVE, easing = easeOut)) }
@@ -195,7 +199,7 @@ fun StudyPage(
                     val away = sheet.away.value
                     val rise = sheet.rise.value
                     val start = from?.let { f -> place?.let { f.top - it.top } } ?: 60f
-                    translationY = -size.height * 1.14f * away + (1f - rise) * 7.dp.toPx() + (1f - arrive.value) * start
+                    translationY = -(size.height + (place?.top ?: 0f) + 48.dp.toPx()) * away + (1f - rise) * 7.dp.toPx() + (1f - arrive.value) * start
                     rotationZ = -1.5f * away
                     (.94f + .06f * rise).let { scaleX = it; scaleY = it }
                     transformOrigin = TransformOrigin(.5f, 1f)

@@ -5,7 +5,7 @@
 set -u
 case "$(adb shell getprop ro.kernel.qemu)$(adb shell getprop ro.boot.qemu)" in *1*) ;; *) echo "Kein Emulator, Abbruch."; exit 1;; esac
 
-APP=io.github.skavos.lernen; ANKI=com.ichi2.anki; OUT=/tmp/bilder; BAD=0
+APP=io.github.skavos.lernen; ANKI=com.ichi2.anki; OUT=/tmp/bilder; BAD=0; LERNEN="[0-9]+ Karten? lernen"
 mkdir -p $OUT
 bad() { echo "::error::$*"; BAD=1; }
 fresh() {
@@ -73,7 +73,7 @@ tap "(Use this folder|Diesen Ordner)"; tap "(Allow|Zulassen)\""; sleep 2
 
 echo "### Ein Fach nach vorn ziehen und alle Kartenarten lernen"
 film 06-film-vorn "input tap $(mid Medien)"; shot 07-medien-vorn
-S=$(mid Starten); film 08-film-start "input tap $S"
+S=$(mid "$LERNEN"); film 08-film-start "input tap $S"
 for i in 1 2 3 4 5 6; do
   shot "1$i-frage" 1.5; tap "Antwort zeigen" || break; shot "1$i-antwort"; tap "Gut" || break
 done
@@ -82,12 +82,13 @@ tap "Gut"; tap "Mehr zu dieser Karte"; shot 22-mehr; tap "Karte bearbeiten"; sho
 adb shell input keyevent BACK; sleep 1; adb shell input keyevent BACK; sleep 1
 
 echo "### Bewegung beim Antworten und Zurücknehmen"
-adb shell am start -W -n $APP/.MainActivity >/dev/null; sleep 2; [ -n "$(place "Starten")" ] && tap "Starten"; sleep 1
+adb shell am start -W -n $APP/.MainActivity >/dev/null; sleep 2; [ -n "$(place "$LERNEN")" ] && tap "$LERNEN"; sleep 1
 set -- $(mid "Antwort zeigen")
 film 27-film-antwort "input tap $1 $2; sleep 1; input tap $(($1 + 200)) $2; sleep 1.5; input tap 110 $2"
+tap "Gut"
 
 echo "### Abbruch mitten im Lernen"
-adb shell am start -W -n $APP/.MainActivity >/dev/null; sleep 2; place "Starten" | grep -q . && tap "Starten"
+adb shell am start -W -n $APP/.MainActivity >/dev/null; sleep 2; [ -n "$(place "$LERNEN")" ] && tap "$LERNEN"
 tap "Antwort zeigen"; tap "Gut"; adb shell input keyevent HOME; sleep 2; adb shell am kill $APP; sleep 1
 adb shell am start -W -n $APP/.MainActivity >/dev/null; shot 24-nach-abbruch 3
 
@@ -103,6 +104,13 @@ done
 [ -n "$(place "Für heute fertig")" ] || bad "Der Tag ist nicht fertig geworden"
 shot 30-fertig 2; adb shell cmd uimode night yes; shot 31-fertig-dunkel 3
 tap "Fertig\""; shot 32-heute-fertig 2; tap "Wissen"; shot 33-wissen-dunkel 3; adb shell cmd uimode night no; shot 34-wissen 3
+
+echo "### AnkiDroid wie aus dem Play Store: Bilder bleiben dort"
+adb shell pm clear $APP >/dev/null; adb shell pm grant $APP com.ichi2.anki.permission.READ_WRITE_DATABASE
+adb install -r -g -i com.android.vending /tmp/ankidroid.apk; fresh
+adb shell am start -W -n $APP/.MainActivity >/dev/null; sleep 2
+tap "Einstellungen"; shot 40-play-store; adb shell input keyevent BACK; sleep 1
+tap "Medien"; tap "$LERNEN"; shot 41-bild-fehlt 2; tap "Bild in AnkiDroid ansehen"; shot 42-in-ankidroid 5
 
 echo "### Abstürze"
 adb logcat -d -b crash > /tmp/abstuerze.txt

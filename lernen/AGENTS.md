@@ -23,7 +23,7 @@ Native Android-App (Kotlin, Compose) für **einen** Nutzer. Sie zeigt Karten sch
 
 ## Gestaltung „Stapel“
 Vom Nutzer gewählt, nach Apples Wallet.
-- **Ein „Starten“ für alles**, nie eine Frage nach dem Fach. Ein Tipp auf ein Fach zieht es nur nach vorn.
+- **Ein Knopf für alles**, nie eine Frage nach dem Fach. Auf ihm steht, was beginnt und wie viel („24 Karten lernen“), nie nur „Starten“. Ein Tipp auf ein Fach zieht es nur nach vorn.
 - **Zwei Antworten**, Nochmal und Gut, gleich groß und gleich gefärbt. Jede Antwort bewegt die Karte gleich.
 - **Farbe heißt Fach** und sonst nichts, ein Fach behält seine. Alles andere ist schwarz, weiß oder grau. Kein Lila.
 - Die eine Hauptaktion ist gefüllt und liegt unten. Zurücknehmen liegt immer an derselben Stelle links davon.

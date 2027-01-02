@@ -34,13 +34,14 @@ class Knowledge(val deck: Long, val levels: FloatArray) {
 }
 
 /** Learns from the user's own pace how long the rest will take. Says nothing before it knows. */
-data class Pace(val millis: Long = 0, val cards: Int = 0) {
-    fun plus(millis: Long, cards: Int) = Pace(this.millis + millis.coerceAtMost(LONGEST), this.cards + cards)
+data class Pace(val millis: Long = 0, val answers: Int = 0) {
+    /** [saved] is by how many answers the day became shorter. An answer to repeat saves none. */
+    fun plus(millis: Long, saved: Int) = Pace(this.millis + millis.coerceAtMost(LONGEST), answers + saved)
 
-    fun minutes(left: Int): Int? = if (cards < ENOUGH) null else Math.round(left * millis / 60_000.0 / cards).toInt().coerceAtLeast(1)
+    fun minutes(left: Int): Int? = if (answers < ENOUGH) null else Math.round(left * millis / 60_000.0 / answers).toInt().coerceAtLeast(1)
 
     /** Old days fade, so the estimate follows a changed pace. */
-    fun faded() = if (cards > 2000) Pace(millis / 2, cards / 2) else this
+    fun faded() = if (answers > 2000) Pace(millis / 2, answers / 2) else this
 
     private companion object {
         const val ENOUGH = 20
