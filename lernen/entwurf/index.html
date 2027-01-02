@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lernen, drei Entwürfe</title>
+<meta name="claude:search" content="Bedienbarer Entwurf einer Lern-App für Karteikarten aus AnkiDroid, in drei Richtungen: Liste, Seite und Stapel. Man startet ein Fach, deckt Antworten auf, bewertet, nimmt zurück und sieht, was man gerade weiß. Ruhiges, an Apple angelehntes Aussehen, hell und dunkel, mit zwei oder vier Antworten.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&family=Newsreader:opsz,wght@6..72,400..600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--pbg:light-dark(#fff,#0e0e10);--pink:light-dark(#111,#f4f4f6);--pq:light-dark(#55555b,#a9a9b0);--pl:light-dark(#dededf,#2e2e32);--ease:cubic-bezier(.32,.72,0,1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--pbg);color:var(--pink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible,textarea:focus-visible{outline:3px solid #3b8cff;outline-offset:2px}
+h1,h2,h3,p{margin:0}
+.wrap{max-width:1040px;margin:auto;padding:28px 24px 48px;display:grid;grid-template-columns:minmax(0,1fr) 402px;gap:20px 72px;align-items:start}
+.top h1{font-size:34px;line-height:1.1;letter-spacing:-.02em;font-weight:700}
+.top p{color:var(--pq);margin-top:8px;max-width:46ch}
+.stage{grid-column:2;grid-row:1/4}
+.pick{display:grid;gap:12px;align-content:start}
+.seg{display:flex;background:light-dark(#ececef,#1f1f23);border-radius:12px;padding:3px}
+.seg button{flex:1;min-height:44px;border-radius:9px;text-align:center;font-weight:500;padding:0 6px}
+.seg [aria-pressed=true]{background:light-dark(#fff,#4a4a50);font-weight:600}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.note h2{font-size:22px;letter-spacing:-.01em;margin-bottom:6px}
+.note p{max-width:52ch}.note p+p{margin-top:10px}
+.note dl{margin:16px 0 0;border-top:1px solid var(--pl)}
+.note div{display:grid;grid-template-columns:8em 1fr;gap:12px;padding:10px 0;border-bottom:1px solid var(--pl)}
+.note dt{color:var(--pq)}.note dd{margin:0}
+.small{font-size:14px;color:var(--pq);margin-top:14px!important}
+.phone{height:844px;border-radius:54px;padding:10px;background:#1b1b1d;position:relative}
+.app{height:100%;border-radius:44px;overflow:hidden;position:relative;container-type:size}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr);padding:14px 0 40px;gap:14px;justify-items:center}.wrap>*{width:100%;max-width:560px;padding-inline:16px}.stage{grid-column:1;grid-row:auto;max-width:434px}.top h1{font-size:22px}.top p{display:none}}
+@media(max-width:480px){.wrap{padding-top:10px;gap:10px}.top{order:-3}.pick{display:contents}#dir{order:-2;width:calc(100% - 32px)}.stage{order:-1;padding:0;max-width:none}.two{width:calc(100% - 32px)}.top h1{font-size:17px}.phone{height:max(540px,calc(100svh - 106px));border-radius:0;padding:0;border-block:1px solid var(--pl)}.app{border-radius:0}}
+
+/* Die App. Farben hängen nur am Entwurf und an hell oder dunkel. */
+.app{--ground:#f2f2f7;--sheet:#fff;--ink:#000;--quiet:#5d5d63;--line:#c9c9ce;--fill:#e6e6eb;--act:#0060df;--onact:#fff;--r:22px;background:var(--ground);color:var(--ink);font:400 17px/1.35 Inter,system-ui,sans-serif;letter-spacing:-.012em;font-variant-numeric:tabular-nums;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none}
+.app.dark{--ground:#000;--sheet:#1c1c1e;--ink:#fff;--quiet:#a5a5ac;--line:#3a3a3e;--fill:#2c2c2f;--act:#2f86ff;--onact:#fff;color-scheme:dark}
+.app.seite{--ground:#fff;--sheet:#fff;--act:#000;--fill:#f0f0f2}
+.app.seite.dark{--ground:#000;--sheet:#000;--act:#fff;--onact:#000;--fill:#242427}
+.app.stapel{--ground:#ededf1}.app.stapel.dark{--ground:#000}
+.view{position:absolute;inset:0;display:flex;flex-direction:column;padding:max(18px,env(safe-area-inset-top)) 16px 20px;background:var(--ground)}
+.scroll{flex:1;overflow-y:auto;margin:0 -16px;padding:0 16px 96px;scrollbar-width:none;overscroll-behavior:contain}
+.scroll::-webkit-scrollbar{display:none}
+.app h1{font-size:34px;line-height:1.12;letter-spacing:-.025em;font-weight:700}
+.app h2{font-size:22px;line-height:1.2;letter-spacing:-.02em;font-weight:700}
+.q{color:var(--quiet)}.s{font-size:15px}
+.press{transition:transform .28s var(--ease),opacity .28s,background .2s}.press:active{transform:scale(.97);transition-duration:.06s}
+.bar{display:flex;justify-content:space-between;align-items:center;min-height:44px;margin-bottom:8px}
+.ico{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:var(--fill);flex:none}
+.ico svg,.tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.main{display:block;width:100%;min-height:54px;border-radius:27px;background:var(--act);color:var(--onact);font-weight:600;text-align:center}
+.tabs{position:absolute;left:50%;bottom:18px;translate:-50%;display:flex;gap:2px;padding:4px;border-radius:32px;background:color-mix(in srgb,var(--sheet) 86%,transparent);backdrop-filter:blur(18px) saturate(1.6);-webkit-backdrop-filter:blur(18px) saturate(1.6);border:.5px solid var(--line)}
+.tabs button{display:grid;justify-items:center;gap:1px;min-width:92px;padding:7px 14px 6px;border-radius:28px;font-size:12px;font-weight:500}
+.tabs [aria-current=true]{background:var(--fill);font-weight:600}
+.sign{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:50%;background:var(--c);color:#fff;font:600 17px/1 Inter;letter-spacing:0}
+.group{background:var(--sheet);border-radius:var(--r);overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px 16px;position:relative}
+.row:active{background:var(--fill)}
+.row+.row::before{content:"";position:absolute;left:64px;right:16px;top:0;height:.5px;background:var(--line)}
+.row b{font-weight:400;flex:1;display:block}.row small{display:block;font-size:14px;color:var(--quiet);margin-top:1px}
+.head{font-size:20px;font-weight:700;letter-spacing:-.02em;margin:26px 4px 10px}
+canvas{display:block;width:100%}
+
+/* Lernen, in allen drei gleich bedient */
+.study{padding-bottom:16px}
+.prog{flex:1;height:4px;border-radius:2px;background:var(--fill);margin:0 14px;overflow:hidden}
+.prog i{display:block;height:100%;border-radius:2px;background:var(--ink);transform-origin:left;transition:transform .5s var(--ease)}
+.deck{flex:1;position:relative;margin:6px 0 14px}
+.card{position:absolute;inset:0;background:var(--sheet);border-radius:26px;overflow:hidden;will-change:transform}.card .in{position:absolute;inset:0;padding:30px 24px;overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain}
+.card .ask{font-size:24px;line-height:1.28;font-weight:600;letter-spacing:-.02em;text-wrap:balance}
+.card .ans{border-top:.5px solid var(--line);margin-top:24px;padding-top:24px;font-size:20px;line-height:1.42}
+.card .ans p+p{margin-top:10px}.card .ans em{font-style:normal;color:var(--quiet);font-size:17px}
+.card mark{background:none;color:var(--act);font-weight:600}
+.card .gap{display:inline-block;min-width:3.2em;height:.16em;border-radius:1px;background:currentColor;vertical-align:.02em}
+.card svg.pic{display:block;width:100%;margin-top:18px}
+math{font-size:1.15em}
+.keys{display:flex;gap:8px;min-height:60px}
+.keys button{flex:1;min-height:60px;border-radius:20px;background:var(--sheet);font-weight:600;text-align:center;padding:4px}
+.keys .main{background:var(--act);color:var(--onact);border-radius:30px}
+.keys .back{flex:none;width:60px;border-radius:30px;display:grid;place-items:center;background:var(--fill)}
+.keys .back svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.keys.four button{font-size:15px}
+
+/* Liste */
+.hero{background:var(--sheet);border-radius:26px;padding:20px;margin-top:14px}
+.big{font-size:52px;line-height:1;font-weight:700;letter-spacing:-.045em}
+.hero .main{margin-top:20px}
+
+/* Seite */
+.seite .card,.seite h1,.seite .cover,.seite .serif,.seite h2{font-family:Newsreader,Georgia,serif;letter-spacing:-.01em}
+.seite h1{font-weight:500;font-size:38px;line-height:1.08}
+.seite .card{border-radius:0}.seite .card .in{padding:22px 10px}
+.seite .card .ask{font-size:29px;line-height:1.2;font-weight:500;letter-spacing:-.012em}
+.seite .card .ans{font-size:23px;line-height:1.36}.seite .card .ans em{font-size:19px;font-style:italic}
+.seite .card mark{color:inherit;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+.seite .keys button:not(.main):not(.back){background:var(--fill);border-radius:30px}
+.cover{display:flex;flex-direction:column;justify-content:space-between;background:var(--c);color:#fff;border-radius:6px 12px 12px 6px;position:relative;overflow:hidden;text-align:left}
+.cover::after{content:"";position:absolute;inset:0 auto 0 0;width:9px;background:rgb(0 0 0/.16)}
+.cover.l{height:clamp(190px,33cqh,268px);aspect-ratio:73/100;margin:10px auto 18px;padding:18px 14px 14px 24px;font-size:clamp(19px,3.3cqh,26px);line-height:1.05;font-weight:500}
+.cover u{text-decoration:none;font-size:clamp(76px,13cqh,108px);line-height:.8;font-weight:400;align-self:end;margin-bottom:6px}
+.shelf{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:12px}
+.cover.m{width:100%;aspect-ratio:3/4;padding:10px 10px 8px 17px;font-size:15px;line-height:1.1}.cover.m u{font-size:46px}
+.center{text-align:center}
+
+/* Stapel */
+.pass{display:block;width:100%;border-radius:24px;background:var(--c);color:#fff;padding:0 20px;position:relative;text-align:left}
+.pass+.pass{margin-top:-26px}
+.pass .ph{display:flex;justify-content:space-between;align-items:center;height:60px;font-weight:600;font-size:19px;letter-spacing:-.02em}
+.pass .ph span{font-weight:500;font-size:17px}
+.pass.shut{height:88px}.pass.open{height:clamp(236px,45cqh,372px);display:flex;flex-direction:column;padding-bottom:18px}.pass.open:not(:last-child){height:clamp(262px,45cqh + 26px,398px);padding-bottom:44px}
+.pass .next{font-size:27px;line-height:1.2;font-weight:600;letter-spacing:-.025em;margin-top:18px;text-wrap:balance;flex:1}
+.pass .go{align-self:stretch;min-height:54px;border-radius:27px;background:#fff;color:#000;display:grid;place-items:center;font-weight:600}
+.pass.done{background:var(--sheet);color:var(--quiet)}
+.stapel .study .deck::before,.stapel .study .deck::after{content:"";position:absolute;left:12px;right:12px;bottom:-7px;height:40px;border-radius:0 0 24px 24px;background:color-mix(in srgb,var(--sheet) 70%,var(--ground))}
+.stapel .study .deck::after{left:24px;right:24px;bottom:-13px;background:color-mix(in srgb,var(--sheet) 40%,var(--ground));z-index:-1}
+.stapel .study .deck{z-index:0;margin-bottom:26px}.stapel .study .deck.one::after,.stapel .study .deck.last::after,.stapel .study .deck.last::before{display:none}
+.stapel .card{z-index:1}.stapel .card .in{top:56px;padding-top:28px}
+.stapel .card::before{content:attr(data-n);position:absolute;inset:0 0 auto;height:56px;padding:0 24px;display:flex;align-items:center;background:var(--c);color:#fff;font-weight:600;z-index:1}
+.stapel .prog i{background:var(--c)}
+.app.stapel .main{background:var(--ink);color:var(--ground)}
+.app.stapel .card mark{color:inherit;box-shadow:inset 0 -.42em color-mix(in srgb,var(--c) 32%,transparent)}
+
+/* Was von unten kommt */
+.veil{position:absolute;inset:0;background:rgb(0 0 0/.34);display:flex;align-items:flex-end;z-index:5}
+.up{width:100%;background:var(--ground);border-radius:30px 30px 0 0;padding:20px 16px 28px}
+.app.dark .up{background:#1c1c1e}.app.dark .up .group{background:#2c2c2f}.app.seite:not(.dark) .up .group{background:var(--fill)}
+.up .row+.row::before{left:16px}
+.up textarea{display:block;width:100%;border:0;background:none;color:inherit;font:inherit;padding:14px 16px;resize:none;user-select:text}
+.up textarea+textarea{border-top:.5px solid var(--line)}
+.up .main{margin-top:14px}
+.know{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px;gap:10px}
+.know+canvas{margin-bottom:6px}
+.field{padding:16px;background:var(--sheet);border-radius:var(--r);margin-top:12px}.seite .field{padding:16px 0;border-top:.5px solid var(--line);border-radius:0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top"><h1>Lernen, drei Entwürfe</h1><p>Alles lässt sich antippen. Die Karten sind erfunden, in der fertigen App kommen sie aus AnkiDroid.</p></header>
+  <section class="pick">
+    <div class="seg" id="dir"></div>
+    <div class="two"><div class="seg" id="dark"></div><div class="seg" id="keys"></div></div>
+  </section>
+  <main class="stage"><div class="phone"><div class="app" id="app"></div></div></main>
+  <section class="note" id="note"></section>
+</div>
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s), EASE='cubic-bezier(.32,.72,0,1)';
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const P={
+ x:'<path d="M6 6l12 12M18 6L6 18"/>',dots:'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>',
+ back:'<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/>',gear:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
+ today:'<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/>',know:'<path d="M5 19V9M12 19V5M19 19v-7"/>'};
+const svg=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+const m=s=>`<math>${s}</math>`, row=s=>`<mrow>${s}</mrow>`;
+const curve=`<svg class="pic" viewBox="0 0 300 150" role="img" aria-label="Kurve, hoch am Anfang, niedrig in der Mitte, hoch am Ende"><path d="M24 8v118h264" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".4"/><path d="M34 30C70 84 110 96 160 98s90-34 118-80" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><text x="156" y="146" text-anchor="middle" font-size="13" fill="currentColor" opacity=".7">Platz in der Liste</text></svg>`;
+const SUBJ=[
+ {id:'psy',name:'Psychologie',sign:'Ψ',c:'#c2410c',total:412,known:338,exam:'Klausur in 41 Tagen',cards:[
+  ['Was zeigt der Testeffekt?','<p>Wer Gelerntes <mark>abruft</mark>, behält es länger als jemand, der es noch einmal liest.</p>'],
+  ['Das Arbeitsgedächtnis hält etwa <span class="gap"></span> Einheiten gleichzeitig.','<p>Das Arbeitsgedächtnis hält etwa <mark>vier</mark> Einheiten gleichzeitig.</p>'],
+  ['Wie heißt dieser Verlauf beim Erinnern einer Liste?'+curve,'<p><mark>Serieller Positionseffekt</mark></p><p>Anfang und Ende bleiben besser hängen als die Mitte.</p>'],
+  ['Proaktive und retroaktive Interferenz: Was stört was?','<p>Proaktiv: <mark>Altes stört Neues.</mark></p><p>Retroaktiv: <mark>Neues stört Altes.</mark></p>'],
+  ['Was beschreibt der Spacing-Effekt?','<p>Über mehrere Tage <mark>verteilt</mark> lernen hält länger als dieselbe Zeit am Stück.</p>']]},
+ {id:'mat',name:'Mathe',sign:'∑',c:'#1d4ed8',total:180,known:131,cards:[
+  [`Ableitung von ${m('<msup><mi>x</mi><mi>n</mi></msup>')}`,`<p>${m('<mi>n</mi><mo>·</mo><msup><mi>x</mi><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msup>')}</p>`],
+  ['Wann ist eine quadratische Matrix invertierbar?','<p>Wenn ihre <mark>Determinante nicht null</mark> ist.</p>'],
+  ['Satz von Bayes',`<p>${m('<mi>P</mi><mo>(</mo><mi>A</mi><mo>|</mo><mi>B</mi><mo>)</mo><mo>=</mo><mfrac>'+row('<mi>P</mi><mo>(</mo><mi>B</mi><mo>|</mo><mi>A</mi><mo>)</mo><mi>P</mi><mo>(</mo><mi>A</mi><mo>)</mo>')+row('<mi>P</mi><mo>(</mo><mi>B</mi><mo>)</mo>')+'</mfrac>')}</p>`]]},
+ {id:'eng',name:'Englisch',sign:'Aa',c:'#0f766e',total:640,known:583,cards:[
+  ['reluctant','<p><mark>widerwillig, zögernd</mark></p><p><em>She was reluctant to leave.</em></p>'],
+  ['to thrive','<p><mark>gedeihen, aufblühen</mark></p><p><em>Some plants thrive in the shade.</em></p>'],
+  ['despite','<p><mark>trotz</mark></p><p><em>We went out despite the rain.</em></p>'],
+  ['subtle','<p><mark>fein, kaum merklich</mark></p><p><em>a subtle difference</em></p>']]},
+ {id:'bio',name:'Biologie',sign:'β',c:'#4d7c0f',total:95,known:71,cards:[]}];
+const DIRS={
+ liste:['Liste','Wie Erinnerungen','Eine Zahl für heute, ein Knopf, darunter die Fächer als Zeilen. Am vertrautesten und am schnellsten zu überblicken, auch mit vielen Stapeln.',[['Start','ein Tipp auf „Starten“'],['Stark bei','vielen Fächern, Überblick'],['Schwach bei','eigenem Charakter']]],
+ seite:['Seite','Wie Bücher','Jedes Fach ist ein Buch, jede Karte eine Seite daraus. Kein Kasten, große Leseschrift, fast keine Farbe beim Lernen.',[['Start','ein Tipp auf das Buch oder „Weiter“'],['Stark bei','langen Texten, Ruhe'],['Schwach bei','Karten mit eigener Vorlage, die ihre Schrift selbst bestimmen']]],
+ stapel:['Stapel','Wie Wallet','Jedes Fach ist ein Stapel in seiner Farbe. Oben liegt schon die nächste Frage, ein Tipp, und genau diese Karte ist offen.',[['Start','ein Tipp auf die Frage selbst'],['Stark bei','Lust anzufangen, Wiedererkennen'],['Schwach bei','mehr als etwa acht Fächern, dann wird gescrollt']]]};
+const S={dir:'stapel',dark:false,keys:2,view:'heute',open:null,done:{},gain:{}};
+try{Object.assign(S,JSON.parse(localStorage.getItem('lernen-entwurf')||'{}'))}catch{}
+const keep=()=>{try{localStorage.setItem('lernen-entwurf',JSON.stringify({dir:S.dir,dark:S.dark,keys:S.keys}))}catch{}};
+const queue={};SUBJ.forEach(s=>queue[s.id]=s.cards.map(c=>({q:c[0],a:c[1]})));
+const left=s=>queue[s.id].length, app=$('#app');
+const due=()=>SUBJ.filter(left), sum=()=>due().reduce((n,s)=>n+left(s),0);
+const mins=n=>{const t=Math.max(1,Math.round(n*16/60));return `etwa ${t} ${t==1?'Minute':'Minuten'}`}, cards=n=>`${n} ${n==1?'Karte':'Karten'}`;
+const known=s=>s.known+(S.gain[s.id]||0);
+const plain=h=>h.replace(/<svg[\s\S]*?<\/svg>/g,'');
+let ses=null;
+
+const tabs=()=>`<nav class="tabs"><button data-go="heute" aria-current="${S.view=='heute'}">${svg('today')}Heute</button><button data-go="wissen" aria-current="${S.view=='wissen'}">${svg('know')}Wissen</button></nav>`;
+const sign=s=>`<span class="sign" style="--c:${s.c}">${s.sign}</span>`;
+const HOME={
+ liste(){const n=sum();return `<div class="bar"><h1>Heute</h1><button class="ico press" data-a="setup" aria-label="Einstellungen">${svg('gear')}</button></div>
+  <div class="hero">${n?`<div class="big">${n}</div><p style="margin-top:6px">${n==1?'Karte':'Karten'}, ${mins(n)}</p><button class="main press" data-start="${due()[0].id}">Starten</button>`:`<h2>Für heute fertig.</h2><p class="q" style="margin-top:6px">Morgen sind es etwa 22 Karten.</p>`}</div>
+  <p class="head">Fächer</p><div class="group">${SUBJ.map(s=>`<button class="row" data-start="${s.id}">${sign(s)}<b>${s.name}</b><span class="q">${left(s)||'fertig'}</span></button>`).join('')}</div>`},
+ seite(){const f=due()[0];return `<div class="bar"><span class="q s">Samstag, 2. Januar</span><button class="ico press" data-a="setup" aria-label="Einstellungen">${svg('gear')}</button></div>
+  ${f?`<button class="cover l press" data-start="${f.id}" style="--c:${f.c};display:flex">${f.name}<u>${f.sign}</u></button><h1 class="center" style="font-size:25px">${cards(left(f))}, ${mins(left(f))}</h1><button class="main press" style="margin:16px auto 0;max-width:196px" data-start="${f.id}">Weiter</button>`:`<h1 style="margin-top:90px">Für heute ausgelesen.</h1><p class="q" style="margin-top:10px">Morgen sind es etwa 22 Karten.</p>`}
+  <div class="shelf" style="margin-top:30px">${SUBJ.filter(s=>s!=f).slice(0,3).map(s=>`<button class="press" data-start="${s.id}"><span class="cover m" style="--c:${s.c}${left(s)?'':';opacity:.45'}">${s.name}<u>${s.sign}</u></span><span class="q s" style="display:block;margin-top:6px">${left(s)?cards(left(s)):'fertig'}</span></button>`).join('')}</div>`},
+ stapel(){const d=due(),open=d.find(s=>s.id==S.open)||d[0],n=sum();
+  return `<div class="bar" style="margin-bottom:14px"><div><h1>${n?cards(n):'Fertig für heute'}</h1><p class="q">${n?mins(n):'Morgen sind es etwa 22 Karten.'}</p></div><button class="ico press" data-a="setup" aria-label="Einstellungen">${svg('gear')}</button></div>
+  ${[...d.filter(s=>s!=open),...(open?[open]:[]),...SUBJ.filter(s=>!left(s))].map(s=>s==open?
+   `<button class="pass open press" data-start="${s.id}" data-pass="${s.id}" style="--c:${s.c}"><span class="ph">${s.name}<span>${left(s)}</span></span><span class="next">${plain(queue[s.id][0].q)}</span><span class="go">Starten</span></button>`:
+   `<button class="pass shut ${left(s)?'':'done'}" data-open="${s.id}" data-pass="${s.id}" style="--c:${s.c}"><span class="ph">${s.name}<span>${left(s)||'fertig'}</span></span></button>`).join('')}`}
+};
+function wissen(){const t=SUBJ.reduce((n,s)=>n+s.total,0),k=SUBJ.reduce((n,s)=>n+known(s),0);
+ return `<div class="bar"><h1>Wissen</h1></div><p style="margin:2px 0 8px">Von ${t.toLocaleString('de')} Karten weißt du gerade etwa ${k.toLocaleString('de')}. Blasse Karten kommen bald wieder.</p>
+ ${SUBJ.map(s=>`<div class="field"><div class="know"><h2 style="font-size:19px">${s.name}</h2><span class="q s">${known(s)} von ${s.total}</span></div><canvas data-f="${s.id}"></canvas>${s.exam?`<p class="q s" style="margin-top:10px">${s.exam}. Ohne weiteres Lernen wären es dann noch etwa 241.</p>`:''}</div>`).join('')}`}
+function field(cv,s,from){const w=cv.clientWidth,g=7.4,d=5,cols=Math.floor((w+g-d)/g),rows=Math.ceil(s.total/cols),r=devicePixelRatio||1;
+ cv.style.height=rows*g+'px';cv.width=w*r;cv.height=rows*g*r;const x=cv.getContext('2d');x.scale(r,r);x.fillStyle=s.c;if(S.dark)x.filter='brightness(1.5)';
+ const k=known(s),sure=Math.round(k*.86);for(let i=0;i<s.total;i++){x.globalAlpha=i<sure?1:Math.max(.13,.95*Math.exp(-(i-sure)/(s.total-sure)*2.1));x.beginPath();x.roundRect(i%cols*g,Math.floor(i/cols)*g,d,d,1.4);x.fill()}}
+
+function home(anim){ses=null;app.innerHTML=`<div class="view"><div class="scroll">${S.view=='heute'?HOME[S.dir]():wissen()}</div>${tabs()}</div>`;
+ app.querySelectorAll('canvas').forEach(c=>field(c,SUBJ.find(s=>s.id==c.dataset.f)));
+ if(anim)go($('.scroll',app),[{opacity:0,transform:'scale(.985)'},{opacity:1,transform:'none'}],300)}
+const go=(el,k,ms=420)=>el&&!still&&el.animate(k,{duration:ms,easing:EASE,fill:'backwards'});
+
+function start(id,rect){const s=SUBJ.find(x=>x.id==id);if(!left(s))return;
+ ses={s,n:left(s),done:0,shown:false,undo:null,count:ses?.count||0,t0:ses?.t0||Date.now()};
+ app.innerHTML=`<div class="view study" style="--c:${s.c}"><div class="bar"><button class="ico press" data-a="stop" aria-label="Aufhören">${svg('x')}</button><div class="prog"><i></i></div><button class="ico press" data-a="more" aria-label="Mehr zu dieser Karte">${svg('dots')}</button></div><div class="deck"></div><div class="keys"></div></div>`;
+ draw();const c=$('.card',app);
+ if(rect&&S.dir=='stapel'){const b=c.getBoundingClientRect(),k=b.width/c.offsetWidth;go(c,[{transform:`translateY(${(rect.top-b.top)/k}px)`,clipPath:`inset(0 0 ${Math.max(0,b.height-rect.height)/k}px 0 round 26px)`},{transform:'none',clipPath:'inset(0 0 0 0 round 26px)'}],480);go($('.keys',app),[{opacity:0,transform:'translateY(24px)'},{opacity:1,transform:'none'}],480)}
+ else go($('.study',app),[{opacity:0,transform:S.dir=='seite'?'scale(.96)':'translateY(36px)'},{opacity:1,transform:'none'}],420)}
+const face=()=>{const q=queue[ses.s.id][0];return `<div class="card" data-n="${ses.s.name}"><div class="in"><div class="ask">${q.q}</div>${ses.shown?`<div class="ans">${q.a}</div>`:''}</div></div>`};
+function draw(){const q=queue[ses.s.id],d=$('.deck',app);d.classList.toggle('one',q.length==2);d.classList.toggle('last',q.length<2);
+ d.querySelectorAll('.card:not(.gone)').forEach(e=>e.remove());d.insertAdjacentHTML('afterbegin',face());
+ $('.prog i',app).style.transform=`scaleX(${ses.done/(ses.done+q.length)})`;keys()}
+function keys(){const k=$('.keys',app);k.className='keys'+(ses.shown&&S.keys==4?' four':'');
+ k.innerHTML=ses.shown?(S.keys==4?['Nochmal','Schwer','Gut','Einfach']:['Nochmal','Gut']).map(w=>`<button class="press" data-r="${w}">${w}</button>`).join('')
+ :`${ses.undo?`<button class="back press" data-a="undo" aria-label="Letzte Antwort zurücknehmen">${svg('back')}</button>`:''}<button class="main press" data-a="show">Antwort zeigen</button>`}
+function show(){ses.shown=true;ses.undo=null;const c=$('.card:not(.gone) .in',app);c.insertAdjacentHTML('beforeend',`<div class="ans">${queue[ses.s.id][0].a}</div>`);keys();
+ const a=$('.ans',c);go(a,[{opacity:0,transform:'translateY(-10px)'},{opacity:1,transform:'none'}],340);go($('.keys',app),[{opacity:.3},{opacity:1}],200);const over=c.scrollHeight-c.clientHeight;if(over>0)c.scrollTo({top:Math.min(over,a.offsetTop-24),behavior:still?'auto':'smooth'})}
+// Jede Antwort bewegt die Karte gleich. Belohnt wird nicht „Gut“.
+const OUT={liste:[{},{transform:'translateY(-46px) scale(.97)',opacity:0}],seite:[{},{transform:'translateX(-104%)'}],stapel:[{transform:'none',zIndex:2},{transform:'translateY(-112%) rotate(-1.5deg)',zIndex:2}]};
+const IN={liste:[{transform:'translateY(46px)',opacity:0},{transform:'none',opacity:1}],seite:[{transform:'translateX(34%)',opacity:.2},{transform:'none',opacity:1}],stapel:[{transform:'translateY(7px) scale(.94)'},{transform:'none'}]};
+function leave(keyframes,ms=420){const old=$('.card:not(.gone)',app);old.classList.add('gone');old.style.pointerEvents='none';if(still)return old.remove();old.animate(keyframes,{duration:ms,easing:EASE}).onfinish=()=>old.remove()}
+function rate(word){const q=queue[ses.s.id],c=q.shift(),again=word=='Nochmal';ses.undo={c,again};if(again)q.splice(Math.min(3,q.length),0,c);else{ses.done++;S.gain[ses.s.id]=(S.gain[ses.s.id]||0)+1}
+ ses.count++;ses.shown=false;
+ if(!q.length)return finish();leave(OUT[S.dir]);draw();const n=$('.card:not(.gone)',app);go(n,IN[S.dir])}
+function undo(){const u=ses.undo,q=queue[ses.s.id];if(!u)return;if(u.again)q.splice(q.indexOf(u.c),1);else{ses.done--;S.gain[ses.s.id]--}q.unshift(u.c);ses.count--;ses.undo=null;ses.shown=true;
+ leave([...IN[S.dir]].reverse(),300);draw();const n=$('.card:not(.gone)',app);n.style.zIndex=3;go(n,[...OUT[S.dir]].reverse(),420)}
+function drop(){const q=queue[ses.s.id];q.shift();ses.shown=false;ses.undo=null;shut();if(!q.length)return finish();leave(OUT[S.dir]);draw();go($('.card:not(.gone)',app),IN[S.dir])}
+function finish(){const s=ses.s,n=due()[0],t=Math.max(1,Math.round((Date.now()-ses.t0)/60000));
+ app.innerHTML=`<div class="view" style="--c:${s.c}"><div style="flex:1;display:flex;flex-direction:column;justify-content:center"><h1>${n?`${s.name} ist für heute fertig.`:'Für heute fertig.'}</h1><p style="margin:10px 0 26px">${ses.count} Antworten in ${t} ${t==1?'Minute':'Minuten'}, alle in AnkiDroid gespeichert.</p><div class="know"><span>Davon weißt du gerade</span><span class="q">${known(s)} von ${s.total}</span></div><canvas></canvas></div>
+ ${n?`<button class="main press" data-start="${n.id}">Weiter mit ${n.name}</button><button class="press center" style="min-height:52px;font-weight:600;margin-top:4px" data-a="stop">Aufhören</button>`:`<button class="main press" data-a="stop">Fertig</button>`}</div>`;
+ field($('canvas',app),s);go($('.view',app),[{opacity:0,transform:'scale(.98)'},{opacity:1,transform:'none'}],420);S.open=null}
+function sheet(html){app.insertAdjacentHTML('beforeend',`<div class="veil" data-a="shut"><div class="up">${html}</div></div>`);go($('.veil',app),[{backgroundColor:'rgb(0 0 0/0)'},{}],300);go($('.up',app),[{transform:'translateY(100%)'},{transform:'none'}],420)}
+function shut(){const v=$('.veil',app);if(!v)return;if(still)return v.remove();v.style.pointerEvents='none';$('.up',v).animate([{},{transform:'translateY(100%)'}],{duration:280,easing:EASE,fill:'forwards'});v.animate([{},{backgroundColor:'rgb(0 0 0/0)'}],{duration:280,fill:'forwards'}).onfinish=()=>v.remove()}
+const text=h=>{const d=document.createElement('div');d.innerHTML=plain(h).replace(/<span class="gap"><\/span>/,'[...]').replace(/<\/p><p>/g,'\n');return d.textContent};
+const esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const ACT={show,undo,shut,
+ stop(){home(true)},
+ more(){sheet(`<div class="group">${[['edit','Karte bearbeiten'],['later','Erst morgen wieder zeigen'],['never','Nicht mehr zeigen']].map(([a,w])=>`<button class="row" data-a="${a}"><b>${w}</b></button>`).join('')}</div>`)},
+ edit(){const q=queue[ses.s.id][0];$('.veil',app)?.remove();sheet(`<h2 style="margin:4px 4px 14px">Karte bearbeiten</h2><div class="group"><textarea id="eq" rows="3" aria-label="Frage">${esc(text(q.q))}</textarea><textarea id="ea" rows="4" aria-label="Antwort">${esc(text(q.a))}</textarea></div><button class="main press" data-a="save">Sichern</button>`)},
+ save(){const q=queue[ses.s.id][0],a=$('#eq').value,b=$('#ea').value;if(a!=text(q.q))q.q=esc(a)+(q.q.match(/<svg class="pic[\s\S]*<\/svg>/)||[''])[0];if(b!=text(q.a))q.a=esc(b).split('\n').map(l=>`<p>${l}</p>`).join('');shut();draw()},
+ later:drop,never:drop,
+ setup(){sheet(`<h2 style="margin:4px 4px 14px">Einstellungen</h2><div class="group"><button class="row" data-a="two"><b>Antworten</b><span class="q">${S.keys==4?'Alle vier':'Nochmal und Gut'}</span></button><button class="row" data-a="shut"><b>Bilder und Töne</b><span class="q">freigegeben</span></button><button class="row" data-a="shut"><b>In AnkiDroid öffnen</b></button></div>`)},
+ two(){S.keys=S.keys==4?2:4;keep();pick();$('.veil',app).remove();home();ACT.setup()}};
+app.addEventListener('click',e=>{const b=e.target.closest('button,[data-a]');if(!b)return;const d=b.dataset;
+ if(d.a=='shut'&&!b.matches('button')&&e.target!=b)return;
+ if(d.start)start(d.start,b.dataset.pass?b.getBoundingClientRect():null);
+ else if(d.open){const old=Object.fromEntries([...app.querySelectorAll('[data-pass]')].map(p=>[p.dataset.pass,p.getBoundingClientRect().top]));if(!left(SUBJ.find(s=>s.id==d.open)))return;S.open=d.open;home();app.querySelectorAll('[data-pass]').forEach(p=>go(p,[{transform:`translateY(${old[p.dataset.pass]-p.getBoundingClientRect().top}px)`},{transform:'none'}],460))}
+ else if(d.go){S.view=d.go;home(true)}else if(d.r)rate(d.r);else if(d.a)ACT[d.a]()});
+document.addEventListener('keydown',e=>{if(!ses||$('.veil',app)||e.target.closest('textarea,button:not(#app button)'))return;if(e.key==' '||e.key=='Enter'){e.preventDefault();ses.shown?rate('Gut'):$('[data-a=show]',app)&&show()}else if(e.key=='1'&&ses.shown)rate('Nochmal');else if(e.key=='z')undo()});
+
+function pick(){const seg=(id,opts,val,set)=>{const el=$('#'+id);el.innerHTML=opts.map(([v,w])=>`<button aria-pressed="${v===val}">${w}</button>`).join('');[...el.children].forEach((b,i)=>b.onclick=()=>{set(opts[i][0]);keep();pick();app.className=`app ${S.dir} ${S.dark?'dark':''}`;if(ses&&$('.study',app)){draw()}else home()})};
+ seg('dir',Object.entries(DIRS).map(([k,v])=>[k,v[0]]),S.dir,v=>S.dir=v);seg('dark',[[false,'Hell'],[true,'Dunkel']],S.dark,v=>S.dark=v);seg('keys',[[2,'2 Knöpfe'],[4,'4 Knöpfe']],S.keys,v=>S.keys=v);
+ const d=DIRS[S.dir];$('#note').innerHTML=`<h2>${d[1]}</h2><p>${d[2]}</p><dl>${d[3].map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl><p class="small">In allen dreien gleich: Zurücknehmen liegt neben „Antwort zeigen“, beim Daumen. Jede Antwort bewegt die Karte gleich.</p>`}
+pick();app.className=`app ${S.dir} ${S.dark?'dark':''}`;home();
+window.__S={S,home,start,show,rate,ACT,pick};
+document.fonts?.ready.then(()=>{if(!ses)home()});
+}
+</script>
+</body>
+</html>
