@@ -38,7 +38,8 @@ Nachgelesen im Quelltext (`CardContentProvider.kt`) und ausprobiert.
 - Verschluckte Antwort wird bemerkt und nachgeholt, nach einem Abbruch geht keine verloren, keine zählt doppelt.
 - 300 zufällige Abläufe mit Zurücknehmen und Neustart (ohne Gerät).
 - Kartenseite in Chromium: Bild, Ton, verdecktes Bild, Eintippen, eigene Vorlage mit Skript, Formeln, Lückentext, hell und dunkel.
-- Ganzer Ablauf auf emuliertem Android 16 mit echter Grafik (GitHub): Erlaubnis, Ordner für Bilder freigeben, sechs Kartentypen, Zurücknehmen, Abbruch mitten im Lernen, dunkel, doppelte Schriftgröße. Dort noch einmal 56 Antworten ohne Abweichung.
+- Ganzer Ablauf der Oberfläche „Stapel“ auf emuliertem Android 16 mit echter Grafik (GitHub), mit dem Bau, der aufs Handy kommt: Erlaubnis, Ordner für Bilder freigeben, Fach nach vorn ziehen, sechs Kartentypen, Zurücknehmen, Bearbeiten, Abbruch mitten im Lernen, dunkel, doppelte Schriftgröße, alles bis zum Ende. Dort noch einmal 55 Antworten ohne Abweichung, keine Abstürze.
+- AnkiDroid so installiert, als käme es aus dem Play Store: Lernen geht, statt des Bildes steht „Bild in AnkiDroid ansehen“ und öffnet dort die Karte.
 - **Nicht geprüft:** das echte Handy, eine große echte Sammlung, Abgleich mit AnkiWeb, kommende Fassungen von AnkiDroid.
 
 ## 4. Bedienung
